@@ -10,7 +10,8 @@ SIZE="${SIZE:-tiny}"
 DATADATE="${DATADATE:-20260701}"
 ROOT=/data/work/kx-to-questdb
 NYSE=/data/work/NYSETAQBenchmarks
-OUT="/data/harness/$NAME${HINT:+-$HINT}"
+REF="${REF:-DuckDB_qsem}"
+OUT="/data/harness/$NAME${HINT:+-$HINT}${REFTAG:-}"
 mkdir -p "$OUT"
 rm -f "$OUT/harness.done" "$OUT/harness.failed"
 ARGS=()
@@ -18,7 +19,7 @@ ARGS=()
 [ -n "${HINT:-}" ] && ARGS+=(--hint "$HINT")
 if python3 -I "$ROOT/scripts/harness.py" \
     --translations "$ROOT/translations/$NAME.psv" \
-    --reference "/data/taq/$SIZE/reference/$DATADATE/output/DuckDB_Index_" \
+    --reference "/data/taq/$SIZE/reference/$DATADATE/output/$REF" \
     --querymeta "$NYSE/artifacts/queries/inmemory/querymeta.psv" \
     --paramdir "$NYSE/artifacts/parameters/$SIZE" \
     --date "$DATADATE" --out "$OUT" "${ARGS[@]}"; then

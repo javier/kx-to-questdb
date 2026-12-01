@@ -4,10 +4,37 @@ Newest first. Times UTC.
 
 ## 2026-12-01
 
-### In flight
-- Blind baseline translation of all 84 q queries by a separate agent that
-  cannot see KX's DuckDB/SQL translations or the reference outputs. Output:
-  `translations/v0-blind.psv` + notes. Will be scored with the harness.
+### Blind baseline scored; DuckDB reference corrected to q semantics
+- Blind baseline (`translations/v0-blind.psv`, written by an agent that
+  could not see KX's DuckDB/SQL translations or reference outputs) against
+  KX's DuckDB outputs: 67 PASS, 3 ORDER, 14 FAIL out of 84.
+- Investigation: 16 of the 17 non-passes are cases where KX's DuckDB
+  translation departs from the q query, not translation errors:
+  - Pivots 24-29: q `.pvt.pivot` names columns by the bare value
+    (`src/pivot.q` getColNameFn); DuckDB `AS avgLiqWMid` gives `B_avgLiqWMid`.
+  - 20-23, 49, 50: when bsize+asize=0 the weighted mid is 0/0. q gives null
+    and avg skips it; DuckDB gives NaN and AVG propagates it.
+  - 18, 19: DuckDB query has no ORDER BY; its output breaks the `time,idx`
+    order querymeta declares (checked with `scripts/check_sorted.py`).
+  - 54: DuckDB windows order by `time` only; two ZETA trades share
+    08:02:14.241827729 and DuckDB reversed them (source PSV has seq 29980
+    then 29981, as QuestDB returns).
+  - 61: DuckDB sorts `seqDecr` by value; q lists them in table order
+    (8831750 at 14:23 before 8764810 at 14:30).
+  - KX's compareOutput.q would not flag the NaN cases: a q null is less
+    than anything, so `threshold > abs a-b` passes.
+- `scripts/duckdb_qsemantics.py` applies these corrections (each must apply
+  or it fails) and `scripts/phase0-qsem.sh` reruns the 16 queries with the
+  same solution settings into `output/DuckDB_qsem` (other 68 outputs are the
+  originals). The harness now defaults to this reference (`REF=`).
+- One real translation error: 62 `sum size` over FLOAT. QuestDB GROUP BY
+  `sum(FLOAT)` accumulates in float32 (11513951) while the reference
+  accumulates in double (11514069.77). Fixed in `translations/v1.psv` with
+  `sum(size::double)`. Whether kdb's `sum` of reals matches the double result
+  needs a real kdb run to confirm (KX claims engine equivalence).
+- Row order behaviour confirmed on real data: QuestDB keeps arrival order
+  for timestamp ties in plain selects, stable ORDER BY, ASOF JOIN picks the
+  last of tied right rows like `aj`.
 
 ### Dashboard converter groundwork (Phase 3)
 - `dashboards/MAPPING.md`: every KX component, ChartGL layer, Datagrid
