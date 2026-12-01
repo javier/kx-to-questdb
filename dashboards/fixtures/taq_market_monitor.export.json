@@ -1,0 +1,606 @@
+{
+  "formatName": "dexie",
+  "formatVersion": 1,
+  "data": {
+    "databaseName": "web-console",
+    "databaseVersion": 9,
+    "tables": [
+      {
+        "name": "buffers",
+        "schema": "++id,label,position,archived,archivedAt",
+        "rowCount": 2
+      }
+    ],
+    "data": [
+      {
+        "tableName": "buffers",
+        "inbound": true,
+        "rows": [
+          {
+            "label": "TAQ Market Monitor | Trades",
+            "value": "",
+            "position": 901,
+            "notebookViewState": {
+              "cells": [
+                {
+                  "id": "e682f631-f611-583f-8638-cc0a2fcdd854",
+                  "position": 0,
+                  "value": "## NYSE TAQ Market Monitor\n\nTrades and quotes for the selected **symbol** and *date*.",
+                  "name": "NYSE TAQ Market Monitor",
+                  "type": "markdown",
+                  "topHeight": 86,
+                  "topResized": true,
+                  "result": 0,
+                  "lastRunStatus": 0,
+                  "lastRunError": 0
+                },
+                {
+                  "id": "8a136cd6-7559-5bc9-852f-daea163855de",
+                  "position": 1,
+                  "value": "**Parameters** (Variables popover):\n- `@Filters_date` = `'2024-01-02'` (DatePicker Date:, ViewState `Filters/date`, date)\n- `@Filters_sym` = `'ZION'` (Dropdown Symbol:, ViewState `Filters/sym`, symbol)\n- `@Filters_condPattern` = `'*'` (TextInput Condition filter (q like pattern), ViewState `Filters/condPattern`, string)",
+                  "name": "Parameters",
+                  "type": "markdown",
+                  "topHeight": 100,
+                  "topResized": true,
+                  "result": 0,
+                  "lastRunStatus": 0,
+                  "lastRunError": 0
+                },
+                {
+                  "id": "1fdd28ae-a4b5-51a0-b7ad-e0412134ffa5",
+                  "position": 2,
+                  "value": "-- TODO(translate) data source \"lastTrade\" (query, polling every 2s, connection taq_hdb)\n-- Role: KPI (first row)\n-- Expected columns: lastPrice, trades, volume\n-- Param d (date) = @Filters_date  (ViewState Filters/date)\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[d；s] select lastPrice: last price, trades: count i, volume: sum size from trade where date=d, sym=s}\nSELECT 'TODO(translate): lastTrade' AS todo",
+                  "name": "Last trade",
+                  "autoRefresh": "2s",
+                  "paneView": "result",
+                  "topHeight": 72,
+                  "bottomHeight": 100,
+                  "topResized": false,
+                  "bottomResized": true,
+                  "result": 0,
+                  "lastRunStatus": 0,
+                  "lastRunError": 0
+                },
+                {
+                  "id": "5bf2c2a4-33db-5182-a40c-587f56375dc2",
+                  "position": 3,
+                  "value": "-- GAP: KX Gauge has no notebook equivalent. Shown as a one-row table with a gradient over the gauge Min..Max range.\n-- TODO(translate) data source \"spreadNow\" (query, polling every 1s, connection taq_hdb)\n-- Role: Gauge fallback table\n-- Expected columns: spreadBps\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[s] select spreadBps: 1e4 * (last ask - last bid) % 0.5 * last ask + last bid from quote where date=.z.d, sym=s}\nSELECT 'TODO(translate): spreadNow' AS todo",
+                  "name": "[Gauge] Quoted spread (bps)",
+                  "paneView": "result",
+                  "topHeight": 72,
+                  "bottomHeight": 100,
+                  "topResized": false,
+                  "bottomResized": true,
+                  "result": 0,
+                  "lastRunStatus": 0,
+                  "lastRunError": 0
+                },
+                {
+                  "id": "fe4b3a05-8649-57c0-a059-32520a1dc6f9",
+                  "position": 4,
+                  "value": "-- GAP: KX Heatmap has no notebook equivalent. KX Heatmap is a treemap. Shown as a table; a bar chart sorted by the size column is a close alternative.\n-- TODO(translate) data source \"volBySym\" (analytic, static, connection taq_hdb)\n-- Role: Heatmap fallback table\n-- Param d (date) = @Filters_date  (ViewState Filters/date)\n-- Source q function name, verbatim in the conversion report; here ';' is shown as '；':\n--   .taq.volBySym\n-- Note: analytic: named server-side q function; port its body, not just its name\nSELECT 'TODO(translate): volBySym' AS todo",
+                  "name": "[Heatmap] Volume by symbol",
+                  "autoRefresh": false,
+                  "paneView": "result",
+                  "topHeight": 72,
+                  "bottomHeight": 100,
+                  "topResized": false,
+                  "bottomResized": true,
+                  "result": 0,
+                  "lastRunStatus": 0,
+                  "lastRunError": 0
+                },
+                {
+                  "id": "9d2b3e33-13e2-5393-b468-144028bc53c0",
+                  "position": 5,
+                  "value": "-- TODO(translate) data source \"tradePx\" (query, polling every 5s, connection taq_hdb)\n-- Role: line series Trade price\n-- Expected columns: time, price\n-- Param d (date) = @Filters_date  (ViewState Filters/date)\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[d；s] select time, price from trade where date=d, sym=s}\nSELECT 'TODO(translate): tradePx' AS todo;\n-- TODO(translate) data source \"tradeBars1m\" (query, polling every 5s, connection taq_hdb)\n-- Role: stepLine series VWAP 1m\n-- Expected columns: time, vwap, volume\n-- Param d (date) = @Filters_date  (ViewState Filters/date)\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[d；s] select vwap: size wavg price, volume: sum size by time: 1 xbar time.minute from trade where date=d, sym=s}\nSELECT 'TODO(translate): tradeBars1m' AS todo;\n-- TODO(translate) data source \"tradeBars1m\" (query, polling every 5s, connection taq_hdb)\n-- Role: bar series Volume 1m\n-- Expected columns: time, vwap, volume\n-- Param d (date) = @Filters_date  (ViewState Filters/date)\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[d；s] select vwap: size wavg price, volume: sum size by time: 1 xbar time.minute from trade where date=d, sym=s}\nSELECT 'TODO(translate): tradeBars1m' AS todo",
+                  "name": "Price, 1m VWAP and volume",
+                  "mode": "draw",
+                  "chartConfig": {
+                    "xColumn": "time",
+                    "queries": [
+                      {
+                        "type": "line",
+                        "yColumns": [
+                          "price"
+                        ],
+                        "axis": "left",
+                        "name": "Trade price"
+                      },
+                      {
+                        "type": "stepLine",
+                        "yColumns": [
+                          "vwap"
+                        ],
+                        "axis": "left",
+                        "name": "VWAP 1m"
+                      },
+                      {
+                        "type": "bar",
+                        "yColumns": [
+                          "volume"
+                        ],
+                        "axis": "right",
+                        "name": "Volume 1m"
+                      }
+                    ],
+                    "rightAxis": {
+                      "name": "Volume",
+                      "min": 0.0,
+                      "max": 500000.0
+                    }
+                  },
+                  "autoRefresh": "5s",
+                  "paneView": "result",
+                  "topHeight": 72,
+                  "bottomHeight": 296,
+                  "topResized": false,
+                  "bottomResized": true,
+                  "result": 0,
+                  "lastRunStatus": 0,
+                  "lastRunError": 0
+                },
+                {
+                  "id": "eee40261-1136-5dcc-9026-a7498cac6aac",
+                  "position": 6,
+                  "value": "-- TODO(translate) data source \"volByEx\" (query, polling every 10s, connection taq_hdb)\n-- Role: pie\n-- Expected columns: ex, volume\n-- Param d (date) = @Filters_date  (ViewState Filters/date)\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[d；s] select volume: sum size by ex from trade where date=d, sym=s}\nSELECT 'TODO(translate): volByEx' AS todo",
+                  "name": "Volume share by exchange",
+                  "mode": "draw",
+                  "chartConfig": {
+                    "xColumn": "ex",
+                    "queries": [
+                      {
+                        "type": "pie",
+                        "yColumns": [
+                          "volume"
+                        ],
+                        "name": "Volume"
+                      }
+                    ]
+                  },
+                  "autoRefresh": "10s",
+                  "paneView": "result",
+                  "topHeight": 72,
+                  "bottomHeight": 296,
+                  "topResized": false,
+                  "bottomResized": true,
+                  "result": 0,
+                  "lastRunStatus": 0,
+                  "lastRunError": 0
+                },
+                {
+                  "id": "9b9601b6-1366-5092-b10d-cfb855cd5aee",
+                  "position": 7,
+                  "value": "-- TODO(translate) data source \"vwapByEx\" (query, polling every 10s, connection taq_hdb)\n-- Role: bar series VWAP\n-- Expected columns: ex, vwap\n-- Param d (date) = @Filters_date  (ViewState Filters/date)\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[d；s] select vwap: size wavg price by ex from trade where date=d, sym=s}\nSELECT 'TODO(translate): vwapByEx' AS todo",
+                  "name": "VWAP by exchange",
+                  "mode": "draw",
+                  "chartConfig": {
+                    "xColumn": "ex",
+                    "queries": [
+                      {
+                        "type": "bar",
+                        "yColumns": [
+                          "vwap"
+                        ],
+                        "axis": "left",
+                        "name": "VWAP"
+                      }
+                    ]
+                  },
+                  "autoRefresh": "10s",
+                  "paneView": "result",
+                  "topHeight": 72,
+                  "bottomHeight": 296,
+                  "topResized": false,
+                  "bottomResized": true,
+                  "result": 0,
+                  "lastRunStatus": 0,
+                  "lastRunError": 0
+                },
+                {
+                  "id": "55d77310-ce9a-5ace-acb7-6eb59142193d",
+                  "position": 8,
+                  "value": "-- TODO(translate) data source \"lastTrades\" (query, streaming, connection taq_hdb)\n-- Role: table\n-- Expected columns: time, sym, ex, price, size, cond\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Param p (string) = @Filters_condPattern  (ViewState Filters/condPattern)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[s；p] select[-50] time, sym, ex, price, size, cond from trade where date=.z.d, sym=s, cond like p}\n-- Note: streaming subscription mapped to per-cell polling every 1s (inferred)\nSELECT 'TODO(translate): lastTrades' AS todo",
+                  "name": "Last 50 trades",
+                  "paneView": "result",
+                  "topHeight": 72,
+                  "bottomHeight": 250,
+                  "topResized": false,
+                  "bottomResized": true,
+                  "result": 0,
+                  "lastRunStatus": 0,
+                  "lastRunError": 0
+                },
+                {
+                  "id": "1e1fb0fe-bb24-52b5-8360-04462184c55a",
+                  "position": 9,
+                  "value": "> **Not converted: KX Button** \"Quotes screen\". Buttons trigger actions; notebooks have no actions. Use variables and per-cell refresh.",
+                  "name": "[Button] Quotes screen",
+                  "type": "markdown",
+                  "topHeight": 86,
+                  "topResized": true,
+                  "result": 0,
+                  "lastRunStatus": 0,
+                  "lastRunError": 0
+                }
+              ],
+              "focusedCellId": 0,
+              "maximizedCellId": 0,
+              "settings": {
+                "layoutMode": "grid",
+                "layout": [
+                  {
+                    "i": "e682f631-f611-583f-8638-cc0a2fcdd854",
+                    "x": 0,
+                    "y": 0,
+                    "w": 8,
+                    "h": 3
+                  },
+                  {
+                    "i": "8a136cd6-7559-5bc9-852f-daea163855de",
+                    "x": 8,
+                    "y": 0,
+                    "w": 4,
+                    "h": 3
+                  },
+                  {
+                    "i": "1fdd28ae-a4b5-51a0-b7ad-e0412134ffa5",
+                    "x": 0,
+                    "y": 3,
+                    "w": 3,
+                    "h": 3
+                  },
+                  {
+                    "i": "5bf2c2a4-33db-5182-a40c-587f56375dc2",
+                    "x": 6,
+                    "y": 3,
+                    "w": 3,
+                    "h": 3
+                  },
+                  {
+                    "i": "fe4b3a05-8649-57c0-a059-32520a1dc6f9",
+                    "x": 9,
+                    "y": 3,
+                    "w": 3,
+                    "h": 3
+                  },
+                  {
+                    "i": "9d2b3e33-13e2-5393-b468-144028bc53c0",
+                    "x": 0,
+                    "y": 6,
+                    "w": 8,
+                    "h": 10
+                  },
+                  {
+                    "i": "eee40261-1136-5dcc-9026-a7498cac6aac",
+                    "x": 8,
+                    "y": 6,
+                    "w": 4,
+                    "h": 10
+                  },
+                  {
+                    "i": "9b9601b6-1366-5092-b10d-cfb855cd5aee",
+                    "x": 0,
+                    "y": 16,
+                    "w": 4,
+                    "h": 10
+                  },
+                  {
+                    "i": "55d77310-ce9a-5ace-acb7-6eb59142193d",
+                    "x": 4,
+                    "y": 16,
+                    "w": 8,
+                    "h": 8
+                  },
+                  {
+                    "i": "1e1fb0fe-bb24-52b5-8360-04462184c55a",
+                    "x": 0,
+                    "y": 26,
+                    "w": 2,
+                    "h": 3
+                  }
+                ],
+                "variables": [
+                  {
+                    "name": "Filters_date",
+                    "value": "'2024-01-02'"
+                  },
+                  {
+                    "name": "Filters_sym",
+                    "value": "'ZION'"
+                  },
+                  {
+                    "name": "Filters_condPattern",
+                    "value": "'*'"
+                  },
+                  {
+                    "name": "Filters_ex",
+                    "value": "'N'"
+                  },
+                  {
+                    "name": "Filters_since",
+                    "value": "dateadd('s', -900, now())"
+                  },
+                  {
+                    "name": "Annotate_text",
+                    "value": "'note'"
+                  }
+                ],
+                "autoRefreshDefault": "1s"
+              }
+            },
+            "id": 900001,
+            "$types": {
+              "notebookViewState.cells": "arrayNonindexKeys",
+              "notebookViewState.cells.0.result": "undef",
+              "notebookViewState.cells.0.lastRunStatus": "undef",
+              "notebookViewState.cells.0.lastRunError": "undef",
+              "notebookViewState.cells.1.result": "undef",
+              "notebookViewState.cells.1.lastRunStatus": "undef",
+              "notebookViewState.cells.1.lastRunError": "undef",
+              "notebookViewState.cells.2.result": "undef",
+              "notebookViewState.cells.2.lastRunStatus": "undef",
+              "notebookViewState.cells.2.lastRunError": "undef",
+              "notebookViewState.cells.3.result": "undef",
+              "notebookViewState.cells.3.lastRunStatus": "undef",
+              "notebookViewState.cells.3.lastRunError": "undef",
+              "notebookViewState.cells.4.result": "undef",
+              "notebookViewState.cells.4.lastRunStatus": "undef",
+              "notebookViewState.cells.4.lastRunError": "undef",
+              "notebookViewState.cells.5.chartConfig.queries": "arrayNonindexKeys",
+              "notebookViewState.cells.5.chartConfig.queries.0.yColumns": "arrayNonindexKeys",
+              "notebookViewState.cells.5.chartConfig.queries.1.yColumns": "arrayNonindexKeys",
+              "notebookViewState.cells.5.chartConfig.queries.2.yColumns": "arrayNonindexKeys",
+              "notebookViewState.cells.5.result": "undef",
+              "notebookViewState.cells.5.lastRunStatus": "undef",
+              "notebookViewState.cells.5.lastRunError": "undef",
+              "notebookViewState.cells.6.chartConfig.queries": "arrayNonindexKeys",
+              "notebookViewState.cells.6.chartConfig.queries.0.yColumns": "arrayNonindexKeys",
+              "notebookViewState.cells.6.result": "undef",
+              "notebookViewState.cells.6.lastRunStatus": "undef",
+              "notebookViewState.cells.6.lastRunError": "undef",
+              "notebookViewState.cells.7.chartConfig.queries": "arrayNonindexKeys",
+              "notebookViewState.cells.7.chartConfig.queries.0.yColumns": "arrayNonindexKeys",
+              "notebookViewState.cells.7.result": "undef",
+              "notebookViewState.cells.7.lastRunStatus": "undef",
+              "notebookViewState.cells.7.lastRunError": "undef",
+              "notebookViewState.cells.8.result": "undef",
+              "notebookViewState.cells.8.lastRunStatus": "undef",
+              "notebookViewState.cells.8.lastRunError": "undef",
+              "notebookViewState.cells.9.result": "undef",
+              "notebookViewState.cells.9.lastRunStatus": "undef",
+              "notebookViewState.cells.9.lastRunError": "undef",
+              "notebookViewState.focusedCellId": "undef",
+              "notebookViewState.maximizedCellId": "undef",
+              "notebookViewState.settings.layout": "arrayNonindexKeys",
+              "notebookViewState.settings.variables": "arrayNonindexKeys"
+            }
+          },
+          {
+            "label": "TAQ Market Monitor | Quotes",
+            "value": "",
+            "position": 902,
+            "notebookViewState": {
+              "cells": [
+                {
+                  "id": "46d2d231-dae4-54d9-8e86-7a1dadf4dc3b",
+                  "position": 0,
+                  "value": "## Spread",
+                  "name": "Spread",
+                  "type": "markdown",
+                  "topHeight": 56,
+                  "topResized": true,
+                  "result": 0,
+                  "lastRunStatus": 0,
+                  "lastRunError": 0
+                },
+                {
+                  "id": "b7f51f13-c39f-57a6-9c85-de2ed9888ec8",
+                  "position": 1,
+                  "value": "-- TODO(translate) data source \"quoteBars1m\" (query, polling every 30s, connection taq_hdb)\n-- Role: candlestick series Mid 1m\n-- Expected columns: time, open, high, low, close, spread\n-- Param d (date) = @Filters_date  (ViewState Filters/date)\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[d；s] select open: first mid, high: max mid, low: min mid, close: last mid, spread: avg ask - bid by time: 1 xbar time.minute from update mid: 0.5 * bid + ask from quote where date=d, sym=s}\nSELECT 'TODO(translate): quoteBars1m' AS todo;\n-- TODO(translate) data source \"quoteBars1m\" (query, polling every 30s, connection taq_hdb)\n-- Role: area series Avg spread\n-- Expected columns: time, open, high, low, close, spread\n-- Param d (date) = @Filters_date  (ViewState Filters/date)\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[d；s] select open: first mid, high: max mid, low: min mid, close: last mid, spread: avg ask - bid by time: 1 xbar time.minute from update mid: 0.5 * bid + ask from quote where date=d, sym=s}\nSELECT 'TODO(translate): quoteBars1m' AS todo",
+                  "name": "Mid price 1m and average spread",
+                  "mode": "draw",
+                  "chartConfig": {
+                    "xColumn": "time",
+                    "queries": [
+                      {
+                        "type": "candlestick",
+                        "yColumns": [],
+                        "ohlc": {
+                          "open": "open",
+                          "high": "high",
+                          "low": "low",
+                          "close": "close"
+                        },
+                        "axis": "left",
+                        "name": "Mid 1m"
+                      },
+                      {
+                        "type": "area",
+                        "yColumns": [
+                          "spread"
+                        ],
+                        "axis": "right",
+                        "name": "Avg spread"
+                      }
+                    ],
+                    "rightAxis": {
+                      "name": "Spread"
+                    }
+                  },
+                  "autoRefresh": "30s",
+                  "paneView": "result",
+                  "topHeight": 72,
+                  "bottomHeight": 450,
+                  "topResized": false,
+                  "bottomResized": true,
+                  "result": 0,
+                  "lastRunStatus": 0,
+                  "lastRunError": 0
+                },
+                {
+                  "id": "53493e9b-58d6-5598-a293-d23cb4e85950",
+                  "position": 2,
+                  "value": "## Book",
+                  "name": "Book",
+                  "type": "markdown",
+                  "topHeight": 56,
+                  "topResized": true,
+                  "result": 0,
+                  "lastRunStatus": 0,
+                  "lastRunError": 0
+                },
+                {
+                  "id": "8795f85f-c023-5115-9d4c-075e437c21ec",
+                  "position": 3,
+                  "value": "-- GAP: KX Radar has no notebook equivalent. Shown as a table; a bar chart with the radar axis column on x is a close alternative.\n-- TODO(translate) data source \"bookShape\" (virtual, static)\n-- Role: Radar fallback table\n-- Param data () = literal 'quoteByEx'\n-- Source javascript, verbatim in the conversion report; here ';' is shown as '；':\n--   return data.map(r => ({ex: r.ex, bsize: r.bsize, asize: -r.asize}))；\n-- Note: virtual (browser JavaScript) source: fold the transform into the SQL of its upstream source\n-- Note: transforms the rows of 'quoteByEx'\nSELECT 'TODO(translate): bookShape' AS todo",
+                  "name": "[Radar] Displayed size by exchange",
+                  "autoRefresh": false,
+                  "paneView": "result",
+                  "topHeight": 72,
+                  "bottomHeight": 450,
+                  "topResized": false,
+                  "bottomResized": true,
+                  "result": 0,
+                  "lastRunStatus": 0,
+                  "lastRunError": 0
+                },
+                {
+                  "id": "1dcfe02d-1dca-5fa6-a24a-70eaeeb4a84d",
+                  "position": 4,
+                  "value": "-- TODO(translate) data source \"quoteByEx\" (query, polling every 2s, connection taq_hdb)\n-- Role: table\n-- Expected columns: ex, bid, ask, bsize, asize\n-- Param d (date) = @Filters_date  (ViewState Filters/date)\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[d；s] select bid: last bid, ask: last ask, bsize: last bsize, asize: last asize by ex from quote where date=d, sym=s}\nSELECT 'TODO(translate): quoteByEx' AS todo",
+                  "name": "Top of book by exchange",
+                  "paneView": "result",
+                  "topHeight": 72,
+                  "bottomHeight": 450,
+                  "topResized": false,
+                  "bottomResized": true,
+                  "result": 0,
+                  "lastRunStatus": 0,
+                  "lastRunError": 0
+                },
+                {
+                  "id": "feb5bc35-67a4-590a-8aea-f3ebdefb423b",
+                  "position": 5,
+                  "value": "> **Not converted: KX Dataform** \"Annotate symbol\". Write-back form. Notebooks never auto-run DDL/DML; port the submit logic to an INSERT the user runs, or to the ingestion side (QWP).\n>\n> Data sources: `addNote` (q in the conversion report).",
+                  "name": "[Dataform] Annotate symbol",
+                  "type": "markdown",
+                  "topHeight": 150,
+                  "topResized": true,
+                  "result": 0,
+                  "lastRunStatus": 0,
+                  "lastRunError": 0
+                }
+              ],
+              "focusedCellId": 0,
+              "maximizedCellId": 0,
+              "settings": {
+                "layoutMode": "grid",
+                "layout": [
+                  {
+                    "i": "46d2d231-dae4-54d9-8e86-7a1dadf4dc3b",
+                    "x": 0,
+                    "y": 0,
+                    "w": 12,
+                    "h": 3
+                  },
+                  {
+                    "i": "b7f51f13-c39f-57a6-9c85-de2ed9888ec8",
+                    "x": 0,
+                    "y": 3,
+                    "w": 12,
+                    "h": 15
+                  },
+                  {
+                    "i": "53493e9b-58d6-5598-a293-d23cb4e85950",
+                    "x": 0,
+                    "y": 18,
+                    "w": 12,
+                    "h": 3
+                  },
+                  {
+                    "i": "8795f85f-c023-5115-9d4c-075e437c21ec",
+                    "x": 0,
+                    "y": 21,
+                    "w": 5,
+                    "h": 15
+                  },
+                  {
+                    "i": "1dcfe02d-1dca-5fa6-a24a-70eaeeb4a84d",
+                    "x": 5,
+                    "y": 21,
+                    "w": 7,
+                    "h": 15
+                  },
+                  {
+                    "i": "feb5bc35-67a4-590a-8aea-f3ebdefb423b",
+                    "x": 0,
+                    "y": 36,
+                    "w": 4,
+                    "h": 5
+                  }
+                ],
+                "variables": [
+                  {
+                    "name": "Filters_date",
+                    "value": "'2024-01-02'"
+                  },
+                  {
+                    "name": "Filters_sym",
+                    "value": "'ZION'"
+                  },
+                  {
+                    "name": "Filters_condPattern",
+                    "value": "'*'"
+                  },
+                  {
+                    "name": "Filters_ex",
+                    "value": "'N'"
+                  },
+                  {
+                    "name": "Filters_since",
+                    "value": "dateadd('s', -900, now())"
+                  },
+                  {
+                    "name": "Annotate_text",
+                    "value": "'note'"
+                  }
+                ],
+                "autoRefreshDefault": "2s"
+              }
+            },
+            "id": 900002,
+            "$types": {
+              "notebookViewState.cells": "arrayNonindexKeys",
+              "notebookViewState.cells.0.result": "undef",
+              "notebookViewState.cells.0.lastRunStatus": "undef",
+              "notebookViewState.cells.0.lastRunError": "undef",
+              "notebookViewState.cells.1.chartConfig.queries": "arrayNonindexKeys",
+              "notebookViewState.cells.1.chartConfig.queries.0.yColumns": "arrayNonindexKeys",
+              "notebookViewState.cells.1.chartConfig.queries.1.yColumns": "arrayNonindexKeys",
+              "notebookViewState.cells.1.result": "undef",
+              "notebookViewState.cells.1.lastRunStatus": "undef",
+              "notebookViewState.cells.1.lastRunError": "undef",
+              "notebookViewState.cells.2.result": "undef",
+              "notebookViewState.cells.2.lastRunStatus": "undef",
+              "notebookViewState.cells.2.lastRunError": "undef",
+              "notebookViewState.cells.3.result": "undef",
+              "notebookViewState.cells.3.lastRunStatus": "undef",
+              "notebookViewState.cells.3.lastRunError": "undef",
+              "notebookViewState.cells.4.result": "undef",
+              "notebookViewState.cells.4.lastRunStatus": "undef",
+              "notebookViewState.cells.4.lastRunError": "undef",
+              "notebookViewState.cells.5.result": "undef",
+              "notebookViewState.cells.5.lastRunStatus": "undef",
+              "notebookViewState.cells.5.lastRunError": "undef",
+              "notebookViewState.focusedCellId": "undef",
+              "notebookViewState.maximizedCellId": "undef",
+              "notebookViewState.settings.layout": "arrayNonindexKeys",
+              "notebookViewState.settings.variables": "arrayNonindexKeys"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

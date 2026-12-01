@@ -1,0 +1,4612 @@
+{
+  "id": "559549b2-484c-57ef-87ca-a5337e68ed2a",
+  "name": "TAQ Market Monitor",
+  "creationDate": "2026-12-01T09:00:00.000Z",
+  "lastUpdateDate": "2026-12-01T09:00:00.000Z",
+  "hash": "559549b2-484c-57ef-87ca-a5337e68ed2a",
+  "thumb": null,
+  "screenDetails": [
+    {
+      "label": "Trades",
+      "value": "b9ed9206-dffd-572f-b07c-d8a82b7b55c6"
+    },
+    {
+      "label": "Quotes",
+      "value": "0dbec1e1-a2ba-564a-b61e-8a5524c98991"
+    }
+  ],
+  "screens": [
+    {
+      "id": "b9ed9206-dffd-572f-b07c-d8a82b7b55c6",
+      "name": "Trades",
+      "thumb": null,
+      "widgets": [
+        {
+          "id": "adb03583-8c54-58d2-a724-50b38a8dec13",
+          "layout": {
+            "row": 0,
+            "column": 0,
+            "rowSpan": 2,
+            "colSpan": 24
+          },
+          "component": {
+            "id": "3f52b95c-c430-573a-b750-7d5b3a434890",
+            "key": "BasicComponents",
+            "containerId": null,
+            "components": [],
+            "widgets": [],
+            "definitionId": "17",
+            "hasOnSettingsChange": true,
+            "options": {
+              "version": "v2.9.0",
+              "Basics": {
+                "ComponentName": "Text",
+                "Name": "",
+                "Theme": "Dark",
+                "FontSize": "13",
+                "HtmlText": "<h2 style=\"margin:0\">NYSE TAQ Market Monitor</h2><p>Trades and quotes for the selected <strong>symbol</strong> and <em>date</em>.</p>",
+                "Data": "",
+                "Template": "",
+                "horizontal": "Left",
+                "vertical": "Middle",
+                "tooltip": "",
+                "AllowUnsafeContent": false,
+                "version": "v2.9.0"
+              },
+              "Style": {
+                "advanced": "",
+                "cssClasses": ""
+              },
+              "Alignment": {
+                "paddingLeft": 0,
+                "paddingRight": 0,
+                "paddingTop": 0,
+                "paddingBottom": 0,
+                "innerPaddingLeft": 0,
+                "innerPaddingRight": 0,
+                "innerPaddingTop": 0,
+                "innerPaddingBottom": 0,
+                "titlePaddingLeft": 0,
+                "titlePaddingRight": 0,
+                "titlePaddingTop": 7,
+                "titlePaddingBottom": 7
+              },
+              "format": {
+                "titleFontSize": 16,
+                "titleHorizontal": "Center",
+                "titleShadow": false,
+                "tileBorderWidth": 0,
+                "tileBorderRounding": 0,
+                "tileBorderColor": "#000000",
+                "tileBackgroundColor": "#000000",
+                "tileTransparentBackground": true,
+                "tileShadow": false
+              }
+            }
+          }
+        },
+        {
+          "id": "703bb9bd-6e95-507d-aaa2-0eb26b6ffdbe",
+          "layout": {
+            "row": 0,
+            "column": 24,
+            "rowSpan": 2,
+            "colSpan": 6
+          },
+          "component": {
+            "id": "b8e3d9c9-320f-5226-90f2-e7b076c89b7d",
+            "key": "BasicComponents",
+            "containerId": null,
+            "components": [],
+            "widgets": [],
+            "definitionId": "15",
+            "hasOnSettingsChange": true,
+            "options": {
+              "version": "v2.10.0",
+              "Basics": {
+                "ComponentName": "DatePicker",
+                "Name": "",
+                "Data": "",
+                "DefaultDate": "",
+                "Label": "Date:",
+                "SelectedDate": {
+                  "_dashboardsType": "viewstate",
+                  "value": "Filters/date"
+                },
+                "Theme": "Dark",
+                "horizontal": "Center",
+                "vertical": "Middle",
+                "tooltip": "",
+                "width": 150,
+                "labelWidth": 50
+              },
+              "Style": {
+                "advanced": "",
+                "cssClasses": ""
+              },
+              "Alignment": {
+                "paddingLeft": 0,
+                "paddingRight": 0,
+                "paddingTop": 0,
+                "paddingBottom": 0,
+                "innerPaddingLeft": 0,
+                "innerPaddingRight": 0,
+                "innerPaddingTop": 0,
+                "innerPaddingBottom": 0,
+                "titlePaddingLeft": 0,
+                "titlePaddingRight": 0,
+                "titlePaddingTop": 7,
+                "titlePaddingBottom": 7
+              },
+              "format": {
+                "titleFontSize": 16,
+                "titleHorizontal": "Center",
+                "titleShadow": false,
+                "tileBorderWidth": 0,
+                "tileBorderRounding": 0,
+                "tileBorderColor": "#000000",
+                "tileBackgroundColor": "#000000",
+                "tileTransparentBackground": true,
+                "tileShadow": false
+              },
+              "Actions": []
+            }
+          }
+        },
+        {
+          "id": "684f6fee-1cd5-5311-ab0a-1c496603ee40",
+          "layout": {
+            "row": 0,
+            "column": 30,
+            "rowSpan": 2,
+            "colSpan": 6
+          },
+          "component": {
+            "id": "a51956a6-5483-5ad5-be71-6210cb2a3877",
+            "key": "BasicComponents",
+            "containerId": null,
+            "components": [],
+            "widgets": [],
+            "definitionId": "16",
+            "hasOnSettingsChange": true,
+            "options": {
+              "version": "v2.18.0",
+              "Basics": {
+                "ComponentName": "Dropdown",
+                "Name": "",
+                "Data": {
+                  "_dashboardsType": "data",
+                  "value": "symList"
+                },
+                "SelectedValue": {
+                  "_dashboardsType": "viewstate",
+                  "value": "Filters/sym"
+                },
+                "DataSourceMapping": {
+                  "Value": "sym",
+                  "Text": "sym"
+                },
+                "GroupMapping": {
+                  "Group": false,
+                  "GroupBy": ""
+                },
+                "Items": [],
+                "Width": 120,
+                "Theme": "Dark",
+                "Label": "Symbol:",
+                "LabelWidth": 60,
+                "MultiSelect": false,
+                "SelectAllByDefault": false,
+                "ShowSearch": true,
+                "AdvancedSearch": false,
+                "AcceptEmptyValues": false,
+                "ForceSelectedValue": true,
+                "FieldSummaryThreshold": 5,
+                "TooltipSummaryThreshold": 10,
+                "SelectAllValue": "",
+                "horizontal": "Center",
+                "vertical": "Middle",
+                "tooltip": "",
+                "SortListBySelected": false,
+                "FilterData": "",
+                "Custom": {
+                  "Icon": "",
+                  "IconColor": ""
+                }
+              },
+              "Style": {
+                "advanced": "",
+                "cssClasses": ""
+              },
+              "Alignment": {
+                "paddingLeft": 0,
+                "paddingRight": 0,
+                "paddingTop": 0,
+                "paddingBottom": 0,
+                "innerPaddingLeft": 0,
+                "innerPaddingRight": 0,
+                "innerPaddingTop": 0,
+                "innerPaddingBottom": 0,
+                "titlePaddingLeft": 0,
+                "titlePaddingRight": 0,
+                "titlePaddingTop": 7,
+                "titlePaddingBottom": 7
+              },
+              "format": {
+                "titleFontSize": 16,
+                "titleHorizontal": "Center",
+                "titleShadow": false,
+                "tileBorderWidth": 0,
+                "tileBorderRounding": 0,
+                "tileBorderColor": "#000000",
+                "tileBackgroundColor": "#000000",
+                "tileTransparentBackground": true,
+                "tileShadow": false
+              },
+              "Actions": [],
+              "dropdownPossibleValues": [
+                "sym"
+              ],
+              "dropdownPossibleValuesWithEmpty": [
+                "",
+                "sym"
+              ]
+            }
+          }
+        },
+        {
+          "id": "41801734-6869-5c0f-b2c2-40992269e201",
+          "layout": {
+            "row": 2,
+            "column": 0,
+            "rowSpan": 3,
+            "colSpan": 9
+          },
+          "component": {
+            "id": "f17a4e73-bbdb-5d1b-a570-2d4dcdc12a94",
+            "key": "BasicComponents",
+            "containerId": null,
+            "components": [],
+            "widgets": [],
+            "definitionId": "17",
+            "hasOnSettingsChange": true,
+            "options": {
+              "version": "v2.9.0",
+              "Basics": {
+                "ComponentName": "Text",
+                "Name": "Last trade",
+                "Theme": "Dark",
+                "FontSize": "13",
+                "HtmlText": "",
+                "Data": {
+                  "_dashboardsType": "data",
+                  "value": "lastTrade"
+                },
+                "Template": "<p style=\"font-size:28px;margin:0\"><strong>{{this.0.lastPrice}}</strong></p><p>{{Filters/sym}}: {{this.0.trades}} trades, {{this.0.volume}} shares</p>",
+                "horizontal": "Center",
+                "vertical": "Middle",
+                "tooltip": "",
+                "AllowUnsafeContent": false,
+                "version": "v2.9.0"
+              },
+              "Style": {
+                "advanced": "",
+                "cssClasses": ""
+              },
+              "Alignment": {
+                "paddingLeft": 0,
+                "paddingRight": 0,
+                "paddingTop": 0,
+                "paddingBottom": 0,
+                "innerPaddingLeft": 0,
+                "innerPaddingRight": 0,
+                "innerPaddingTop": 0,
+                "innerPaddingBottom": 0,
+                "titlePaddingLeft": 0,
+                "titlePaddingRight": 0,
+                "titlePaddingTop": 7,
+                "titlePaddingBottom": 7
+              },
+              "format": {
+                "titleFontSize": 16,
+                "titleHorizontal": "Center",
+                "titleShadow": false,
+                "tileBorderWidth": 0,
+                "tileBorderRounding": 0,
+                "tileBorderColor": "#000000",
+                "tileBackgroundColor": "#000000",
+                "tileTransparentBackground": true,
+                "tileShadow": false
+              }
+            }
+          }
+        },
+        {
+          "id": "6205fc53-7543-562d-933a-e303f6c8ad38",
+          "layout": {
+            "row": 2,
+            "column": 9,
+            "rowSpan": 3,
+            "colSpan": 9
+          },
+          "component": {
+            "id": "cb4272e7-f130-59ab-8b8a-bb7db7de9880",
+            "key": "BasicComponents",
+            "containerId": null,
+            "components": [],
+            "widgets": [],
+            "definitionId": "33",
+            "hasOnSettingsChange": true,
+            "options": {
+              "version": "v2.9.0",
+              "Basics": {
+                "ComponentName": "TextInput",
+                "Name": "Condition filter (q like pattern)",
+                "Theme": "Dark",
+                "Text": {
+                  "_dashboardsType": "viewstate",
+                  "value": "Filters/condPattern"
+                },
+                "Type": "search",
+                "FontSize": 16,
+                "horizontal": "Center",
+                "vertical": "Middle",
+                "fixedWidth": false,
+                "width": 100,
+                "fixedHeight": false,
+                "height": 100
+              },
+              "Style": {
+                "advanced": "",
+                "cssClasses": ""
+              },
+              "Alignment": {
+                "paddingLeft": 0,
+                "paddingRight": 0,
+                "paddingTop": 0,
+                "paddingBottom": 0,
+                "innerPaddingLeft": 0,
+                "innerPaddingRight": 0,
+                "innerPaddingTop": 0,
+                "innerPaddingBottom": 0,
+                "titlePaddingLeft": 0,
+                "titlePaddingRight": 0,
+                "titlePaddingTop": 7,
+                "titlePaddingBottom": 7
+              },
+              "format": {
+                "titleFontSize": 16,
+                "titleHorizontal": "Center",
+                "titleShadow": false,
+                "tileBorderWidth": 0,
+                "tileBorderRounding": 0,
+                "tileBorderColor": "#000000",
+                "tileBackgroundColor": "#000000",
+                "tileTransparentBackground": true,
+                "tileShadow": false
+              },
+              "Actions": [
+                {
+                  "_Type": "query",
+                  "Trigger": "Click",
+                  "DataSource": {
+                    "_dashboardsType": "data",
+                    "value": "lastTrades"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "94a0078a-d1b2-5e59-9c42-026111f0d689",
+          "layout": {
+            "row": 2,
+            "column": 18,
+            "rowSpan": 3,
+            "colSpan": 9
+          },
+          "component": {
+            "id": "678bb49b-c863-51f5-b99f-77f705e11268",
+            "key": "Gauge",
+            "containerId": null,
+            "components": [],
+            "widgets": [],
+            "definitionId": "11178",
+            "hasOnSettingsChange": true,
+            "options": {
+              "version": "v2.2.8.1",
+              "possibleColumns": [
+                "spreadBps"
+              ],
+              "Basics": {
+                "Name": "Quoted spread (bps)",
+                "Data": {
+                  "_dashboardsType": "data",
+                  "value": "spreadNow"
+                },
+                "Title": "Spread bps",
+                "ShowTitle": true,
+                "ChartType": {
+                  "_Type": "Gauge",
+                  "DataColumn": "spreadBps",
+                  "Min": 0,
+                  "Max": 50,
+                  "Color": "#FFC300",
+                  "LabelFontSize": 30,
+                  "BarWidth": 10,
+                  "PointerWidth": 6,
+                  "ShowLabel": true,
+                  "ShowProgress": true,
+                  "AxisLabels": false,
+                  "AxisTicks": false
+                },
+                "HighlightRules": []
+              },
+              "Format": {
+                "Format": "Number",
+                "Precision": 1,
+                "HideTrailingZeroes": false,
+                "Prefix": "",
+                "Suffix": " bps"
+              },
+              "Tooltip": {
+                "ShowTooltip": true,
+                "UseCustomTooltip": false,
+                "CustomTooltip": ""
+              },
+              "Style": {
+                "advanced": "",
+                "cssClasses": ""
+              },
+              "Alignment": {
+                "paddingLeft": 0,
+                "paddingRight": 0,
+                "paddingTop": 0,
+                "paddingBottom": 0,
+                "innerPaddingLeft": 0,
+                "innerPaddingRight": 0,
+                "innerPaddingTop": 0,
+                "innerPaddingBottom": 0,
+                "titlePaddingLeft": 0,
+                "titlePaddingRight": 0,
+                "titlePaddingTop": 7,
+                "titlePaddingBottom": 7
+              },
+              "format": {
+                "titleFontSize": 16,
+                "titleHorizontal": "Center",
+                "titleShadow": false,
+                "tileBorderWidth": 0,
+                "tileBorderRounding": 0,
+                "tileBorderColor": "#000000",
+                "tileBackgroundColor": "#000000",
+                "tileTransparentBackground": true,
+                "tileShadow": false
+              }
+            }
+          }
+        },
+        {
+          "id": "99db980b-1518-50b8-a0ac-a5a58a0a9961",
+          "layout": {
+            "row": 2,
+            "column": 27,
+            "rowSpan": 3,
+            "colSpan": 9
+          },
+          "component": {
+            "id": "76bc12a6-8032-5c98-8016-83ba129d345a",
+            "key": "Heatmap",
+            "containerId": null,
+            "components": [],
+            "widgets": [],
+            "definitionId": "5",
+            "hasOnSettingsChange": true,
+            "options": {
+              "version": "v2.3.0.1",
+              "possibleColumns": [
+                "sym",
+                "volume",
+                "pctChange"
+              ],
+              "possibleLabels": [
+                ""
+              ],
+              "possiblePalettes": [
+                ""
+              ],
+              "Basics": {
+                "Name": "Volume by symbol",
+                "Data": {
+                  "_dashboardsType": "data",
+                  "value": "volBySym"
+                },
+                "Selected": {
+                  "_dashboardsType": "viewstate",
+                  "value": "Filters/sym"
+                },
+                "SelectedAttr": "sym",
+                "Focus": "",
+                "Theme": "Dark",
+                "Actions": []
+              },
+              "Data": [
+                {
+                  "Name": "Volume",
+                  "Column": "sym",
+                  "Size": "volume",
+                  "Color": "pctChange",
+                  "HighlightRules": []
+                }
+              ],
+              "ColorPalette": {
+                "ColorType": "Gradient",
+                "FixedColor": "#0061FF",
+                "HoverColor": "",
+                "SelectedColor": "",
+                "SelectedColorScheme": "red green",
+                "ColorScheme": [
+                  {
+                    "type": "#63BE7B"
+                  },
+                  {
+                    "type": "#EEE683"
+                  },
+                  {
+                    "type": "#F8696B"
+                  }
+                ]
+              },
+              "Style": {
+                "advanced": "",
+                "cssClasses": ""
+              },
+              "Alignment": {
+                "paddingLeft": 0,
+                "paddingRight": 0,
+                "paddingTop": 0,
+                "paddingBottom": 0,
+                "innerPaddingLeft": 0,
+                "innerPaddingRight": 0,
+                "innerPaddingTop": 0,
+                "innerPaddingBottom": 0,
+                "titlePaddingLeft": 0,
+                "titlePaddingRight": 0,
+                "titlePaddingTop": 7,
+                "titlePaddingBottom": 7
+              },
+              "format": {
+                "titleFontSize": 16,
+                "titleHorizontal": "Center",
+                "titleShadow": false,
+                "tileBorderWidth": 0,
+                "tileBorderRounding": 0,
+                "tileBorderColor": "#000000",
+                "tileBackgroundColor": "#000000",
+                "tileTransparentBackground": true,
+                "tileShadow": false
+              }
+            }
+          }
+        },
+        {
+          "id": "67c57211-7143-52f6-8c0a-d09bb7f76987",
+          "layout": {
+            "row": 5,
+            "column": 0,
+            "rowSpan": 9,
+            "colSpan": 24
+          },
+          "component": {
+            "id": "f2efd9af-b86c-5507-a046-24d8fa6957a3",
+            "key": "ChartGL",
+            "containerId": null,
+            "components": [],
+            "widgets": [],
+            "definitionId": "669",
+            "hasOnSettingsChange": true,
+            "options": {
+              "version": "v2.18.0",
+              "possibleLegendGroups": [
+                "None"
+              ],
+              "possiblePositions": [
+                "Top",
+                "Bottom",
+                "Left",
+                "Right"
+              ],
+              "Style": {
+                "advanced": "",
+                "cssClasses": ""
+              },
+              "Basics": {
+                "Name": "Price, 1m VWAP and volume",
+                "Hover": "",
+                "Selected": "",
+                "Focus": "",
+                "SelectFirstPoint": false,
+                "RangeSelection": false,
+                "Zoom": true,
+                "Duration": 400,
+                "Easing": "easeOutQuart",
+                "TrackLoadTime": false,
+                "LoadTime": "",
+                "UsePatterns": false,
+                "UseHierarchicalRules": true
+              },
+              "Layers": [
+                {
+                  "possibleActionsColumns": [
+                    "None",
+                    "<thisX>",
+                    "<thisY>",
+                    "<thisName>",
+                    "time",
+                    "price"
+                  ],
+                  "possibleColorColumns": [
+                    "None",
+                    "time",
+                    "price"
+                  ],
+                  "possibleIconColumns": [
+                    "",
+                    "time",
+                    "price"
+                  ],
+                  "possibleRadiusData": [
+                    "Fixed Size",
+                    "time",
+                    "price"
+                  ],
+                  "possibleLayers": [],
+                  "possibleRulesColumns": [],
+                  "possibleXColumns": [
+                    "time",
+                    "price"
+                  ],
+                  "possibleYColumns": [
+                    "*",
+                    "time",
+                    "price"
+                  ],
+                  "possibleMultiColumns": [
+                    "",
+                    "*",
+                    "time",
+                    "price"
+                  ],
+                  "Data": {
+                    "_dashboardsType": "data",
+                    "value": "tradePx"
+                  },
+                  "PaletteTheme": " ",
+                  "Palette": [
+                    {
+                      "type": "#0061FF"
+                    },
+                    {
+                      "type": "#F23A66"
+                    },
+                    {
+                      "type": "#009BAB"
+                    },
+                    {
+                      "type": "#7647CC"
+                    },
+                    {
+                      "type": "#FFC300"
+                    },
+                    {
+                      "type": "#9FA3A6"
+                    },
+                    {
+                      "type": "#003A99"
+                    },
+                    {
+                      "type": "#A90B31"
+                    },
+                    {
+                      "type": "#005D67"
+                    },
+                    {
+                      "type": "#452481"
+                    }
+                  ],
+                  "Actions": [],
+                  "HighlightRules": [],
+                  "_Id": "L0",
+                  "_Type": "Line",
+                  "possibleXAxes": [
+                    "X-Axis 1"
+                  ],
+                  "possibleYAxes": [
+                    "Y-Axis 1",
+                    "Y-Axis 2"
+                  ],
+                  "Name": "Trade price",
+                  "XAxisId": "X-Axis 1",
+                  "YAxisId": "Y-Axis 1",
+                  "Color": "#0061FF",
+                  "Opacity": 80,
+                  "LegendGroup": "None",
+                  "ColorData": "None",
+                  "ShowCurrentTick": false,
+                  "CacheStreamingData": false,
+                  "Legend": true,
+                  "Enabled": true,
+                  "Labels": {
+                    "Align": "center",
+                    "Color": "#000000",
+                    "Enabled": false,
+                    "Font": {
+                      "Bold": false,
+                      "Size": 12
+                    },
+                    "Frequency": 1,
+                    "Offset": "0",
+                    "Rotation": 0,
+                    "MaxLabels": 10,
+                    "Template": "{{x}}, {{toFixed y 2}}"
+                  },
+                  "XAxis": "time",
+                  "YAxis": "price",
+                  "XAxisMulti": "",
+                  "Line": {
+                    "LineThickness": 1,
+                    "LineStyle": "None",
+                    "DashGap": 1,
+                    "DashWidth": 1,
+                    "Fill": "No Fill",
+                    "FillColor": "#0061FF",
+                    "FillOpacity": 80,
+                    "FadeToTransparent": false,
+                    "SpanGaps": false,
+                    "Interpolation": {
+                      "Interpolation": "Linear",
+                      "SteppedLine": "After",
+                      "SegmentLength": 20
+                    },
+                    "PaletteTheme": "",
+                    "FillPalette": [
+                      {
+                        "type": "#0061FF"
+                      },
+                      {
+                        "type": "#F23A66"
+                      },
+                      {
+                        "type": "#009BAB"
+                      },
+                      {
+                        "type": "#7647CC"
+                      },
+                      {
+                        "type": "#FFC300"
+                      },
+                      {
+                        "type": "#9FA3A6"
+                      },
+                      {
+                        "type": "#003A99"
+                      },
+                      {
+                        "type": "#A90B31"
+                      },
+                      {
+                        "type": "#005D67"
+                      },
+                      {
+                        "type": "#452481"
+                      }
+                    ]
+                  },
+                  "Bubbles": {
+                    "RadiusData": "",
+                    "RadiusScaling": 0,
+                    "ScaleOnZoom": true,
+                    "Icon": "",
+                    "SetIconFromData": false
+                  }
+                },
+                {
+                  "possibleActionsColumns": [
+                    "None",
+                    "<thisX>",
+                    "<thisY>",
+                    "<thisName>",
+                    "time",
+                    "vwap",
+                    "volume"
+                  ],
+                  "possibleColorColumns": [
+                    "None",
+                    "time",
+                    "vwap",
+                    "volume"
+                  ],
+                  "possibleIconColumns": [
+                    "",
+                    "time",
+                    "vwap",
+                    "volume"
+                  ],
+                  "possibleRadiusData": [
+                    "Fixed Size",
+                    "time",
+                    "vwap",
+                    "volume"
+                  ],
+                  "possibleLayers": [],
+                  "possibleRulesColumns": [],
+                  "possibleXColumns": [
+                    "time",
+                    "vwap",
+                    "volume"
+                  ],
+                  "possibleYColumns": [
+                    "*",
+                    "time",
+                    "vwap",
+                    "volume"
+                  ],
+                  "possibleMultiColumns": [
+                    "",
+                    "*",
+                    "time",
+                    "vwap",
+                    "volume"
+                  ],
+                  "Data": {
+                    "_dashboardsType": "data",
+                    "value": "tradeBars1m"
+                  },
+                  "PaletteTheme": " ",
+                  "Palette": [
+                    {
+                      "type": "#0061FF"
+                    },
+                    {
+                      "type": "#F23A66"
+                    },
+                    {
+                      "type": "#009BAB"
+                    },
+                    {
+                      "type": "#7647CC"
+                    },
+                    {
+                      "type": "#FFC300"
+                    },
+                    {
+                      "type": "#9FA3A6"
+                    },
+                    {
+                      "type": "#003A99"
+                    },
+                    {
+                      "type": "#A90B31"
+                    },
+                    {
+                      "type": "#005D67"
+                    },
+                    {
+                      "type": "#452481"
+                    }
+                  ],
+                  "Actions": [],
+                  "HighlightRules": [],
+                  "_Id": "L1",
+                  "_Type": "Line",
+                  "possibleXAxes": [
+                    "X-Axis 1"
+                  ],
+                  "possibleYAxes": [
+                    "Y-Axis 1",
+                    "Y-Axis 2"
+                  ],
+                  "Name": "VWAP 1m",
+                  "XAxisId": "X-Axis 1",
+                  "YAxisId": "Y-Axis 1",
+                  "Color": "#FFC300",
+                  "Opacity": 80,
+                  "LegendGroup": "None",
+                  "ColorData": "None",
+                  "ShowCurrentTick": false,
+                  "CacheStreamingData": false,
+                  "Legend": true,
+                  "Enabled": true,
+                  "Labels": {
+                    "Align": "center",
+                    "Color": "#000000",
+                    "Enabled": false,
+                    "Font": {
+                      "Bold": false,
+                      "Size": 12
+                    },
+                    "Frequency": 1,
+                    "Offset": "0",
+                    "Rotation": 0,
+                    "MaxLabels": 10,
+                    "Template": "{{x}}, {{toFixed y 2}}"
+                  },
+                  "XAxis": "time",
+                  "YAxis": "vwap",
+                  "XAxisMulti": "",
+                  "Line": {
+                    "LineThickness": 1,
+                    "LineStyle": "None",
+                    "DashGap": 1,
+                    "DashWidth": 1,
+                    "Fill": "No Fill",
+                    "FillColor": "#FFC300",
+                    "FillOpacity": 80,
+                    "FadeToTransparent": false,
+                    "SpanGaps": false,
+                    "Interpolation": {
+                      "Interpolation": "Stepped",
+                      "SteppedLine": "After",
+                      "SegmentLength": 20
+                    },
+                    "PaletteTheme": "",
+                    "FillPalette": [
+                      {
+                        "type": "#0061FF"
+                      },
+                      {
+                        "type": "#F23A66"
+                      },
+                      {
+                        "type": "#009BAB"
+                      },
+                      {
+                        "type": "#7647CC"
+                      },
+                      {
+                        "type": "#FFC300"
+                      },
+                      {
+                        "type": "#9FA3A6"
+                      },
+                      {
+                        "type": "#003A99"
+                      },
+                      {
+                        "type": "#A90B31"
+                      },
+                      {
+                        "type": "#005D67"
+                      },
+                      {
+                        "type": "#452481"
+                      }
+                    ]
+                  },
+                  "Bubbles": {
+                    "RadiusData": "",
+                    "RadiusScaling": 0,
+                    "ScaleOnZoom": true,
+                    "Icon": "",
+                    "SetIconFromData": false
+                  }
+                },
+                {
+                  "possibleActionsColumns": [
+                    "None",
+                    "<thisX>",
+                    "<thisY>",
+                    "<thisName>",
+                    "time",
+                    "vwap",
+                    "volume"
+                  ],
+                  "possibleColorColumns": [
+                    "None",
+                    "time",
+                    "vwap",
+                    "volume"
+                  ],
+                  "possibleIconColumns": [
+                    "",
+                    "time",
+                    "vwap",
+                    "volume"
+                  ],
+                  "possibleRadiusData": [
+                    "Fixed Size",
+                    "time",
+                    "vwap",
+                    "volume"
+                  ],
+                  "possibleLayers": [],
+                  "possibleRulesColumns": [],
+                  "possibleXColumns": [
+                    "time",
+                    "vwap",
+                    "volume"
+                  ],
+                  "possibleYColumns": [
+                    "*",
+                    "time",
+                    "vwap",
+                    "volume"
+                  ],
+                  "possibleMultiColumns": [
+                    "",
+                    "*",
+                    "time",
+                    "vwap",
+                    "volume"
+                  ],
+                  "Data": {
+                    "_dashboardsType": "data",
+                    "value": "tradeBars1m"
+                  },
+                  "PaletteTheme": " ",
+                  "Palette": [
+                    {
+                      "type": "#0061FF"
+                    },
+                    {
+                      "type": "#F23A66"
+                    },
+                    {
+                      "type": "#009BAB"
+                    },
+                    {
+                      "type": "#7647CC"
+                    },
+                    {
+                      "type": "#FFC300"
+                    },
+                    {
+                      "type": "#9FA3A6"
+                    },
+                    {
+                      "type": "#003A99"
+                    },
+                    {
+                      "type": "#A90B31"
+                    },
+                    {
+                      "type": "#005D67"
+                    },
+                    {
+                      "type": "#452481"
+                    }
+                  ],
+                  "Actions": [],
+                  "HighlightRules": [],
+                  "_Id": "L2",
+                  "_Type": "Bar",
+                  "possibleXAxes": [
+                    "X-Axis 1"
+                  ],
+                  "possibleYAxes": [
+                    "Y-Axis 1",
+                    "Y-Axis 2"
+                  ],
+                  "Name": "Volume 1m",
+                  "XAxisId": "X-Axis 1",
+                  "YAxisId": "Y-Axis 2",
+                  "Color": "#9FA3A6",
+                  "Opacity": 80,
+                  "LegendGroup": "None",
+                  "ColorData": "None",
+                  "ShowCurrentTick": false,
+                  "CacheStreamingData": false,
+                  "Legend": true,
+                  "Enabled": true,
+                  "Labels": {
+                    "Align": "center",
+                    "Color": "#000000",
+                    "Enabled": false,
+                    "Font": {
+                      "Bold": false,
+                      "Size": 12
+                    },
+                    "Frequency": 1,
+                    "Offset": "0",
+                    "Rotation": 0,
+                    "MaxLabels": 10,
+                    "Template": "{{x}}, {{toFixed y 2}}"
+                  },
+                  "XAxis": "time",
+                  "YAxis": "volume",
+                  "XAxisMulti": "",
+                  "Bars": {
+                    "BarWidth": 95,
+                    "BarFixedWidth": 10,
+                    "BarWidthType": "Percentage",
+                    "BarOrientation": "Vertical",
+                    "BorderWidth": 0,
+                    "BorderOpacity": 100,
+                    "BorderColor": "#9FA3A6",
+                    "BorderPalette": [
+                      {
+                        "type": "#0061FF"
+                      },
+                      {
+                        "type": "#F23A66"
+                      },
+                      {
+                        "type": "#009BAB"
+                      },
+                      {
+                        "type": "#7647CC"
+                      },
+                      {
+                        "type": "#FFC300"
+                      },
+                      {
+                        "type": "#9FA3A6"
+                      },
+                      {
+                        "type": "#003A99"
+                      },
+                      {
+                        "type": "#A90B31"
+                      },
+                      {
+                        "type": "#005D67"
+                      },
+                      {
+                        "type": "#452481"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "_Id": "L3",
+                  "_Type": "Baseline",
+                  "Name": "Prev close",
+                  "Axis": "Y-Axis",
+                  "Value": "56.2",
+                  "Color": "#F23A66"
+                }
+              ],
+              "Xaxes": [
+                {
+                  "Bounds": "",
+                  "Type": "Time",
+                  "Position": "Bottom",
+                  "Width": 0,
+                  "Ticks": 10,
+                  "Color": "",
+                  "FilterUnique": false,
+                  "Sort": false,
+                  "Stacked": false,
+                  "Title": {
+                    "Display": false,
+                    "LabelString": "",
+                    "FontSize": 16
+                  },
+                  "Range": {
+                    "UseMinMax": false,
+                    "Min": "",
+                    "Max": "",
+                    "SetMinMaxOnLoad": false,
+                    "SelectionMin": "",
+                    "SelectionMax": "",
+                    "ResetToNull": true,
+                    "Buffer": 0
+                  },
+                  "Gridlines": {
+                    "GridlinesOffset": false,
+                    "GridlinesColor": "",
+                    "GridlinesOpacity": 15
+                  },
+                  "Format": {
+                    "Display": true,
+                    "Rotation": 0,
+                    "BeginAtZero": false,
+                    "ShowMajorUnits": false,
+                    "Break": 86400000,
+                    "Distribution": "Linear",
+                    "TriggerBreak": 86400000,
+                    "IntervalLength": 0,
+                    "Format": "DateTime",
+                    "DateFormat": "",
+                    "Precision": 2,
+                    "FontSize": 12,
+                    "Prefix": "",
+                    "Suffix": "",
+                    "HideTrailingZeroes": false,
+                    "MultiAxis": []
+                  },
+                  "TickSpacing": "Number of Ticks"
+                }
+              ],
+              "Yaxes": [
+                {
+                  "Bounds": "",
+                  "Type": "Linear",
+                  "Position": "Left",
+                  "Width": 0,
+                  "Ticks": 10,
+                  "Color": "",
+                  "FilterUnique": false,
+                  "Sort": false,
+                  "Stacked": false,
+                  "Title": {
+                    "Display": true,
+                    "LabelString": "Price",
+                    "FontSize": 16
+                  },
+                  "Range": {
+                    "UseMinMax": false,
+                    "Min": "",
+                    "Max": "",
+                    "SetMinMaxOnLoad": false,
+                    "SelectionMin": "",
+                    "SelectionMax": "",
+                    "ResetToNull": true,
+                    "Buffer": 0
+                  },
+                  "Gridlines": {
+                    "GridlinesOffset": false,
+                    "GridlinesColor": "",
+                    "GridlinesOpacity": 15
+                  },
+                  "Format": {
+                    "Display": true,
+                    "Rotation": 0,
+                    "BeginAtZero": false,
+                    "ShowMajorUnits": false,
+                    "Break": 86400000,
+                    "Distribution": "Linear",
+                    "TriggerBreak": 86400000,
+                    "IntervalLength": 0,
+                    "Format": "Number",
+                    "DateFormat": "",
+                    "Precision": 2,
+                    "FontSize": 12,
+                    "Prefix": "",
+                    "Suffix": "",
+                    "HideTrailingZeroes": false
+                  },
+                  "StackedGap": false
+                },
+                {
+                  "Bounds": "",
+                  "Type": "Linear",
+                  "Position": "Right",
+                  "Width": 0,
+                  "Ticks": 10,
+                  "Color": "",
+                  "FilterUnique": false,
+                  "Sort": false,
+                  "Stacked": false,
+                  "Title": {
+                    "Display": true,
+                    "LabelString": "Volume",
+                    "FontSize": 16
+                  },
+                  "Range": {
+                    "UseMinMax": true,
+                    "Min": "0",
+                    "Max": "500000",
+                    "SetMinMaxOnLoad": false,
+                    "SelectionMin": "",
+                    "SelectionMax": "",
+                    "ResetToNull": true,
+                    "Buffer": 0
+                  },
+                  "Gridlines": {
+                    "GridlinesOffset": false,
+                    "GridlinesColor": "",
+                    "GridlinesOpacity": 15
+                  },
+                  "Format": {
+                    "Display": true,
+                    "Rotation": 0,
+                    "BeginAtZero": false,
+                    "ShowMajorUnits": false,
+                    "Break": 86400000,
+                    "Distribution": "Linear",
+                    "TriggerBreak": 86400000,
+                    "IntervalLength": 0,
+                    "Format": "Number",
+                    "DateFormat": "",
+                    "Precision": 2,
+                    "FontSize": 12,
+                    "Prefix": "",
+                    "Suffix": "",
+                    "HideTrailingZeroes": false
+                  },
+                  "StackedGap": false
+                }
+              ],
+              "Overlay": {
+                "ShowCrosshairs": true,
+                "ShowCoordinates": true,
+                "SnapToPoint": true,
+                "ShowColorPicker": false,
+                "UseCustomTooltip": false,
+                "CustomTooltip": "",
+                "ShowAllLayers": true,
+                "ShowAllPoints": false,
+                "GroupByLayer": false
+              },
+              "Legend": {
+                "Position": "Top",
+                "UseCustomLegend": false,
+                "CustomLegend": "",
+                "LegendGroups": []
+              },
+              "Annotations": {
+                "ShowAnnotateControl": false,
+                "Annotations": ""
+              },
+              "FileExport": {
+                "Actions": [],
+                "FileName": [],
+                "ShowExportCsvButton": false,
+                "ShowExportExcelButton": false,
+                "ShowExportPngButton": false,
+                "PngButton": "Export Png",
+                "UseChartFormat": false
+              },
+              "OverrideRules": [],
+              "HierarchicalRules": [],
+              "Alignment": {
+                "paddingLeft": 0,
+                "paddingRight": 0,
+                "paddingTop": 0,
+                "paddingBottom": 0,
+                "innerPaddingLeft": 0,
+                "innerPaddingRight": 0,
+                "innerPaddingTop": 0,
+                "innerPaddingBottom": 0,
+                "titlePaddingLeft": 0,
+                "titlePaddingRight": 0,
+                "titlePaddingTop": 7,
+                "titlePaddingBottom": 7
+              },
+              "format": {
+                "titleFontSize": 16,
+                "titleHorizontal": "Center",
+                "titleShadow": false,
+                "tileBorderWidth": 0,
+                "tileBorderRounding": 0,
+                "tileBorderColor": "#000000",
+                "tileBackgroundColor": "#000000",
+                "tileTransparentBackground": true,
+                "tileShadow": false
+              },
+              "possiblePalettes": [
+                " ",
+                ".palette_default",
+                ".palette_gradient",
+                ".palette_pastel",
+                ".palette_colorblind"
+              ]
+            }
+          }
+        },
+        {
+          "id": "da09c14c-0133-5b32-ae53-5a28ff81dc82",
+          "layout": {
+            "row": 5,
+            "column": 24,
+            "rowSpan": 9,
+            "colSpan": 12
+          },
+          "component": {
+            "id": "6024664d-5cf0-5c69-8ded-d8ce63d4cd68",
+            "key": "PieJS",
+            "containerId": null,
+            "components": [],
+            "widgets": [],
+            "definitionId": "1009",
+            "hasOnSettingsChange": true,
+            "options": {
+              "version": "v2.3.0.1",
+              "Basics": {
+                "Name": "Volume share by exchange",
+                "Data": {
+                  "_dashboardsType": "data",
+                  "value": "volByEx"
+                },
+                "Theme": "Dark",
+                "Focus": "",
+                "Selected": {
+                  "_dashboardsType": "viewstate",
+                  "value": "Filters/ex"
+                },
+                "SelectedAttr": "ex",
+                "PopoutSelected": true,
+                "PopoutSelectedSize": 10,
+                "FixedColumn": "",
+                "Actions": []
+              },
+              "DataSet": {
+                "Label": "ex",
+                "DonutRatio": 35,
+                "Rotation": 50,
+                "Circumference": 100,
+                "Layers": [
+                  {
+                    "Segment": "volume",
+                    "Display": "Volume",
+                    "UseColor": true,
+                    "Color": "#0061FF",
+                    "BorderColor": "#ffffff",
+                    "ColorOpacity": 85,
+                    "HighlightRules": []
+                  }
+                ]
+              },
+              "Legend": {
+                "Display": true,
+                "FullWidth": true,
+                "Reverse": false,
+                "Position": "right",
+                "LabelColor": "#898989",
+                "LabelFontFamily": "Helvetica",
+                "LabelFontSize": 12,
+                "BoxWidth": 40,
+                "Padding": 10,
+                "UsePointStyle": true,
+                "Mode": "Toggle Hidden",
+                "LegendScroll": true
+              },
+              "Padding": {
+                "Top": 2,
+                "Bottom": 2,
+                "Left": 2,
+                "Right": 2
+              },
+              "Style": {
+                "palettes": "",
+                "chartBarColors": [
+                  {
+                    "type": "#0061FF"
+                  },
+                  {
+                    "type": "#F23A66"
+                  },
+                  {
+                    "type": "#009BAB"
+                  },
+                  {
+                    "type": "#7647CC"
+                  },
+                  {
+                    "type": "#FFC300"
+                  },
+                  {
+                    "type": "#9FA3A6"
+                  },
+                  {
+                    "type": "#003A99"
+                  },
+                  {
+                    "type": "#A90B31"
+                  },
+                  {
+                    "type": "#005D67"
+                  },
+                  {
+                    "type": "#452481"
+                  }
+                ],
+                "advanced": "",
+                "advancedTooltip": ""
+              },
+              "Animations": {
+                "Enabled": false,
+                "Easing": "easeOutQuart",
+                "Duration": 500
+              },
+              "InnerLabel": {
+                "Innertitle": "",
+                "ShowPieceLabel": true,
+                "PieceLabelRender": "percentage",
+                "Format": "General",
+                "Precision": 1
+              },
+              "FileExport": {
+                "ShowExportCsvButton": false,
+                "ShowExportExcelButton": false,
+                "ShowScreenshot": false,
+                "ScreenshotButton": "Export Png",
+                "FileName": []
+              }
+            }
+          }
+        },
+        {
+          "id": "b09e44b7-20e7-54d0-b403-1e8ca0a10e5d",
+          "layout": {
+            "row": 14,
+            "column": 0,
+            "rowSpan": 10,
+            "colSpan": 12
+          },
+          "component": {
+            "id": "2d641ee6-d35c-5170-b49a-e2df291b0932",
+            "key": "ChartGL",
+            "containerId": null,
+            "components": [],
+            "widgets": [],
+            "definitionId": "669",
+            "hasOnSettingsChange": true,
+            "options": {
+              "version": "v2.18.0",
+              "possibleLegendGroups": [
+                "None"
+              ],
+              "possiblePositions": [
+                "Top",
+                "Bottom",
+                "Left",
+                "Right"
+              ],
+              "Style": {
+                "advanced": "",
+                "cssClasses": ""
+              },
+              "Basics": {
+                "Name": "VWAP by exchange",
+                "Hover": "",
+                "Selected": "",
+                "Focus": "",
+                "SelectFirstPoint": false,
+                "RangeSelection": false,
+                "Zoom": true,
+                "Duration": 400,
+                "Easing": "easeOutQuart",
+                "TrackLoadTime": false,
+                "LoadTime": "",
+                "UsePatterns": false,
+                "UseHierarchicalRules": true
+              },
+              "Layers": [
+                {
+                  "possibleActionsColumns": [
+                    "None",
+                    "<thisX>",
+                    "<thisY>",
+                    "<thisName>",
+                    "ex",
+                    "vwap"
+                  ],
+                  "possibleColorColumns": [
+                    "None",
+                    "ex",
+                    "vwap"
+                  ],
+                  "possibleIconColumns": [
+                    "",
+                    "ex",
+                    "vwap"
+                  ],
+                  "possibleRadiusData": [
+                    "Fixed Size",
+                    "ex",
+                    "vwap"
+                  ],
+                  "possibleLayers": [],
+                  "possibleRulesColumns": [],
+                  "possibleXColumns": [
+                    "ex",
+                    "vwap"
+                  ],
+                  "possibleYColumns": [
+                    "*",
+                    "ex",
+                    "vwap"
+                  ],
+                  "possibleMultiColumns": [
+                    "",
+                    "*",
+                    "ex",
+                    "vwap"
+                  ],
+                  "Data": {
+                    "_dashboardsType": "data",
+                    "value": "vwapByEx"
+                  },
+                  "PaletteTheme": " ",
+                  "Palette": [
+                    {
+                      "type": "#0061FF"
+                    },
+                    {
+                      "type": "#F23A66"
+                    },
+                    {
+                      "type": "#009BAB"
+                    },
+                    {
+                      "type": "#7647CC"
+                    },
+                    {
+                      "type": "#FFC300"
+                    },
+                    {
+                      "type": "#9FA3A6"
+                    },
+                    {
+                      "type": "#003A99"
+                    },
+                    {
+                      "type": "#A90B31"
+                    },
+                    {
+                      "type": "#005D67"
+                    },
+                    {
+                      "type": "#452481"
+                    }
+                  ],
+                  "Actions": [],
+                  "HighlightRules": [],
+                  "_Id": "L0",
+                  "_Type": "Bar",
+                  "possibleXAxes": [
+                    "X-Axis 1"
+                  ],
+                  "possibleYAxes": [
+                    "Y-Axis 1"
+                  ],
+                  "Name": "VWAP",
+                  "XAxisId": "X-Axis 1",
+                  "YAxisId": "Y-Axis 1",
+                  "Color": "#009BAB",
+                  "Opacity": 80,
+                  "LegendGroup": "None",
+                  "ColorData": "None",
+                  "ShowCurrentTick": false,
+                  "CacheStreamingData": false,
+                  "Legend": true,
+                  "Enabled": true,
+                  "Labels": {
+                    "Align": "center",
+                    "Color": "#000000",
+                    "Enabled": false,
+                    "Font": {
+                      "Bold": false,
+                      "Size": 12
+                    },
+                    "Frequency": 1,
+                    "Offset": "0",
+                    "Rotation": 0,
+                    "MaxLabels": 10,
+                    "Template": "{{x}}, {{toFixed y 2}}"
+                  },
+                  "XAxis": "ex",
+                  "YAxis": "vwap",
+                  "XAxisMulti": "",
+                  "Bars": {
+                    "BarWidth": 95,
+                    "BarFixedWidth": 10,
+                    "BarWidthType": "Percentage",
+                    "BarOrientation": "Vertical",
+                    "BorderWidth": 0,
+                    "BorderOpacity": 100,
+                    "BorderColor": "#009BAB",
+                    "BorderPalette": [
+                      {
+                        "type": "#0061FF"
+                      },
+                      {
+                        "type": "#F23A66"
+                      },
+                      {
+                        "type": "#009BAB"
+                      },
+                      {
+                        "type": "#7647CC"
+                      },
+                      {
+                        "type": "#FFC300"
+                      },
+                      {
+                        "type": "#9FA3A6"
+                      },
+                      {
+                        "type": "#003A99"
+                      },
+                      {
+                        "type": "#A90B31"
+                      },
+                      {
+                        "type": "#005D67"
+                      },
+                      {
+                        "type": "#452481"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "Xaxes": [
+                {
+                  "Bounds": "",
+                  "Type": "Category",
+                  "Position": "Bottom",
+                  "Width": 0,
+                  "Ticks": 10,
+                  "Color": "",
+                  "FilterUnique": true,
+                  "Sort": false,
+                  "Stacked": false,
+                  "Title": {
+                    "Display": false,
+                    "LabelString": "",
+                    "FontSize": 16
+                  },
+                  "Range": {
+                    "UseMinMax": false,
+                    "Min": "",
+                    "Max": "",
+                    "SetMinMaxOnLoad": false,
+                    "SelectionMin": "",
+                    "SelectionMax": "",
+                    "ResetToNull": true,
+                    "Buffer": 0
+                  },
+                  "Gridlines": {
+                    "GridlinesOffset": false,
+                    "GridlinesColor": "",
+                    "GridlinesOpacity": 15
+                  },
+                  "Format": {
+                    "Display": true,
+                    "Rotation": 0,
+                    "BeginAtZero": false,
+                    "ShowMajorUnits": false,
+                    "Break": 86400000,
+                    "Distribution": "Linear",
+                    "TriggerBreak": 86400000,
+                    "IntervalLength": 0,
+                    "Format": "Number",
+                    "DateFormat": "",
+                    "Precision": 2,
+                    "FontSize": 12,
+                    "Prefix": "",
+                    "Suffix": "",
+                    "HideTrailingZeroes": false,
+                    "MultiAxis": []
+                  }
+                }
+              ],
+              "Yaxes": [
+                {
+                  "Bounds": "",
+                  "Type": "Linear",
+                  "Position": "Left",
+                  "Width": 0,
+                  "Ticks": 10,
+                  "Color": "",
+                  "FilterUnique": false,
+                  "Sort": false,
+                  "Stacked": false,
+                  "Title": {
+                    "Display": true,
+                    "LabelString": "VWAP",
+                    "FontSize": 16
+                  },
+                  "Range": {
+                    "UseMinMax": false,
+                    "Min": "",
+                    "Max": "",
+                    "SetMinMaxOnLoad": false,
+                    "SelectionMin": "",
+                    "SelectionMax": "",
+                    "ResetToNull": true,
+                    "Buffer": 0
+                  },
+                  "Gridlines": {
+                    "GridlinesOffset": false,
+                    "GridlinesColor": "",
+                    "GridlinesOpacity": 15
+                  },
+                  "Format": {
+                    "Display": true,
+                    "Rotation": 0,
+                    "BeginAtZero": false,
+                    "ShowMajorUnits": false,
+                    "Break": 86400000,
+                    "Distribution": "Linear",
+                    "TriggerBreak": 86400000,
+                    "IntervalLength": 0,
+                    "Format": "Number",
+                    "DateFormat": "",
+                    "Precision": 2,
+                    "FontSize": 12,
+                    "Prefix": "",
+                    "Suffix": "",
+                    "HideTrailingZeroes": false
+                  },
+                  "StackedGap": false
+                }
+              ],
+              "Overlay": {
+                "ShowCrosshairs": true,
+                "ShowCoordinates": true,
+                "SnapToPoint": true,
+                "ShowColorPicker": false,
+                "UseCustomTooltip": false,
+                "CustomTooltip": "",
+                "ShowAllLayers": true,
+                "ShowAllPoints": false,
+                "GroupByLayer": false
+              },
+              "Legend": {
+                "Position": "Top",
+                "UseCustomLegend": false,
+                "CustomLegend": "",
+                "LegendGroups": []
+              },
+              "Annotations": {
+                "ShowAnnotateControl": false,
+                "Annotations": ""
+              },
+              "FileExport": {
+                "Actions": [],
+                "FileName": [],
+                "ShowExportCsvButton": false,
+                "ShowExportExcelButton": false,
+                "ShowExportPngButton": false,
+                "PngButton": "Export Png",
+                "UseChartFormat": false
+              },
+              "OverrideRules": [],
+              "HierarchicalRules": [],
+              "Alignment": {
+                "paddingLeft": 0,
+                "paddingRight": 0,
+                "paddingTop": 0,
+                "paddingBottom": 0,
+                "innerPaddingLeft": 0,
+                "innerPaddingRight": 0,
+                "innerPaddingTop": 0,
+                "innerPaddingBottom": 0,
+                "titlePaddingLeft": 0,
+                "titlePaddingRight": 0,
+                "titlePaddingTop": 7,
+                "titlePaddingBottom": 7
+              },
+              "format": {
+                "titleFontSize": 16,
+                "titleHorizontal": "Center",
+                "titleShadow": false,
+                "tileBorderWidth": 0,
+                "tileBorderRounding": 0,
+                "tileBorderColor": "#000000",
+                "tileBackgroundColor": "#000000",
+                "tileTransparentBackground": true,
+                "tileShadow": false
+              },
+              "possiblePalettes": [
+                " ",
+                ".palette_default",
+                ".palette_gradient",
+                ".palette_pastel",
+                ".palette_colorblind"
+              ]
+            }
+          }
+        },
+        {
+          "id": "76338984-98d7-58ab-8a63-f668e77e77f2",
+          "layout": {
+            "row": 14,
+            "column": 12,
+            "rowSpan": 10,
+            "colSpan": 24
+          },
+          "component": {
+            "id": "47d39784-a23c-543c-96b4-265dac0259f6",
+            "key": "Datagrid",
+            "containerId": null,
+            "components": [],
+            "widgets": [],
+            "definitionId": "21",
+            "hasOnSettingsChange": true,
+            "options": {
+              "version": "v2.20.0",
+              "notificationEvent": null,
+              "datagridPossibleColumns": [
+                "time",
+                "sym",
+                "ex",
+                "price",
+                "size",
+                "cond"
+              ],
+              "datagridPossibleHeaderColumns": [
+                "time",
+                "sym",
+                "ex",
+                "price",
+                "size",
+                "cond"
+              ],
+              "datagridPossibleColumnsWithItself": [
+                "<this>",
+                "time",
+                "sym",
+                "ex",
+                "price",
+                "size",
+                "cond"
+              ],
+              "datagridPossibleDropdownValues": [
+                ""
+              ],
+              "selectedColumnPossibleValues": [
+                ""
+              ],
+              "highlightTargetPossibleValues": [],
+              "sortingPossibleValues": [
+                "",
+                "time",
+                "sym",
+                "ex",
+                "price",
+                "size",
+                "cond"
+              ],
+              "footerPossibleValues": [
+                "None",
+                "Average",
+                "Count",
+                "Sum",
+                "WeightedAverage"
+              ],
+              "Basics": {
+                "Name": "Last 50 trades",
+                "Data": {
+                  "_dashboardsType": "data",
+                  "value": "lastTrades"
+                },
+                "Filtering": "Quick Search",
+                "IsFilterVisible": true,
+                "ShowPagingControl": true,
+                "ShowPageState": false,
+                "EnableGrouping": false,
+                "GroupingAutoCollapse": false,
+                "EnableCustomLayoutConfiguration": false,
+                "ShowSampleGridData": false,
+                "KeepNonExistentColumns": false,
+                "EditMode": "disabled",
+                "IsInsertable": false,
+                "SortColumn": "time",
+                "SortOrder": "descending",
+                "KdbFilterString": "",
+                "FilterOnEnterHit": false,
+                "ScrollValueV": 0,
+                "ExperimentalMode": false,
+                "LazyDataLoading": "disabled",
+                "ExpandOnPdf": false,
+                "FooterData": "",
+                "FrozenColumnCount": 0,
+                "AutosaveMode": "enabled",
+                "UseHierarchicalRules": true
+              },
+              "ValuesForDropdown": [],
+              "ColumnsConfiguration": [
+                {
+                  "UserDefined": false,
+                  "Field": "time",
+                  "DisplayName": "Time",
+                  "Tooltip": "",
+                  "Sortable": true,
+                  "Format": "Time",
+                  "Precision": 2,
+                  "HideTrailingZeroes": false,
+                  "Currency": "none",
+                  "DateFormat": "YYYY-MM-DD",
+                  "TimeFormat": "HH:mm:ss.SSSSSS",
+                  "HighlightNegativeColor": "",
+                  "HighlightChanges": false,
+                  "HighlightChangeDuration": 200,
+                  "ShowArrowsOnChange": false,
+                  "HighlightMinValueColor": "",
+                  "HighlightMaxValueColor": "",
+                  "RangeHighlightColor": "",
+                  "IsRangeHighlightColorInverted": false,
+                  "WidthWeight": 1,
+                  "MinWidthAbsolute": 1,
+                  "PercentageColorOverride": "",
+                  "IsReadonly": false,
+                  "IsSelectable": true,
+                  "TextAlign": "left",
+                  "Template": "",
+                  "SparklineOptions": {},
+                  "Hidden": false,
+                  "Footer": "None",
+                  "FooterWeights": "",
+                  "Header": "none",
+                  "Filter": "",
+                  "RawCopy": false,
+                  "EditModeDropdownValues": ""
+                },
+                {
+                  "UserDefined": false,
+                  "Field": "sym",
+                  "DisplayName": "Symbol",
+                  "Tooltip": "",
+                  "Sortable": true,
+                  "Format": "General",
+                  "Precision": 2,
+                  "HideTrailingZeroes": false,
+                  "Currency": "none",
+                  "DateFormat": "YYYY-MM-DD",
+                  "TimeFormat": "HH:mm:ss",
+                  "HighlightNegativeColor": "",
+                  "HighlightChanges": false,
+                  "HighlightChangeDuration": 200,
+                  "ShowArrowsOnChange": false,
+                  "HighlightMinValueColor": "",
+                  "HighlightMaxValueColor": "",
+                  "RangeHighlightColor": "",
+                  "IsRangeHighlightColorInverted": false,
+                  "WidthWeight": 1,
+                  "MinWidthAbsolute": 1,
+                  "PercentageColorOverride": "",
+                  "IsReadonly": false,
+                  "IsSelectable": true,
+                  "TextAlign": "left",
+                  "Template": "",
+                  "SparklineOptions": {},
+                  "Hidden": false,
+                  "Footer": "None",
+                  "FooterWeights": "",
+                  "Header": "none",
+                  "Filter": "",
+                  "RawCopy": false,
+                  "EditModeDropdownValues": ""
+                },
+                {
+                  "UserDefined": false,
+                  "Field": "ex",
+                  "DisplayName": "Exch",
+                  "Tooltip": "",
+                  "Sortable": true,
+                  "Format": "General",
+                  "Precision": 2,
+                  "HideTrailingZeroes": false,
+                  "Currency": "none",
+                  "DateFormat": "YYYY-MM-DD",
+                  "TimeFormat": "HH:mm:ss",
+                  "HighlightNegativeColor": "",
+                  "HighlightChanges": false,
+                  "HighlightChangeDuration": 200,
+                  "ShowArrowsOnChange": false,
+                  "HighlightMinValueColor": "",
+                  "HighlightMaxValueColor": "",
+                  "RangeHighlightColor": "",
+                  "IsRangeHighlightColorInverted": false,
+                  "WidthWeight": 1,
+                  "MinWidthAbsolute": 1,
+                  "PercentageColorOverride": "",
+                  "IsReadonly": false,
+                  "IsSelectable": true,
+                  "TextAlign": "center",
+                  "Template": "",
+                  "SparklineOptions": {},
+                  "Hidden": false,
+                  "Footer": "None",
+                  "FooterWeights": "",
+                  "Header": "none",
+                  "Filter": "",
+                  "RawCopy": false,
+                  "EditModeDropdownValues": ""
+                },
+                {
+                  "UserDefined": false,
+                  "Field": "price",
+                  "DisplayName": "Price",
+                  "Tooltip": "",
+                  "Sortable": true,
+                  "Format": "Number",
+                  "Precision": 4,
+                  "HideTrailingZeroes": false,
+                  "Currency": "none",
+                  "DateFormat": "YYYY-MM-DD",
+                  "TimeFormat": "HH:mm:ss",
+                  "HighlightNegativeColor": "",
+                  "HighlightChanges": true,
+                  "HighlightChangeDuration": 200,
+                  "ShowArrowsOnChange": true,
+                  "HighlightMinValueColor": "",
+                  "HighlightMaxValueColor": "",
+                  "RangeHighlightColor": "",
+                  "IsRangeHighlightColorInverted": false,
+                  "WidthWeight": 1,
+                  "MinWidthAbsolute": 1,
+                  "PercentageColorOverride": "",
+                  "IsReadonly": false,
+                  "IsSelectable": true,
+                  "TextAlign": "right",
+                  "Template": "",
+                  "SparklineOptions": {},
+                  "Hidden": false,
+                  "Footer": "None",
+                  "FooterWeights": "",
+                  "Header": "none",
+                  "Filter": "",
+                  "RawCopy": false,
+                  "EditModeDropdownValues": ""
+                },
+                {
+                  "UserDefined": false,
+                  "Field": "size",
+                  "DisplayName": "Size",
+                  "Tooltip": "",
+                  "Sortable": true,
+                  "Format": "Formatted Number",
+                  "Precision": 0,
+                  "HideTrailingZeroes": false,
+                  "Currency": "none",
+                  "DateFormat": "YYYY-MM-DD",
+                  "TimeFormat": "HH:mm:ss",
+                  "HighlightNegativeColor": "",
+                  "HighlightChanges": false,
+                  "HighlightChangeDuration": 200,
+                  "ShowArrowsOnChange": false,
+                  "HighlightMinValueColor": "",
+                  "HighlightMaxValueColor": "",
+                  "RangeHighlightColor": "",
+                  "IsRangeHighlightColorInverted": false,
+                  "WidthWeight": 1,
+                  "MinWidthAbsolute": 1,
+                  "PercentageColorOverride": "",
+                  "IsReadonly": false,
+                  "IsSelectable": true,
+                  "TextAlign": "right",
+                  "Template": "",
+                  "SparklineOptions": {},
+                  "Hidden": false,
+                  "Footer": "Sum",
+                  "FooterWeights": "",
+                  "Header": "none",
+                  "Filter": "",
+                  "RawCopy": false,
+                  "EditModeDropdownValues": ""
+                },
+                {
+                  "UserDefined": false,
+                  "Field": "cond",
+                  "DisplayName": "Cond",
+                  "Tooltip": "",
+                  "Sortable": true,
+                  "Format": "General",
+                  "Precision": 2,
+                  "HideTrailingZeroes": false,
+                  "Currency": "none",
+                  "DateFormat": "YYYY-MM-DD",
+                  "TimeFormat": "HH:mm:ss",
+                  "HighlightNegativeColor": "",
+                  "HighlightChanges": false,
+                  "HighlightChangeDuration": 200,
+                  "ShowArrowsOnChange": false,
+                  "HighlightMinValueColor": "",
+                  "HighlightMaxValueColor": "",
+                  "RangeHighlightColor": "",
+                  "IsRangeHighlightColorInverted": false,
+                  "WidthWeight": 1,
+                  "MinWidthAbsolute": 1,
+                  "PercentageColorOverride": "",
+                  "IsReadonly": false,
+                  "IsSelectable": true,
+                  "TextAlign": "center",
+                  "Template": "",
+                  "SparklineOptions": {},
+                  "Hidden": true,
+                  "Footer": "None",
+                  "FooterWeights": "",
+                  "Header": "none",
+                  "Filter": "",
+                  "RawCopy": false,
+                  "EditModeDropdownValues": ""
+                }
+              ],
+              "Selection": {
+                "Mode": "Single Row",
+                "RowSelectionColumn": "",
+                "SelectedValue": "",
+                "SelectedField": "",
+                "SelectedCellValue": "",
+                "FollowSelectedValue": false,
+                "DefaultFallbackOnDeselect": true,
+                "CheckboxAlignment": "none",
+                "SelectOnCheckOnly": false,
+                "Actions": [
+                  {
+                    "_Type": "map",
+                    "Trigger": "Click",
+                    "TriggerColumn": "*",
+                    "Current": "ex",
+                    "Target": {
+                      "_dashboardsType": "viewstate",
+                      "value": "Filters/ex"
+                    }
+                  }
+                ]
+              },
+              "FileExport": {
+                "ShowExportCsvButton": true,
+                "ShowExportExcelButton": false,
+                "ShowFullExportButton": false,
+                "FileName": [],
+                "Actions": [],
+                "CsvExportDelimiter": "",
+                "RawFormat": false,
+                "PreserveKDBTypes": false,
+                "IncludeRowSummary": false
+              },
+              "Tooltip": {
+                "Position": "none",
+                "Template": "",
+                "UseFormattedCellValue": false,
+                "TestingPage": false
+              },
+              "GroupingConfiguration": [],
+              "SummaryRow_Groupings": [],
+              "HighlightRules": [
+                {
+                  "Name": "Block trade",
+                  "Enabled": true,
+                  "Target": "size",
+                  "ConditionSource": "size",
+                  "ConditionOperator": ">=",
+                  "ConditionValue": "10000",
+                  "RuleType": "discrete",
+                  "TargetElement": "background",
+                  "Color": "",
+                  "BackgroundColor": "#FFC300",
+                  "Palette": [
+                    {
+                      "color": "#FFC300"
+                    }
+                  ]
+                },
+                {
+                  "Name": "Exchange N row",
+                  "Enabled": true,
+                  "Target": "*",
+                  "ConditionSource": "ex",
+                  "ConditionOperator": "==",
+                  "ConditionValue": "N",
+                  "RuleType": "discrete",
+                  "TargetElement": "text",
+                  "Color": "#009BAB",
+                  "BackgroundColor": "",
+                  "Palette": [
+                    {
+                      "color": "#009BAB"
+                    }
+                  ]
+                }
+              ],
+              "CustomFilters": [],
+              "HeaderGroup": [],
+              "CustomLayout": {
+                "IgnoreCustomLayoutViewstate": false,
+                "IncludeHiddenColumns": true,
+                "RetainColumnWidth": true
+              },
+              "OverrideRules": [],
+              "Style": {
+                "Theme": "Dark",
+                "EvenRowBackgroundColorOverride": "#282828",
+                "OddRowBackgroundColorOverride": "#303030",
+                "SelectedRowBackgroundColor": "",
+                "RowHeight": 26,
+                "HeaderRowHeight": 30,
+                "HeaderTextTransformation": "none",
+                "HeaderFontWeight": "",
+                "FontFamily": "",
+                "FontSize": "",
+                "advanced": ""
+              },
+              "Alignment": {
+                "paddingLeft": 0,
+                "paddingRight": 0,
+                "paddingTop": 0,
+                "paddingBottom": 0,
+                "innerPaddingLeft": 0,
+                "innerPaddingRight": 0,
+                "innerPaddingTop": 0,
+                "innerPaddingBottom": 0,
+                "titlePaddingLeft": 0,
+                "titlePaddingRight": 0,
+                "titlePaddingTop": 7,
+                "titlePaddingBottom": 7
+              },
+              "format": {
+                "titleFontSize": 16,
+                "titleHorizontal": "Center",
+                "titleShadow": false,
+                "tileBorderWidth": 0,
+                "tileBorderRounding": 0,
+                "tileBorderColor": "#000000",
+                "tileBackgroundColor": "#000000",
+                "tileTransparentBackground": true,
+                "tileShadow": false
+              }
+            }
+          }
+        },
+        {
+          "id": "f8f9954e-abff-5b03-8538-56eb70d24af0",
+          "layout": {
+            "row": 24,
+            "column": 0,
+            "rowSpan": 2,
+            "colSpan": 6
+          },
+          "component": {
+            "id": "baebfa19-2f07-51ac-b582-22cea3006c69",
+            "key": "BasicComponents",
+            "containerId": null,
+            "components": [],
+            "widgets": [],
+            "definitionId": "25",
+            "hasOnSettingsChange": true,
+            "options": {
+              "version": "v2.9.0",
+              "Basics": {
+                "ComponentName": "Button",
+                "Name": "",
+                "Label": "Quotes screen",
+                "FontSize": 11,
+                "Icon": "",
+                "tooltip": "",
+                "horizontal": "Center",
+                "vertical": "Middle",
+                "fixedWidth": false,
+                "width": 100,
+                "isEnabled": true
+              },
+              "Style": {
+                "advanced": "",
+                "cssClasses": ""
+              },
+              "Alignment": {
+                "paddingLeft": 0,
+                "paddingRight": 0,
+                "paddingTop": 0,
+                "paddingBottom": 0,
+                "innerPaddingLeft": 0,
+                "innerPaddingRight": 0,
+                "innerPaddingTop": 0,
+                "innerPaddingBottom": 0,
+                "titlePaddingLeft": 0,
+                "titlePaddingRight": 0,
+                "titlePaddingTop": 7,
+                "titlePaddingBottom": 7
+              },
+              "format": {
+                "titleFontSize": 16,
+                "titleHorizontal": "Center",
+                "titleShadow": false,
+                "tileBorderWidth": 0,
+                "tileBorderRounding": 0,
+                "tileBorderColor": "#000000",
+                "tileBackgroundColor": "#000000",
+                "tileTransparentBackground": true,
+                "tileShadow": false
+              },
+              "Actions": [
+                {
+                  "_Type": "nav",
+                  "Trigger": "Click",
+                  "SelectDashboardScreen": {
+                    "dashboard": "<this>",
+                    "screen": "Quotes",
+                    "_dashboardsType": "navigation"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "rowCount": 26,
+      "rowHeight": 25,
+      "colCount": 36,
+      "floatable": false,
+      "relativeHeight": true,
+      "isDefault": true
+    },
+    {
+      "id": "0dbec1e1-a2ba-564a-b61e-8a5524c98991",
+      "name": "Quotes",
+      "thumb": null,
+      "widgets": [
+        {
+          "id": "cff18c73-54f1-5af0-944b-ab6fe461b1f7",
+          "layout": {
+            "row": 0,
+            "column": 0,
+            "rowSpan": 18,
+            "colSpan": 36
+          },
+          "component": {
+            "id": "091fe9e1-6e27-51c1-aa49-06eae00ff973",
+            "key": "Tabs",
+            "containerId": null,
+            "definitionId": "26",
+            "hasOnSettingsChange": true,
+            "components": [
+              {
+                "id": "c93855d0-1fd5-5a2c-a3cd-156fced19c65",
+                "key": "ChartGL",
+                "containerId": "c9b9cef2-75a4-52f9-b34d-0931f287f6d6",
+                "components": [],
+                "widgets": [],
+                "definitionId": "669",
+                "hasOnSettingsChange": true,
+                "options": {
+                  "version": "v2.18.0",
+                  "Basics": {}
+                }
+              },
+              {
+                "id": "91fcecb6-1237-5a0e-ab05-0526b8b91305",
+                "key": "Radar",
+                "containerId": "12dc0031-b41e-590a-a16f-a58ef72c7938",
+                "components": [],
+                "widgets": [],
+                "definitionId": "1008",
+                "hasOnSettingsChange": true,
+                "options": {
+                  "version": "v2.12.0.1",
+                  "Basics": {
+                    "Data": {
+                      "_dashboardsType": "data",
+                      "value": "bookShape"
+                    }
+                  }
+                }
+              },
+              {
+                "id": "9275cded-ec2e-5f8f-a0f4-a7e09b08cc8c",
+                "key": "Datagrid",
+                "containerId": "12dc0031-b41e-590a-a16f-a58ef72c7938",
+                "components": [],
+                "widgets": [],
+                "definitionId": "21",
+                "hasOnSettingsChange": true,
+                "options": {
+                  "version": "v2.20.0",
+                  "Basics": {
+                    "Data": {
+                      "_dashboardsType": "data",
+                      "value": "quoteByEx"
+                    }
+                  }
+                }
+              }
+            ],
+            "widgets": [
+              {
+                "id": "a8d8475e-66e7-53df-8c71-e98b8a131f72",
+                "layout": {
+                  "row": 0,
+                  "column": 0,
+                  "rowSpan": 24,
+                  "colSpan": 36
+                },
+                "component": {
+                  "id": "c93855d0-1fd5-5a2c-a3cd-156fced19c65",
+                  "key": "ChartGL",
+                  "containerId": "c9b9cef2-75a4-52f9-b34d-0931f287f6d6",
+                  "components": [],
+                  "widgets": [],
+                  "definitionId": "669",
+                  "hasOnSettingsChange": true,
+                  "options": {
+                    "version": "v2.18.0",
+                    "possibleLegendGroups": [
+                      "None"
+                    ],
+                    "possiblePositions": [
+                      "Top",
+                      "Bottom",
+                      "Left",
+                      "Right"
+                    ],
+                    "Style": {
+                      "advanced": "",
+                      "cssClasses": ""
+                    },
+                    "Basics": {
+                      "Name": "Mid price 1m and average spread",
+                      "Hover": "",
+                      "Selected": "",
+                      "Focus": "",
+                      "SelectFirstPoint": false,
+                      "RangeSelection": false,
+                      "Zoom": true,
+                      "Duration": 400,
+                      "Easing": "easeOutQuart",
+                      "TrackLoadTime": false,
+                      "LoadTime": "",
+                      "UsePatterns": false,
+                      "UseHierarchicalRules": true
+                    },
+                    "Layers": [
+                      {
+                        "_Id": "L0",
+                        "_Type": "Candlestick",
+                        "Name": "Mid 1m",
+                        "Data": {
+                          "_dashboardsType": "data",
+                          "value": "quoteBars1m"
+                        },
+                        "XAxis": "time",
+                        "XAxisId": "X-Axis 1",
+                        "YAxisId": "Y-Axis 1",
+                        "Opacity": 100,
+                        "LegendGroup": "None",
+                        "Legend": true,
+                        "Enabled": true,
+                        "Open": "open",
+                        "High": "high",
+                        "Low": "low",
+                        "Close": "close",
+                        "CandlestickFormat": {
+                          "BarWidth": 95,
+                          "BarFixedWidth": 10,
+                          "BarWidthType": "Percentage",
+                          "BarOrientation": "Vertical",
+                          "BullColor": "#26a69a",
+                          "BearColor": "#ef5350",
+                          "NeutralColor": "#ffffff",
+                          "WickColor": "#7b8284"
+                        },
+                        "Bubbles": {},
+                        "Bars": {},
+                        "Actions": [],
+                        "HighlightRules": [],
+                        "possibleXColumns": [
+                          "time",
+                          "open",
+                          "high",
+                          "low",
+                          "close",
+                          "spread"
+                        ],
+                        "possibleYColumns": [
+                          "*",
+                          "time",
+                          "open",
+                          "high",
+                          "low",
+                          "close",
+                          "spread"
+                        ],
+                        "possibleXAxes": [
+                          "X-Axis 1"
+                        ],
+                        "possibleYAxes": [
+                          "Y-Axis 1",
+                          "Y-Axis 2"
+                        ]
+                      },
+                      {
+                        "possibleActionsColumns": [
+                          "None",
+                          "<thisX>",
+                          "<thisY>",
+                          "<thisName>",
+                          "time",
+                          "open",
+                          "high",
+                          "low",
+                          "close",
+                          "spread"
+                        ],
+                        "possibleColorColumns": [
+                          "None",
+                          "time",
+                          "open",
+                          "high",
+                          "low",
+                          "close",
+                          "spread"
+                        ],
+                        "possibleIconColumns": [
+                          "",
+                          "time",
+                          "open",
+                          "high",
+                          "low",
+                          "close",
+                          "spread"
+                        ],
+                        "possibleRadiusData": [
+                          "Fixed Size",
+                          "time",
+                          "open",
+                          "high",
+                          "low",
+                          "close",
+                          "spread"
+                        ],
+                        "possibleLayers": [],
+                        "possibleRulesColumns": [],
+                        "possibleXColumns": [
+                          "time",
+                          "open",
+                          "high",
+                          "low",
+                          "close",
+                          "spread"
+                        ],
+                        "possibleYColumns": [
+                          "*",
+                          "time",
+                          "open",
+                          "high",
+                          "low",
+                          "close",
+                          "spread"
+                        ],
+                        "possibleMultiColumns": [
+                          "",
+                          "*",
+                          "time",
+                          "open",
+                          "high",
+                          "low",
+                          "close",
+                          "spread"
+                        ],
+                        "Data": {
+                          "_dashboardsType": "data",
+                          "value": "quoteBars1m"
+                        },
+                        "PaletteTheme": " ",
+                        "Palette": [
+                          {
+                            "type": "#0061FF"
+                          },
+                          {
+                            "type": "#F23A66"
+                          },
+                          {
+                            "type": "#009BAB"
+                          },
+                          {
+                            "type": "#7647CC"
+                          },
+                          {
+                            "type": "#FFC300"
+                          },
+                          {
+                            "type": "#9FA3A6"
+                          },
+                          {
+                            "type": "#003A99"
+                          },
+                          {
+                            "type": "#A90B31"
+                          },
+                          {
+                            "type": "#005D67"
+                          },
+                          {
+                            "type": "#452481"
+                          }
+                        ],
+                        "Actions": [],
+                        "HighlightRules": [],
+                        "_Id": "L1",
+                        "_Type": "Line",
+                        "possibleXAxes": [
+                          "X-Axis 1"
+                        ],
+                        "possibleYAxes": [
+                          "Y-Axis 1",
+                          "Y-Axis 2"
+                        ],
+                        "Name": "Avg spread",
+                        "XAxisId": "X-Axis 1",
+                        "YAxisId": "Y-Axis 2",
+                        "Color": "#F23A66",
+                        "Opacity": 80,
+                        "LegendGroup": "None",
+                        "ColorData": "None",
+                        "ShowCurrentTick": false,
+                        "CacheStreamingData": false,
+                        "Legend": true,
+                        "Enabled": true,
+                        "Labels": {
+                          "Align": "center",
+                          "Color": "#000000",
+                          "Enabled": false,
+                          "Font": {
+                            "Bold": false,
+                            "Size": 12
+                          },
+                          "Frequency": 1,
+                          "Offset": "0",
+                          "Rotation": 0,
+                          "MaxLabels": 10,
+                          "Template": "{{x}}, {{toFixed y 2}}"
+                        },
+                        "XAxis": "time",
+                        "YAxis": "spread",
+                        "XAxisMulti": "",
+                        "Line": {
+                          "LineThickness": 1,
+                          "LineStyle": "None",
+                          "DashGap": 1,
+                          "DashWidth": 1,
+                          "Fill": "Solid",
+                          "FillColor": "#F23A66",
+                          "FillOpacity": 80,
+                          "FadeToTransparent": false,
+                          "SpanGaps": false,
+                          "Interpolation": {
+                            "Interpolation": "Linear",
+                            "SteppedLine": "After",
+                            "SegmentLength": 20
+                          },
+                          "PaletteTheme": "",
+                          "FillPalette": [
+                            {
+                              "type": "#0061FF"
+                            },
+                            {
+                              "type": "#F23A66"
+                            },
+                            {
+                              "type": "#009BAB"
+                            },
+                            {
+                              "type": "#7647CC"
+                            },
+                            {
+                              "type": "#FFC300"
+                            },
+                            {
+                              "type": "#9FA3A6"
+                            },
+                            {
+                              "type": "#003A99"
+                            },
+                            {
+                              "type": "#A90B31"
+                            },
+                            {
+                              "type": "#005D67"
+                            },
+                            {
+                              "type": "#452481"
+                            }
+                          ]
+                        },
+                        "Bubbles": {
+                          "RadiusData": "",
+                          "RadiusScaling": 0,
+                          "ScaleOnZoom": true,
+                          "Icon": "",
+                          "SetIconFromData": false
+                        }
+                      }
+                    ],
+                    "Xaxes": [
+                      {
+                        "Bounds": "",
+                        "Type": "Time",
+                        "Position": "Bottom",
+                        "Width": 0,
+                        "Ticks": 10,
+                        "Color": "",
+                        "FilterUnique": false,
+                        "Sort": false,
+                        "Stacked": false,
+                        "Title": {
+                          "Display": false,
+                          "LabelString": "",
+                          "FontSize": 16
+                        },
+                        "Range": {
+                          "UseMinMax": false,
+                          "Min": "",
+                          "Max": "",
+                          "SetMinMaxOnLoad": false,
+                          "SelectionMin": "",
+                          "SelectionMax": "",
+                          "ResetToNull": true,
+                          "Buffer": 0
+                        },
+                        "Gridlines": {
+                          "GridlinesOffset": false,
+                          "GridlinesColor": "",
+                          "GridlinesOpacity": 15
+                        },
+                        "Format": {
+                          "Display": true,
+                          "Rotation": 0,
+                          "BeginAtZero": false,
+                          "ShowMajorUnits": false,
+                          "Break": 86400000,
+                          "Distribution": "Linear",
+                          "TriggerBreak": 86400000,
+                          "IntervalLength": 0,
+                          "Format": "DateTime",
+                          "DateFormat": "",
+                          "Precision": 2,
+                          "FontSize": 12,
+                          "Prefix": "",
+                          "Suffix": "",
+                          "HideTrailingZeroes": false,
+                          "MultiAxis": []
+                        },
+                        "TickSpacing": "Number of Ticks"
+                      }
+                    ],
+                    "Yaxes": [
+                      {
+                        "Bounds": "",
+                        "Type": "Linear",
+                        "Position": "Left",
+                        "Width": 0,
+                        "Ticks": 10,
+                        "Color": "",
+                        "FilterUnique": false,
+                        "Sort": false,
+                        "Stacked": false,
+                        "Title": {
+                          "Display": true,
+                          "LabelString": "Mid",
+                          "FontSize": 16
+                        },
+                        "Range": {
+                          "UseMinMax": false,
+                          "Min": "",
+                          "Max": "",
+                          "SetMinMaxOnLoad": false,
+                          "SelectionMin": "",
+                          "SelectionMax": "",
+                          "ResetToNull": true,
+                          "Buffer": 0
+                        },
+                        "Gridlines": {
+                          "GridlinesOffset": false,
+                          "GridlinesColor": "",
+                          "GridlinesOpacity": 15
+                        },
+                        "Format": {
+                          "Display": true,
+                          "Rotation": 0,
+                          "BeginAtZero": false,
+                          "ShowMajorUnits": false,
+                          "Break": 86400000,
+                          "Distribution": "Linear",
+                          "TriggerBreak": 86400000,
+                          "IntervalLength": 0,
+                          "Format": "Number",
+                          "DateFormat": "",
+                          "Precision": 2,
+                          "FontSize": 12,
+                          "Prefix": "",
+                          "Suffix": "",
+                          "HideTrailingZeroes": false
+                        },
+                        "StackedGap": false
+                      },
+                      {
+                        "Bounds": "",
+                        "Type": "Linear",
+                        "Position": "Right",
+                        "Width": 0,
+                        "Ticks": 10,
+                        "Color": "",
+                        "FilterUnique": false,
+                        "Sort": false,
+                        "Stacked": false,
+                        "Title": {
+                          "Display": true,
+                          "LabelString": "Spread",
+                          "FontSize": 16
+                        },
+                        "Range": {
+                          "UseMinMax": false,
+                          "Min": "",
+                          "Max": "",
+                          "SetMinMaxOnLoad": false,
+                          "SelectionMin": "",
+                          "SelectionMax": "",
+                          "ResetToNull": true,
+                          "Buffer": 0
+                        },
+                        "Gridlines": {
+                          "GridlinesOffset": false,
+                          "GridlinesColor": "",
+                          "GridlinesOpacity": 15
+                        },
+                        "Format": {
+                          "Display": true,
+                          "Rotation": 0,
+                          "BeginAtZero": false,
+                          "ShowMajorUnits": false,
+                          "Break": 86400000,
+                          "Distribution": "Linear",
+                          "TriggerBreak": 86400000,
+                          "IntervalLength": 0,
+                          "Format": "Number",
+                          "DateFormat": "",
+                          "Precision": 2,
+                          "FontSize": 12,
+                          "Prefix": "",
+                          "Suffix": "",
+                          "HideTrailingZeroes": false
+                        },
+                        "StackedGap": false
+                      }
+                    ],
+                    "Overlay": {
+                      "ShowCrosshairs": true,
+                      "ShowCoordinates": true,
+                      "SnapToPoint": true,
+                      "ShowColorPicker": false,
+                      "UseCustomTooltip": false,
+                      "CustomTooltip": "",
+                      "ShowAllLayers": true,
+                      "ShowAllPoints": false,
+                      "GroupByLayer": false
+                    },
+                    "Legend": {
+                      "Position": "Top",
+                      "UseCustomLegend": false,
+                      "CustomLegend": "",
+                      "LegendGroups": []
+                    },
+                    "Annotations": {
+                      "ShowAnnotateControl": false,
+                      "Annotations": ""
+                    },
+                    "FileExport": {
+                      "Actions": [],
+                      "FileName": [],
+                      "ShowExportCsvButton": false,
+                      "ShowExportExcelButton": false,
+                      "ShowExportPngButton": false,
+                      "PngButton": "Export Png",
+                      "UseChartFormat": false
+                    },
+                    "OverrideRules": [],
+                    "HierarchicalRules": [],
+                    "Alignment": {
+                      "paddingLeft": 0,
+                      "paddingRight": 0,
+                      "paddingTop": 0,
+                      "paddingBottom": 0,
+                      "innerPaddingLeft": 0,
+                      "innerPaddingRight": 0,
+                      "innerPaddingTop": 0,
+                      "innerPaddingBottom": 0,
+                      "titlePaddingLeft": 0,
+                      "titlePaddingRight": 0,
+                      "titlePaddingTop": 7,
+                      "titlePaddingBottom": 7
+                    },
+                    "format": {
+                      "titleFontSize": 16,
+                      "titleHorizontal": "Center",
+                      "titleShadow": false,
+                      "tileBorderWidth": 0,
+                      "tileBorderRounding": 0,
+                      "tileBorderColor": "#000000",
+                      "tileBackgroundColor": "#000000",
+                      "tileTransparentBackground": true,
+                      "tileShadow": false
+                    },
+                    "possiblePalettes": [
+                      " ",
+                      ".palette_default",
+                      ".palette_gradient",
+                      ".palette_pastel",
+                      ".palette_colorblind"
+                    ]
+                  }
+                },
+                "containerId": "c9b9cef2-75a4-52f9-b34d-0931f287f6d6"
+              },
+              {
+                "id": "5a047ed1-be40-5a82-8224-e47ff1e81b3e",
+                "layout": {
+                  "row": 0,
+                  "column": 0,
+                  "rowSpan": 24,
+                  "colSpan": 14
+                },
+                "component": {
+                  "id": "91fcecb6-1237-5a0e-ab05-0526b8b91305",
+                  "key": "Radar",
+                  "containerId": "12dc0031-b41e-590a-a16f-a58ef72c7938",
+                  "components": [],
+                  "widgets": [],
+                  "definitionId": "1008",
+                  "hasOnSettingsChange": true,
+                  "options": {
+                    "version": "v2.12.0.1",
+                    "Basics": {
+                      "Name": "Displayed size by exchange",
+                      "ChartType": "radar",
+                      "Data": {
+                        "_dashboardsType": "data",
+                        "value": "bookShape"
+                      },
+                      "Focus": "",
+                      "Selected": "",
+                      "SelectedAttr": "",
+                      "SelectedObjectRouting": []
+                    },
+                    "DataSet": {
+                      "Radar": "ex",
+                      "RadarColor": "#ffffff",
+                      "RadarColorAngle": "#ffffff",
+                      "GridLineOpacity": 35,
+                      "AngleLineOpacity": 35,
+                      "Layers": [
+                        {
+                          "Data": "bsize",
+                          "Color": "#26a69a",
+                          "BorderColor": "#ffffff",
+                          "UseColor": false,
+                          "ColorOpacity": 35,
+                          "Display": "Bid size",
+                          "PointStyle": "",
+                          "PointRadius": 2
+                        },
+                        {
+                          "Data": "asize",
+                          "Color": "#ef5350",
+                          "BorderColor": "#ffffff",
+                          "UseColor": false,
+                          "ColorOpacity": 35,
+                          "Display": "Ask size",
+                          "PointStyle": "",
+                          "PointRadius": 2
+                        }
+                      ]
+                    },
+                    "Legend": {
+                      "Show": true,
+                      "LabelColor": "#ffffff",
+                      "Position": "top"
+                    },
+                    "Padding": {
+                      "Top": 2,
+                      "Bottom": 2,
+                      "Left": 2,
+                      "Right": 2
+                    },
+                    "Animations": {
+                      "Enabled": false,
+                      "Duration": 20,
+                      "Easing": "linear"
+                    },
+                    "Style": {
+                      "advanced": "",
+                      "cssClasses": ""
+                    },
+                    "Alignment": {
+                      "paddingLeft": 0,
+                      "paddingRight": 0,
+                      "paddingTop": 0,
+                      "paddingBottom": 0,
+                      "innerPaddingLeft": 0,
+                      "innerPaddingRight": 0,
+                      "innerPaddingTop": 0,
+                      "innerPaddingBottom": 0,
+                      "titlePaddingLeft": 0,
+                      "titlePaddingRight": 0,
+                      "titlePaddingTop": 7,
+                      "titlePaddingBottom": 7
+                    },
+                    "format": {
+                      "titleFontSize": 16,
+                      "titleHorizontal": "Center",
+                      "titleShadow": false,
+                      "tileBorderWidth": 0,
+                      "tileBorderRounding": 0,
+                      "tileBorderColor": "#000000",
+                      "tileBackgroundColor": "#000000",
+                      "tileTransparentBackground": true,
+                      "tileShadow": false
+                    }
+                  }
+                },
+                "containerId": "12dc0031-b41e-590a-a16f-a58ef72c7938"
+              },
+              {
+                "id": "c401cad2-d501-5616-a7d5-b8c094878836",
+                "layout": {
+                  "row": 0,
+                  "column": 14,
+                  "rowSpan": 24,
+                  "colSpan": 22
+                },
+                "component": {
+                  "id": "9275cded-ec2e-5f8f-a0f4-a7e09b08cc8c",
+                  "key": "Datagrid",
+                  "containerId": "12dc0031-b41e-590a-a16f-a58ef72c7938",
+                  "components": [],
+                  "widgets": [],
+                  "definitionId": "21",
+                  "hasOnSettingsChange": true,
+                  "options": {
+                    "version": "v2.20.0",
+                    "notificationEvent": null,
+                    "datagridPossibleColumns": [
+                      "ex",
+                      "bid",
+                      "ask",
+                      "bsize",
+                      "asize"
+                    ],
+                    "datagridPossibleHeaderColumns": [
+                      "ex",
+                      "bid",
+                      "ask",
+                      "bsize",
+                      "asize"
+                    ],
+                    "datagridPossibleColumnsWithItself": [
+                      "<this>",
+                      "ex",
+                      "bid",
+                      "ask",
+                      "bsize",
+                      "asize"
+                    ],
+                    "datagridPossibleDropdownValues": [
+                      ""
+                    ],
+                    "selectedColumnPossibleValues": [
+                      ""
+                    ],
+                    "highlightTargetPossibleValues": [],
+                    "sortingPossibleValues": [
+                      "",
+                      "ex",
+                      "bid",
+                      "ask",
+                      "bsize",
+                      "asize"
+                    ],
+                    "footerPossibleValues": [
+                      "None",
+                      "Average",
+                      "Count",
+                      "Sum",
+                      "WeightedAverage"
+                    ],
+                    "Basics": {
+                      "Name": "Top of book by exchange",
+                      "Data": {
+                        "_dashboardsType": "data",
+                        "value": "quoteByEx"
+                      },
+                      "Filtering": "Quick Search",
+                      "IsFilterVisible": true,
+                      "ShowPagingControl": true,
+                      "ShowPageState": false,
+                      "EnableGrouping": false,
+                      "GroupingAutoCollapse": false,
+                      "EnableCustomLayoutConfiguration": false,
+                      "ShowSampleGridData": false,
+                      "KeepNonExistentColumns": false,
+                      "EditMode": "disabled",
+                      "IsInsertable": false,
+                      "SortColumn": "ex",
+                      "SortOrder": "ascending",
+                      "KdbFilterString": "",
+                      "FilterOnEnterHit": false,
+                      "ScrollValueV": 0,
+                      "ExperimentalMode": false,
+                      "LazyDataLoading": "disabled",
+                      "ExpandOnPdf": false,
+                      "FooterData": "",
+                      "FrozenColumnCount": 0,
+                      "AutosaveMode": "enabled",
+                      "UseHierarchicalRules": true
+                    },
+                    "ValuesForDropdown": [],
+                    "ColumnsConfiguration": [
+                      {
+                        "UserDefined": false,
+                        "Field": "ex",
+                        "DisplayName": "Exch",
+                        "Tooltip": "",
+                        "Sortable": true,
+                        "Format": "General",
+                        "Precision": 2,
+                        "HideTrailingZeroes": false,
+                        "Currency": "none",
+                        "DateFormat": "YYYY-MM-DD",
+                        "TimeFormat": "HH:mm:ss",
+                        "HighlightNegativeColor": "",
+                        "HighlightChanges": false,
+                        "HighlightChangeDuration": 200,
+                        "ShowArrowsOnChange": false,
+                        "HighlightMinValueColor": "",
+                        "HighlightMaxValueColor": "",
+                        "RangeHighlightColor": "",
+                        "IsRangeHighlightColorInverted": false,
+                        "WidthWeight": 1,
+                        "MinWidthAbsolute": 1,
+                        "PercentageColorOverride": "",
+                        "IsReadonly": false,
+                        "IsSelectable": true,
+                        "TextAlign": "center",
+                        "Template": "",
+                        "SparklineOptions": {},
+                        "Hidden": false,
+                        "Footer": "None",
+                        "FooterWeights": "",
+                        "Header": "none",
+                        "Filter": "",
+                        "RawCopy": false,
+                        "EditModeDropdownValues": ""
+                      },
+                      {
+                        "UserDefined": false,
+                        "Field": "bid",
+                        "DisplayName": "Bid",
+                        "Tooltip": "",
+                        "Sortable": true,
+                        "Format": "Number",
+                        "Precision": 4,
+                        "HideTrailingZeroes": false,
+                        "Currency": "none",
+                        "DateFormat": "YYYY-MM-DD",
+                        "TimeFormat": "HH:mm:ss",
+                        "HighlightNegativeColor": "",
+                        "HighlightChanges": false,
+                        "HighlightChangeDuration": 200,
+                        "ShowArrowsOnChange": false,
+                        "HighlightMinValueColor": "",
+                        "HighlightMaxValueColor": "",
+                        "RangeHighlightColor": "",
+                        "IsRangeHighlightColorInverted": false,
+                        "WidthWeight": 1,
+                        "MinWidthAbsolute": 1,
+                        "PercentageColorOverride": "",
+                        "IsReadonly": false,
+                        "IsSelectable": true,
+                        "TextAlign": "right",
+                        "Template": "",
+                        "SparklineOptions": {},
+                        "Hidden": false,
+                        "Footer": "None",
+                        "FooterWeights": "",
+                        "Header": "none",
+                        "Filter": "",
+                        "RawCopy": false,
+                        "EditModeDropdownValues": ""
+                      },
+                      {
+                        "UserDefined": false,
+                        "Field": "ask",
+                        "DisplayName": "Ask",
+                        "Tooltip": "",
+                        "Sortable": true,
+                        "Format": "Number",
+                        "Precision": 4,
+                        "HideTrailingZeroes": false,
+                        "Currency": "none",
+                        "DateFormat": "YYYY-MM-DD",
+                        "TimeFormat": "HH:mm:ss",
+                        "HighlightNegativeColor": "",
+                        "HighlightChanges": false,
+                        "HighlightChangeDuration": 200,
+                        "ShowArrowsOnChange": false,
+                        "HighlightMinValueColor": "",
+                        "HighlightMaxValueColor": "",
+                        "RangeHighlightColor": "",
+                        "IsRangeHighlightColorInverted": false,
+                        "WidthWeight": 1,
+                        "MinWidthAbsolute": 1,
+                        "PercentageColorOverride": "",
+                        "IsReadonly": false,
+                        "IsSelectable": true,
+                        "TextAlign": "right",
+                        "Template": "",
+                        "SparklineOptions": {},
+                        "Hidden": false,
+                        "Footer": "None",
+                        "FooterWeights": "",
+                        "Header": "none",
+                        "Filter": "",
+                        "RawCopy": false,
+                        "EditModeDropdownValues": ""
+                      },
+                      {
+                        "UserDefined": false,
+                        "Field": "bsize",
+                        "DisplayName": "Bid size",
+                        "Tooltip": "",
+                        "Sortable": true,
+                        "Format": "Formatted Number",
+                        "Precision": 0,
+                        "HideTrailingZeroes": false,
+                        "Currency": "none",
+                        "DateFormat": "YYYY-MM-DD",
+                        "TimeFormat": "HH:mm:ss",
+                        "HighlightNegativeColor": "",
+                        "HighlightChanges": false,
+                        "HighlightChangeDuration": 200,
+                        "ShowArrowsOnChange": false,
+                        "HighlightMinValueColor": "",
+                        "HighlightMaxValueColor": "",
+                        "RangeHighlightColor": "",
+                        "IsRangeHighlightColorInverted": false,
+                        "WidthWeight": 1,
+                        "MinWidthAbsolute": 1,
+                        "PercentageColorOverride": "",
+                        "IsReadonly": false,
+                        "IsSelectable": true,
+                        "TextAlign": "right",
+                        "Template": "",
+                        "SparklineOptions": {},
+                        "Hidden": false,
+                        "Footer": "None",
+                        "FooterWeights": "",
+                        "Header": "none",
+                        "Filter": "",
+                        "RawCopy": false,
+                        "EditModeDropdownValues": ""
+                      },
+                      {
+                        "UserDefined": false,
+                        "Field": "asize",
+                        "DisplayName": "Ask size",
+                        "Tooltip": "",
+                        "Sortable": true,
+                        "Format": "Formatted Number",
+                        "Precision": 0,
+                        "HideTrailingZeroes": false,
+                        "Currency": "none",
+                        "DateFormat": "YYYY-MM-DD",
+                        "TimeFormat": "HH:mm:ss",
+                        "HighlightNegativeColor": "",
+                        "HighlightChanges": false,
+                        "HighlightChangeDuration": 200,
+                        "ShowArrowsOnChange": false,
+                        "HighlightMinValueColor": "",
+                        "HighlightMaxValueColor": "",
+                        "RangeHighlightColor": "",
+                        "IsRangeHighlightColorInverted": false,
+                        "WidthWeight": 1,
+                        "MinWidthAbsolute": 1,
+                        "PercentageColorOverride": "",
+                        "IsReadonly": false,
+                        "IsSelectable": true,
+                        "TextAlign": "right",
+                        "Template": "",
+                        "SparklineOptions": {},
+                        "Hidden": false,
+                        "Footer": "None",
+                        "FooterWeights": "",
+                        "Header": "none",
+                        "Filter": "",
+                        "RawCopy": false,
+                        "EditModeDropdownValues": ""
+                      }
+                    ],
+                    "Selection": {
+                      "Mode": "Single Row",
+                      "RowSelectionColumn": "",
+                      "SelectedValue": "",
+                      "SelectedField": "",
+                      "SelectedCellValue": "",
+                      "FollowSelectedValue": false,
+                      "DefaultFallbackOnDeselect": true,
+                      "CheckboxAlignment": "none",
+                      "SelectOnCheckOnly": false,
+                      "Actions": []
+                    },
+                    "FileExport": {
+                      "ShowExportCsvButton": true,
+                      "ShowExportExcelButton": false,
+                      "ShowFullExportButton": false,
+                      "FileName": [],
+                      "Actions": [],
+                      "CsvExportDelimiter": "",
+                      "RawFormat": false,
+                      "PreserveKDBTypes": false,
+                      "IncludeRowSummary": false
+                    },
+                    "Tooltip": {
+                      "Position": "none",
+                      "Template": "",
+                      "UseFormattedCellValue": false,
+                      "TestingPage": false
+                    },
+                    "GroupingConfiguration": [],
+                    "SummaryRow_Groupings": [],
+                    "HighlightRules": [
+                      {
+                        "Name": "Bid depth",
+                        "Enabled": true,
+                        "Target": "bsize",
+                        "ConditionSource": "bsize",
+                        "RuleType": "gradient",
+                        "TargetElement": "background",
+                        "RuleMin": 0,
+                        "RuleMax": 5000,
+                        "Color": "",
+                        "BackgroundColor": "",
+                        "Palette": [
+                          {
+                            "color": "#303030"
+                          },
+                          {
+                            "color": "#26a69a"
+                          }
+                        ]
+                      }
+                    ],
+                    "CustomFilters": [],
+                    "HeaderGroup": [],
+                    "CustomLayout": {
+                      "IgnoreCustomLayoutViewstate": false,
+                      "IncludeHiddenColumns": true,
+                      "RetainColumnWidth": true
+                    },
+                    "OverrideRules": [],
+                    "Style": {
+                      "Theme": "Dark",
+                      "EvenRowBackgroundColorOverride": "#282828",
+                      "OddRowBackgroundColorOverride": "#303030",
+                      "SelectedRowBackgroundColor": "",
+                      "RowHeight": 26,
+                      "HeaderRowHeight": 30,
+                      "HeaderTextTransformation": "none",
+                      "HeaderFontWeight": "",
+                      "FontFamily": "",
+                      "FontSize": "",
+                      "advanced": ""
+                    },
+                    "Alignment": {
+                      "paddingLeft": 0,
+                      "paddingRight": 0,
+                      "paddingTop": 0,
+                      "paddingBottom": 0,
+                      "innerPaddingLeft": 0,
+                      "innerPaddingRight": 0,
+                      "innerPaddingTop": 0,
+                      "innerPaddingBottom": 0,
+                      "titlePaddingLeft": 0,
+                      "titlePaddingRight": 0,
+                      "titlePaddingTop": 7,
+                      "titlePaddingBottom": 7
+                    },
+                    "format": {
+                      "titleFontSize": 16,
+                      "titleHorizontal": "Center",
+                      "titleShadow": false,
+                      "tileBorderWidth": 0,
+                      "tileBorderRounding": 0,
+                      "tileBorderColor": "#000000",
+                      "tileBackgroundColor": "#000000",
+                      "tileTransparentBackground": true,
+                      "tileShadow": false
+                    }
+                  }
+                },
+                "containerId": "12dc0031-b41e-590a-a16f-a58ef72c7938"
+              }
+            ],
+            "options": {
+              "version": "v2.14.0",
+              "dropdownPossibleValues": [
+                {
+                  "Id": 0,
+                  "Name": "Spread"
+                },
+                {
+                  "Id": 1,
+                  "Name": "Book"
+                }
+              ],
+              "Basics": {
+                "ComponentName": "tabs",
+                "Name": ""
+              },
+              "Selection": {
+                "target_tab": 0,
+                "unloadInactive": false,
+                "expandOnPdf": false,
+                "SetViewStateOnSelect": {
+                  "ViewState": "",
+                  "Value": "<tabName>"
+                }
+              },
+              "Items": [
+                {
+                  "Id": "c9b9cef2-75a4-52f9-b34d-0931f287f6d6",
+                  "Name": "Spread",
+                  "Tooltip": "",
+                  "HideTab": false,
+                  "HideTabPdf": false
+                },
+                {
+                  "Id": "12dc0031-b41e-590a-a16f-a58ef72c7938",
+                  "Name": "Book",
+                  "Tooltip": "",
+                  "HideTab": false,
+                  "HideTabPdf": false
+                }
+              ],
+              "Style": {
+                "advanced": "",
+                "cssClasses": ""
+              },
+              "Actions": [],
+              "Alignment": {
+                "paddingLeft": 0,
+                "paddingRight": 0,
+                "paddingTop": 0,
+                "paddingBottom": 0,
+                "innerPaddingLeft": 0,
+                "innerPaddingRight": 0,
+                "innerPaddingTop": 0,
+                "innerPaddingBottom": 0,
+                "titlePaddingLeft": 0,
+                "titlePaddingRight": 0,
+                "titlePaddingTop": 7,
+                "titlePaddingBottom": 7
+              },
+              "format": {
+                "titleFontSize": 16,
+                "titleHorizontal": "Center",
+                "titleShadow": false,
+                "tileBorderWidth": 0,
+                "tileBorderRounding": 0,
+                "tileBorderColor": "#000000",
+                "tileBackgroundColor": "#000000",
+                "tileTransparentBackground": true,
+                "tileShadow": false
+              }
+            }
+          }
+        },
+        {
+          "id": "31bdc26a-6c73-50a0-887e-b15ae0e1d3cd",
+          "layout": {
+            "row": 18,
+            "column": 0,
+            "rowSpan": 6,
+            "colSpan": 12
+          },
+          "component": {
+            "id": "bee8db4c-7055-5392-b6bb-6c3a7e74b833",
+            "key": "Dataform",
+            "containerId": null,
+            "components": [],
+            "widgets": [],
+            "definitionId": "27",
+            "hasOnSettingsChange": true,
+            "options": {
+              "version": "v2.4.0",
+              "isDataform": true,
+              "Basics": {
+                "Name": "Annotate symbol",
+                "Data": {
+                  "_dashboardsType": "data",
+                  "value": "addNote"
+                },
+                "SubmitButtonText": "Save note",
+                "ValidationAnalytic": "",
+                "ExpandDictParameters": true,
+                "ForceExecute": false,
+                "ShowReset": false,
+                "ShowSubmit": true,
+                "FloatSubmit": false,
+                "FloatReset": false,
+                "ViewStates": [
+                  {
+                    "PathEnc": "Annotate%2Ftext",
+                    "DisplayName": "Note",
+                    "HideParameter": false,
+                    "Tooltip": "",
+                    "AllowNulls": false,
+                    "FieldType": {
+                      "_Type": "Default",
+                      "Data": "",
+                      "DataSourceMapping": {},
+                      "Items": [],
+                      "DropdownPossibleValues": []
+                    }
+                  }
+                ],
+                "Actions": []
+              },
+              "Style": {},
+              "Alignment": {
+                "paddingLeft": 0,
+                "paddingRight": 0,
+                "paddingTop": 0,
+                "paddingBottom": 0,
+                "innerPaddingLeft": 0,
+                "innerPaddingRight": 0,
+                "innerPaddingTop": 0,
+                "innerPaddingBottom": 0,
+                "titlePaddingLeft": 0,
+                "titlePaddingRight": 0,
+                "titlePaddingTop": 7,
+                "titlePaddingBottom": 7
+              },
+              "format": {
+                "titleFontSize": 16,
+                "titleHorizontal": "Center",
+                "titleShadow": false,
+                "tileBorderWidth": 0,
+                "tileBorderRounding": 0,
+                "tileBorderColor": "#000000",
+                "tileBackgroundColor": "#000000",
+                "tileTransparentBackground": true,
+                "tileShadow": false
+              }
+            }
+          }
+        }
+      ],
+      "rowCount": 24,
+      "rowHeight": 25,
+      "colCount": 36,
+      "floatable": false,
+      "relativeHeight": true,
+      "isDefault": false
+    }
+  ],
+  "popups": [],
+  "tags": [
+    "taq",
+    "fixture"
+  ],
+  "dashboardTheme": "Dark",
+  "themeSwitchable": true,
+  "saveTimestamp": null,
+  "relativeHeight": true,
+  "rowCount": 26,
+  "rowHeight": 25,
+  "colCount": 36,
+  "floatable": false,
+  "viewState": {
+    "selected": {
+      "_viewType": true,
+      "_default": "0",
+      "_type": "symbol"
+    },
+    ".settings": {},
+    "_settings": {
+      "dashboardUser": {
+        "_viewType": true,
+        "_type": "symbol",
+        "_default": ""
+      },
+      "dashboardTimezone": {
+        "_viewType": true,
+        "_type": "symbol",
+        "_default": ""
+      },
+      "dashboardUrl": {
+        "_viewType": true,
+        "_type": "string",
+        "_default": ""
+      },
+      "dashboardTitle": {
+        "_viewType": true,
+        "_type": "symbol",
+        "_default": ""
+      },
+      "dashboardStartTimestamp": {
+        "_viewType": true,
+        "_type": "timestamp",
+        "_default": "NOW",
+        "_rolling": true
+      }
+    },
+    "Filters": {
+      "date": {
+        "_viewType": true,
+        "_type": "date",
+        "_default": "2024.01.02"
+      },
+      "sym": {
+        "_viewType": true,
+        "_type": "symbol",
+        "_default": "ZION"
+      },
+      "condPattern": {
+        "_viewType": true,
+        "_type": "string",
+        "_default": "*"
+      },
+      "ex": {
+        "_viewType": true,
+        "_type": "symbol",
+        "_default": "N"
+      },
+      "since": {
+        "_viewType": true,
+        "_type": "timestamp",
+        "_default": "NOW-00:15:00.000",
+        "_rolling": true
+      }
+    },
+    "Annotate": {
+      "text": {
+        "_viewType": true,
+        "_type": "string",
+        "_default": "note"
+      }
+    }
+  },
+  "data": {
+    "symList": {
+      "_pagingType": "NONE",
+      "_autoExecute": true,
+      "_autoExec": true,
+      "_columns": [
+        "sym"
+      ],
+      "_dataType": "query",
+      "_dataSource": "kdb",
+      "_connection": "taq_hdb",
+      "_connection_Viewstate": "",
+      "_mappings": {},
+      "_maxRows": 2000,
+      "_subscriptionType": "static",
+      "_subscriptionInterval": 3,
+      "_layout": [
+        {
+          "isExpanded": true,
+          "weight": 2
+        },
+        {
+          "isExpanded": false,
+          "weight": 1
+        },
+        {
+          "isExpanded": false,
+          "weight": 1
+        },
+        {
+          "isExpanded": true,
+          "weight": 1
+        },
+        {
+          "isExpanded": true,
+          "weight": 2
+        }
+      ],
+      "_queryString": "{[d] select sym: asc distinct sym from trade where date=d}",
+      "_queryParams": [
+        {
+          "name": "d",
+          "index": 0,
+          "type": "date",
+          "value": "<%Filters/date%>",
+          "IsKdbParam": true,
+          "isViewState": true
+        }
+      ],
+      "_subscriptionKey": "",
+      "_hasUpdateQuery": false,
+      "_updateQueryParams": [],
+      "_updateQueryString": "",
+      "_updateType": "query",
+      "_pageSize": 2000,
+      "_serverPaging": false
+    },
+    "lastTrade": {
+      "_pagingType": "NONE",
+      "_autoExecute": true,
+      "_autoExec": true,
+      "_columns": [
+        "lastPrice",
+        "trades",
+        "volume"
+      ],
+      "_dataType": "query",
+      "_dataSource": "kdb",
+      "_connection": "taq_hdb",
+      "_connection_Viewstate": "",
+      "_mappings": {},
+      "_maxRows": 2000,
+      "_subscriptionType": "polling",
+      "_subscriptionInterval": 2,
+      "_layout": [
+        {
+          "isExpanded": true,
+          "weight": 2
+        },
+        {
+          "isExpanded": false,
+          "weight": 1
+        },
+        {
+          "isExpanded": false,
+          "weight": 1
+        },
+        {
+          "isExpanded": true,
+          "weight": 1
+        },
+        {
+          "isExpanded": true,
+          "weight": 2
+        }
+      ],
+      "_queryString": "{[d;s] select lastPrice: last price, trades: count i, volume: sum size from trade where date=d, sym=s}",
+      "_queryParams": [
+        {
+          "name": "d",
+          "index": 0,
+          "type": "date",
+          "value": "<%Filters/date%>",
+          "IsKdbParam": true,
+          "isViewState": true
+        },
+        {
+          "name": "s",
+          "index": 1,
+          "type": "symbol",
+          "value": "<%Filters/sym%>",
+          "IsKdbParam": true,
+          "isViewState": true
+        }
+      ],
+      "_subscriptionKey": "",
+      "_hasUpdateQuery": false,
+      "_updateQueryParams": [],
+      "_updateQueryString": "",
+      "_updateType": "query",
+      "_pageSize": 2000,
+      "_serverPaging": false
+    },
+    "tradePx": {
+      "_pagingType": "NONE",
+      "_autoExecute": true,
+      "_autoExec": true,
+      "_columns": [
+        "time",
+        "price"
+      ],
+      "_dataType": "query",
+      "_dataSource": "kdb",
+      "_connection": "taq_hdb",
+      "_connection_Viewstate": "",
+      "_mappings": {},
+      "_maxRows": 100000,
+      "_subscriptionType": "polling",
+      "_subscriptionInterval": 5,
+      "_layout": [
+        {
+          "isExpanded": true,
+          "weight": 2
+        },
+        {
+          "isExpanded": false,
+          "weight": 1
+        },
+        {
+          "isExpanded": false,
+          "weight": 1
+        },
+        {
+          "isExpanded": true,
+          "weight": 1
+        },
+        {
+          "isExpanded": true,
+          "weight": 2
+        }
+      ],
+      "_queryString": "{[d;s] select time, price from trade where date=d, sym=s}",
+      "_queryParams": [
+        {
+          "name": "d",
+          "index": 0,
+          "type": "date",
+          "value": "<%Filters/date%>",
+          "IsKdbParam": true,
+          "isViewState": true
+        },
+        {
+          "name": "s",
+          "index": 1,
+          "type": "symbol",
+          "value": "<%Filters/sym%>",
+          "IsKdbParam": true,
+          "isViewState": true
+        }
+      ],
+      "_subscriptionKey": "",
+      "_hasUpdateQuery": false,
+      "_updateQueryParams": [],
+      "_updateQueryString": "",
+      "_updateType": "query",
+      "_pageSize": 100000,
+      "_serverPaging": false
+    },
+    "tradeBars1m": {
+      "_pagingType": "NONE",
+      "_autoExecute": true,
+      "_autoExec": true,
+      "_columns": [
+        "time",
+        "vwap",
+        "volume"
+      ],
+      "_dataType": "query",
+      "_dataSource": "kdb",
+      "_connection": "taq_hdb",
+      "_connection_Viewstate": "",
+      "_mappings": {},
+      "_maxRows": 2000,
+      "_subscriptionType": "polling",
+      "_subscriptionInterval": 5,
+      "_layout": [
+        {
+          "isExpanded": true,
+          "weight": 2
+        },
+        {
+          "isExpanded": false,
+          "weight": 1
+        },
+        {
+          "isExpanded": false,
+          "weight": 1
+        },
+        {
+          "isExpanded": true,
+          "weight": 1
+        },
+        {
+          "isExpanded": true,
+          "weight": 2
+        }
+      ],
+      "_queryString": "{[d;s] select vwap: size wavg price, volume: sum size by time: 1 xbar time.minute from trade where date=d, sym=s}",
+      "_queryParams": [
+        {
+          "name": "d",
+          "index": 0,
+          "type": "date",
+          "value": "<%Filters/date%>",
+          "IsKdbParam": true,
+          "isViewState": true
+        },
+        {
+          "name": "s",
+          "index": 1,
+          "type": "symbol",
+          "value": "<%Filters/sym%>",
+          "IsKdbParam": true,
+          "isViewState": true
+        }
+      ],
+      "_subscriptionKey": "",
+      "_hasUpdateQuery": false,
+      "_updateQueryParams": [],
+      "_updateQueryString": "",
+      "_updateType": "query",
+      "_pageSize": 2000,
+      "_serverPaging": false
+    },
+    "volByEx": {
+      "_pagingType": "NONE",
+      "_autoExecute": true,
+      "_autoExec": true,
+      "_columns": [
+        "ex",
+        "volume"
+      ],
+      "_dataType": "query",
+      "_dataSource": "kdb",
+      "_connection": "taq_hdb",
+      "_connection_Viewstate": "",
+      "_mappings": {},
+      "_maxRows": 2000,
+      "_subscriptionType": "polling",
+      "_subscriptionInterval": 10,
+      "_layout": [
+        {
+          "isExpanded": true,
+          "weight": 2
+        },
+        {
+          "isExpanded": false,
+          "weight": 1
+        },
+        {
+          "isExpanded": false,
+          "weight": 1
+        },
+        {
+          "isExpanded": true,
+          "weight": 1
+        },
+        {
+          "isExpanded": true,
+          "weight": 2
+        }
+      ],
+      "_queryString": "{[d;s] select volume: sum size by ex from trade where date=d, sym=s}",
+      "_queryParams": [
+        {
+          "name": "d",
+          "index": 0,
+          "type": "date",
+          "value": "<%Filters/date%>",
+          "IsKdbParam": true,
+          "isViewState": true
+        },
+        {
+          "name": "s",
+          "index": 1,
+          "type": "symbol",
+          "value": "<%Filters/sym%>",
+          "IsKdbParam": true,
+          "isViewState": true
+        }
+      ],
+      "_subscriptionKey": "",
+      "_hasUpdateQuery": false,
+      "_updateQueryParams": [],
+      "_updateQueryString": "",
+      "_updateType": "query",
+      "_pageSize": 2000,
+      "_serverPaging": false
+    },
+    "vwapByEx": {
+      "_pagingType": "NONE",
+      "_autoExecute": true,
+      "_autoExec": true,
+      "_columns": [
+        "ex",
+        "vwap"
+      ],
+      "_dataType": "query",
+      "_dataSource": "kdb",
+      "_connection": "taq_hdb",
+      "_connection_Viewstate": "",
+      "_mappings": {},
+      "_maxRows": 2000,
+      "_subscriptionType": "polling",
+      "_subscriptionInterval": 10,
+      "_layout": [
+        {
+          "isExpanded": true,
+          "weight": 2
+        },
+        {
+          "isExpanded": false,
+          "weight": 1
+        },
+        {
+          "isExpanded": false,
+          "weight": 1
+        },
+        {
+          "isExpanded": true,
+          "weight": 1
+        },
+        {
+          "isExpanded": true,
+          "weight": 2
+        }
+      ],
+      "_queryString": "{[d;s] select vwap: size wavg price by ex from trade where date=d, sym=s}",
+      "_queryParams": [
+        {
+          "name": "d",
+          "index": 0,
+          "type": "date",
+          "value": "<%Filters/date%>",
+          "IsKdbParam": true,
+          "isViewState": true
+        },
+        {
+          "name": "s",
+          "index": 1,
+          "type": "symbol",
+          "value": "<%Filters/sym%>",
+          "IsKdbParam": true,
+          "isViewState": true
+        }
+      ],
+      "_subscriptionKey": "",
+      "_hasUpdateQuery": false,
+      "_updateQueryParams": [],
+      "_updateQueryString": "",
+      "_updateType": "query",
+      "_pageSize": 2000,
+      "_serverPaging": false
+    },
+    "lastTrades": {
+      "_pagingType": "NONE",
+      "_autoExecute": true,
+      "_autoExec": true,
+      "_columns": [
+        "time",
+        "sym",
+        "ex",
+        "price",
+        "size",
+        "cond"
+      ],
+      "_dataType": "query",
+      "_dataSource": "kdb",
+      "_connection": "taq_hdb",
+      "_connection_Viewstate": "",
+      "_mappings": {},
+      "_maxRows": 50,
+      "_subscriptionType": "streaming",
+      "_subscriptionInterval": 3,
+      "_layout": [
+        {
+          "isExpanded": true,
+          "weight": 2
+        },
+        {
+          "isExpanded": false,
+          "weight": 1
+        },
+        {
+          "isExpanded": false,
+          "weight": 1
+        },
+        {
+          "isExpanded": true,
+          "weight": 1
+        },
+        {
+          "isExpanded": true,
+          "weight": 2
+        }
+      ],
+      "_queryString": "{[s;p] select[-50] time, sym, ex, price, size, cond from trade where date=.z.d, sym=s, cond like p}",
+      "_queryParams": [
+        {
+          "name": "s",
+          "index": 0,
+          "type": "symbol",
+          "value": "<%Filters/sym%>",
+          "IsKdbParam": true,
+          "isViewState": true
+        },
+        {
+          "name": "p",
+          "index": 1,
+          "type": "string",
+          "value": "<%Filters/condPattern%>",
+          "IsKdbParam": true,
+          "isViewState": true
+        }
+      ],
+      "_subscriptionKey": "",
+      "_hasUpdateQuery": false,
+      "_updateQueryParams": [],
+      "_updateQueryString": "",
+      "_updateType": "query",
+      "_pageSize": 50,
+      "_serverPaging": false
+    },
+    "spreadNow": {
+      "_pagingType": "NONE",
+      "_autoExecute": true,
+      "_autoExec": true,
+      "_columns": [
+        "spreadBps"
+      ],
+      "_dataType": "query",
+      "_dataSource": "kdb",
+      "_connection": "taq_hdb",
+      "_connection_Viewstate": "",
+      "_mappings": {},
+      "_maxRows": 2000,
+      "_subscriptionType": "polling",
+      "_subscriptionInterval": 1,
+      "_layout": [
+        {
+          "isExpanded": true,
+          "weight": 2
+        },
+        {
+          "isExpanded": false,
+          "weight": 1
+        },
+        {
+          "isExpanded": false,
+          "weight": 1
+        },
+        {
+          "isExpanded": true,
+          "weight": 1
+        },
+        {
+          "isExpanded": true,
+          "weight": 2
+        }
+      ],
+      "_queryString": "{[s] select spreadBps: 1e4 * (last ask - last bid) % 0.5 * last ask + last bid from quote where date=.z.d, sym=s}",
+      "_queryParams": [
+        {
+          "name": "s",
+          "index": 0,
+          "type": "symbol",
+          "value": "<%Filters/sym%>",
+          "IsKdbParam": true,
+          "isViewState": true
+        }
+      ],
+      "_subscriptionKey": "",
+      "_hasUpdateQuery": false,
+      "_updateQueryParams": [],
+      "_updateQueryString": "",
+      "_updateType": "query",
+      "_pageSize": 2000,
+      "_serverPaging": false
+    },
+    "volBySym": {
+      "_dataType": "analytic",
+      "_dataSource": "kdb",
+      "_connection": "taq_hdb",
+      "_selectedAnalytic": ".taq.volBySym",
+      "_analyticParams": [
+        {
+          "id": "d",
+          "name": "d",
+          "type": "date",
+          "description": "trade date",
+          "required": true,
+          "value": "<%Filters/date%>",
+          "isViewState": true
+        }
+      ],
+      "_subscriptionType": "static",
+      "_subscriptionKey": "",
+      "_autoExecute": true,
+      "_autoExec": true
+    },
+    "quoteBars1m": {
+      "_pagingType": "NONE",
+      "_autoExecute": true,
+      "_autoExec": true,
+      "_columns": [
+        "time",
+        "open",
+        "high",
+        "low",
+        "close",
+        "spread"
+      ],
+      "_dataType": "query",
+      "_dataSource": "kdb",
+      "_connection": "taq_hdb",
+      "_connection_Viewstate": "",
+      "_mappings": {},
+      "_maxRows": 2000,
+      "_subscriptionType": "polling",
+      "_subscriptionInterval": 30,
+      "_layout": [
+        {
+          "isExpanded": true,
+          "weight": 2
+        },
+        {
+          "isExpanded": false,
+          "weight": 1
+        },
+        {
+          "isExpanded": false,
+          "weight": 1
+        },
+        {
+          "isExpanded": true,
+          "weight": 1
+        },
+        {
+          "isExpanded": true,
+          "weight": 2
+        }
+      ],
+      "_queryString": "{[d;s] select open: first mid, high: max mid, low: min mid, close: last mid, spread: avg ask - bid by time: 1 xbar time.minute from update mid: 0.5 * bid + ask from quote where date=d, sym=s}",
+      "_queryParams": [
+        {
+          "name": "d",
+          "index": 0,
+          "type": "date",
+          "value": "<%Filters/date%>",
+          "IsKdbParam": true,
+          "isViewState": true
+        },
+        {
+          "name": "s",
+          "index": 1,
+          "type": "symbol",
+          "value": "<%Filters/sym%>",
+          "IsKdbParam": true,
+          "isViewState": true
+        }
+      ],
+      "_subscriptionKey": "",
+      "_hasUpdateQuery": false,
+      "_updateQueryParams": [],
+      "_updateQueryString": "",
+      "_updateType": "query",
+      "_pageSize": 2000,
+      "_serverPaging": false
+    },
+    "quoteByEx": {
+      "_pagingType": "NONE",
+      "_autoExecute": true,
+      "_autoExec": true,
+      "_columns": [
+        "ex",
+        "bid",
+        "ask",
+        "bsize",
+        "asize"
+      ],
+      "_dataType": "query",
+      "_dataSource": "kdb",
+      "_connection": "taq_hdb",
+      "_connection_Viewstate": "",
+      "_mappings": {},
+      "_maxRows": 2000,
+      "_subscriptionType": "polling",
+      "_subscriptionInterval": 2,
+      "_layout": [
+        {
+          "isExpanded": true,
+          "weight": 2
+        },
+        {
+          "isExpanded": false,
+          "weight": 1
+        },
+        {
+          "isExpanded": false,
+          "weight": 1
+        },
+        {
+          "isExpanded": true,
+          "weight": 1
+        },
+        {
+          "isExpanded": true,
+          "weight": 2
+        }
+      ],
+      "_queryString": "{[d;s] select bid: last bid, ask: last ask, bsize: last bsize, asize: last asize by ex from quote where date=d, sym=s}",
+      "_queryParams": [
+        {
+          "name": "d",
+          "index": 0,
+          "type": "date",
+          "value": "<%Filters/date%>",
+          "IsKdbParam": true,
+          "isViewState": true
+        },
+        {
+          "name": "s",
+          "index": 1,
+          "type": "symbol",
+          "value": "<%Filters/sym%>",
+          "IsKdbParam": true,
+          "isViewState": true
+        }
+      ],
+      "_subscriptionKey": "",
+      "_hasUpdateQuery": false,
+      "_updateQueryParams": [],
+      "_updateQueryString": "",
+      "_updateType": "query",
+      "_pageSize": 2000,
+      "_serverPaging": false
+    },
+    "bookShape": {
+      "_dataType": "virtual",
+      "_dataSource": "kdb",
+      "_virtualQueryString": "return data.map(r => ({ex: r.ex, bsize: r.bsize, asize: -r.asize}));",
+      "_virtualParams": [
+        {
+          "name": "data",
+          "value": "quoteByEx"
+        }
+      ],
+      "_autoExecute": true,
+      "_autoExec": true
+    },
+    "spreadAlert": {
+      "_pagingType": "NONE",
+      "_autoExecute": true,
+      "_autoExec": true,
+      "_columns": [
+        "time",
+        "sym",
+        "spreadBps"
+      ],
+      "_dataType": "query",
+      "_dataSource": "kdb",
+      "_connection": "taq_hdb",
+      "_connection_Viewstate": "",
+      "_mappings": {},
+      "_maxRows": 2000,
+      "_subscriptionType": "polling",
+      "_subscriptionInterval": 15,
+      "_layout": [
+        {
+          "isExpanded": true,
+          "weight": 2
+        },
+        {
+          "isExpanded": false,
+          "weight": 1
+        },
+        {
+          "isExpanded": false,
+          "weight": 1
+        },
+        {
+          "isExpanded": true,
+          "weight": 1
+        },
+        {
+          "isExpanded": true,
+          "weight": 2
+        }
+      ],
+      "_queryString": "{[s;t] select time, sym, spreadBps: 1e4 * (ask - bid) % 0.5 * ask + bid from quote where date=.z.d, sym=s, (.z.d + time) > t, (ask - bid) > 0.05 * 0.5 * ask + bid}",
+      "_queryParams": [
+        {
+          "name": "s",
+          "index": 0,
+          "type": "symbol",
+          "value": "<%Filters/sym%>",
+          "IsKdbParam": true,
+          "isViewState": true
+        },
+        {
+          "name": "t",
+          "index": 1,
+          "type": "timestamp",
+          "value": "<%Filters/since%>",
+          "IsKdbParam": true,
+          "isViewState": true
+        }
+      ],
+      "_subscriptionKey": "",
+      "_hasUpdateQuery": false,
+      "_updateQueryParams": [],
+      "_updateQueryString": "",
+      "_updateType": "query",
+      "_pageSize": 2000,
+      "_serverPaging": false
+    },
+    "addNote": {
+      "_pagingType": "NONE",
+      "_autoExecute": true,
+      "_autoExec": true,
+      "_columns": [],
+      "_dataType": "query",
+      "_dataSource": "kdb",
+      "_connection": "taq_hdb",
+      "_connection_Viewstate": "",
+      "_mappings": {},
+      "_maxRows": 2000,
+      "_subscriptionType": "static",
+      "_subscriptionInterval": 3,
+      "_layout": [
+        {
+          "isExpanded": true,
+          "weight": 2
+        },
+        {
+          "isExpanded": false,
+          "weight": 1
+        },
+        {
+          "isExpanded": false,
+          "weight": 1
+        },
+        {
+          "isExpanded": true,
+          "weight": 1
+        },
+        {
+          "isExpanded": true,
+          "weight": 2
+        }
+      ],
+      "_queryString": "{[s;t] `notes insert (.z.p; s; t)}",
+      "_queryParams": [
+        {
+          "name": "s",
+          "index": 0,
+          "type": "symbol",
+          "value": "<%Filters/sym%>",
+          "IsKdbParam": true,
+          "isViewState": true
+        },
+        {
+          "name": "t",
+          "index": 1,
+          "type": "string",
+          "value": "<%Annotate/text%>",
+          "IsKdbParam": true,
+          "isViewState": true
+        }
+      ],
+      "_subscriptionKey": "",
+      "_hasUpdateQuery": false,
+      "_updateQueryParams": [],
+      "_updateQueryString": "",
+      "_updateType": "query",
+      "_pageSize": 2000,
+      "_serverPaging": false
+    }
+  },
+  "worksheetPadding": 10,
+  "widgetsSpacing": 10,
+  "borderColor": "000000",
+  "borderBackground": "000000",
+  "transparentBackground": true,
+  "borderWidth": 0,
+  "borderRounding": 0,
+  "borderSpacing": 0,
+  "borderShadow": false,
+  "saveViewerState": "enabled",
+  "hostnameAccess": "",
+  "hidePdfGlobalVS": false,
+  "enableShareDashboard": true,
+  "notifications": {
+    "Notifications": {
+      "_Version": "4.2.0s2",
+      "Enabled": true,
+      "InBrowserNotifications": false,
+      "Position": "Bottom Right",
+      "MaxVisibleCount": 3,
+      "FadeOut": 5,
+      "Icon": "fa-bell-o",
+      "Sound": "beep",
+      "SoundVolume": 100,
+      "Grouping": false,
+      "GroupingInterval": 1,
+      "triggers": [
+        {
+          "source": {
+            "_dashboardsType": "data",
+            "value": "spreadAlert"
+          },
+          "template": "Wide spread on {{this.0.sym}}: {{this.0.spreadBps}} bps",
+          "sound": "beep",
+          "icon": "fa-bell"
+        }
+      ]
+    }
+  },
+  "showLoadingIndicators": false,
+  "unsavedViewerPrompt": false,
+  "advancedCss": "",
+  "cssClasses": "",
+  "version": "v2.3.0",
+  "wasChanged": false,
+  "shortcuts": [],
+  "action": "replace",
+  "viewStateBinding": false
+}

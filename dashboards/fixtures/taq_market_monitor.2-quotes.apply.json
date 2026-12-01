@@ -1,0 +1,204 @@
+{
+  "buffer_id": null,
+  "layout_mode": "grid",
+  "auto_refresh_default": "2s",
+  "maximized_cell_id": null,
+  "variables": [
+    {
+      "name": "Filters_date",
+      "value": "'2024-01-02'"
+    },
+    {
+      "name": "Filters_sym",
+      "value": "'ZION'"
+    },
+    {
+      "name": "Filters_condPattern",
+      "value": "'*'"
+    },
+    {
+      "name": "Filters_ex",
+      "value": "'N'"
+    },
+    {
+      "name": "Filters_since",
+      "value": "dateadd('s', -900, now())"
+    },
+    {
+      "name": "Annotate_text",
+      "value": "'note'"
+    }
+  ],
+  "cells": [
+    {
+      "id": null,
+      "name": "Spread",
+      "value": "## Spread",
+      "preserve_value": null,
+      "type": "markdown",
+      "mode": null,
+      "auto_refresh": null,
+      "editor_height": 56,
+      "result_height": null,
+      "view": null,
+      "chart_config": null,
+      "grid": {
+        "x": 0,
+        "y": 0,
+        "w": 12
+      },
+      "highlight_config": null
+    },
+    {
+      "id": null,
+      "name": "Mid price 1m and average spread",
+      "value": "-- TODO(translate) data source \"quoteBars1m\" (query, polling every 30s, connection taq_hdb)\n-- Role: candlestick series Mid 1m\n-- Expected columns: time, open, high, low, close, spread\n-- Param d (date) = @Filters_date  (ViewState Filters/date)\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[d；s] select open: first mid, high: max mid, low: min mid, close: last mid, spread: avg ask - bid by time: 1 xbar time.minute from update mid: 0.5 * bid + ask from quote where date=d, sym=s}\nSELECT 'TODO(translate): quoteBars1m' AS todo;\n-- TODO(translate) data source \"quoteBars1m\" (query, polling every 30s, connection taq_hdb)\n-- Role: area series Avg spread\n-- Expected columns: time, open, high, low, close, spread\n-- Param d (date) = @Filters_date  (ViewState Filters/date)\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[d；s] select open: first mid, high: max mid, low: min mid, close: last mid, spread: avg ask - bid by time: 1 xbar time.minute from update mid: 0.5 * bid + ask from quote where date=d, sym=s}\nSELECT 'TODO(translate): quoteBars1m' AS todo",
+      "preserve_value": null,
+      "type": "sql",
+      "mode": "draw",
+      "auto_refresh": "30s",
+      "editor_height": null,
+      "result_height": 450,
+      "view": "result",
+      "chart_config": {
+        "x_column": "time",
+        "queries": [
+          {
+            "type": "candlestick",
+            "y_columns": null,
+            "ohlc": {
+              "open": "open",
+              "high": "high",
+              "low": "low",
+              "close": "close"
+            },
+            "partition_by_column": null,
+            "axis": "left",
+            "enabled": null,
+            "name": "Mid 1m"
+          },
+          {
+            "type": "area",
+            "y_columns": [
+              "spread"
+            ],
+            "ohlc": null,
+            "partition_by_column": null,
+            "axis": "right",
+            "enabled": null,
+            "name": "Avg spread"
+          }
+        ],
+        "right_axis": {
+          "name": "Spread",
+          "min": null,
+          "max": null
+        }
+      },
+      "grid": {
+        "x": 0,
+        "y": 3,
+        "w": 12
+      },
+      "highlight_config": null
+    },
+    {
+      "id": null,
+      "name": "Book",
+      "value": "## Book",
+      "preserve_value": null,
+      "type": "markdown",
+      "mode": null,
+      "auto_refresh": null,
+      "editor_height": 56,
+      "result_height": null,
+      "view": null,
+      "chart_config": null,
+      "grid": {
+        "x": 0,
+        "y": 18,
+        "w": 12
+      },
+      "highlight_config": null
+    },
+    {
+      "id": null,
+      "name": "[Radar] Displayed size by exchange",
+      "value": "-- GAP: KX Radar has no notebook equivalent. Shown as a table; a bar chart with the radar axis column on x is a close alternative.\n-- TODO(translate) data source \"bookShape\" (virtual, static)\n-- Role: Radar fallback table\n-- Param data () = literal 'quoteByEx'\n-- Source javascript, verbatim in the conversion report; here ';' is shown as '；':\n--   return data.map(r => ({ex: r.ex, bsize: r.bsize, asize: -r.asize}))；\n-- Note: virtual (browser JavaScript) source: fold the transform into the SQL of its upstream source\n-- Note: transforms the rows of 'quoteByEx'\nSELECT 'TODO(translate): bookShape' AS todo",
+      "preserve_value": null,
+      "type": "sql",
+      "mode": "run",
+      "auto_refresh": false,
+      "editor_height": null,
+      "result_height": 450,
+      "view": "result",
+      "chart_config": null,
+      "grid": {
+        "x": 0,
+        "y": 21,
+        "w": 5
+      },
+      "highlight_config": null
+    },
+    {
+      "id": null,
+      "name": "Top of book by exchange",
+      "value": "-- TODO(translate) data source \"quoteByEx\" (query, polling every 2s, connection taq_hdb)\n-- Role: table\n-- Expected columns: ex, bid, ask, bsize, asize\n-- Param d (date) = @Filters_date  (ViewState Filters/date)\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[d；s] select bid: last bid, ask: last ask, bsize: last bsize, asize: last asize by ex from quote where date=d, sym=s}\nSELECT 'TODO(translate): quoteByEx' AS todo",
+      "preserve_value": null,
+      "type": "sql",
+      "mode": "run",
+      "auto_refresh": null,
+      "editor_height": null,
+      "result_height": 450,
+      "view": "result",
+      "chart_config": null,
+      "grid": {
+        "x": 5,
+        "y": 21,
+        "w": 7
+      },
+      "highlight_config": {
+        "identity_columns": [],
+        "rules": [
+          {
+            "kind": "value",
+            "column": "bsize",
+            "enabled": null,
+            "display": "always",
+            "applies_to": "cell",
+            "color": null,
+            "op": "between",
+            "value": 0,
+            "to": 5000,
+            "threshold": null,
+            "unit": null,
+            "text": null,
+            "steps": null,
+            "base_color": null,
+            "fill": "gradient",
+            "high_color": "teal"
+          }
+        ]
+      }
+    },
+    {
+      "id": null,
+      "name": "[Dataform] Annotate symbol",
+      "value": "> **Not converted: KX Dataform** \"Annotate symbol\". Write-back form. Notebooks never auto-run DDL/DML; port the submit logic to an INSERT the user runs, or to the ingestion side (QWP).\n>\n> Data sources: `addNote` (q in the conversion report).",
+      "preserve_value": null,
+      "type": "markdown",
+      "mode": null,
+      "auto_refresh": null,
+      "editor_height": 150,
+      "result_height": null,
+      "view": null,
+      "chart_config": null,
+      "grid": {
+        "x": 0,
+        "y": 36,
+        "w": 4
+      },
+      "highlight_config": null
+    }
+  ]
+}

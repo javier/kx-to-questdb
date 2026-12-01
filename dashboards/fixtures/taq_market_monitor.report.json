@@ -1,0 +1,1185 @@
+{
+  "source": {
+    "file": "taq_market_monitor.kx.json",
+    "dashboard_id": "559549b2-484c-57ef-87ca-a5337e68ed2a",
+    "name": "TAQ Market Monitor",
+    "version": "v2.3.0",
+    "screens": [
+      "Trades",
+      "Quotes"
+    ]
+  },
+  "notebooks": [
+    {
+      "index": 1,
+      "screen": "Trades",
+      "label": "TAQ Market Monitor | Trades",
+      "cells": 10,
+      "auto_refresh_default": "1s"
+    },
+    {
+      "index": 2,
+      "screen": "Quotes",
+      "label": "TAQ Market Monitor | Quotes",
+      "cells": 6,
+      "auto_refresh_default": "2s"
+    }
+  ],
+  "widgets": [
+    {
+      "widget_id": "adb03583-8c54-58d2-a724-50b38a8dec13",
+      "component_id": "3f52b95c-c430-573a-b750-7d5b3a434890",
+      "kx_component": "Text",
+      "key": "BasicComponents",
+      "definition_id": "17",
+      "title": null,
+      "kx_layout": {
+        "row": 0,
+        "column": 0,
+        "rowSpan": 2,
+        "colSpan": 24
+      },
+      "notebook_equivalent": "markdown cell, or run-mode KPI cell when data bound",
+      "fidelity": "direct",
+      "kx_source": "vendor/kx-skills/plugins/kx-dashboards-knowledge/skills/kx-text/SKILL.md",
+      "data_sources": [],
+      "viewstates": [],
+      "notes": [],
+      "notebook_cell": {
+        "name": "NYSE TAQ Market Monitor",
+        "type": "markdown",
+        "mode": null,
+        "chart_types": null,
+        "grid": {
+          "x": 0,
+          "y": 0,
+          "w": 8
+        },
+        "auto_refresh": null,
+        "highlight_rules": null
+      }
+    },
+    {
+      "widget_id": "703bb9bd-6e95-507d-aaa2-0eb26b6ffdbe",
+      "component_id": "b8e3d9c9-320f-5226-90f2-e7b076c89b7d",
+      "kx_component": "DatePicker",
+      "key": "BasicComponents",
+      "definition_id": "15",
+      "title": "Date:",
+      "kx_layout": {
+        "row": 0,
+        "column": 24,
+        "rowSpan": 2,
+        "colSpan": 6
+      },
+      "notebook_equivalent": "notebook variable",
+      "fidelity": "partial",
+      "kx_source": "vendor/kx-skills/plugins/kx-dashboards-knowledge/skills/kx-datepicker/reference/component-schema.md",
+      "data_sources": [],
+      "viewstates": [
+        "Filters/date"
+      ],
+      "notes": [],
+      "notebook_cell": {
+        "variables": [
+          "Filters_date"
+        ],
+        "cell": "parameters note"
+      }
+    },
+    {
+      "widget_id": "684f6fee-1cd5-5311-ab0a-1c496603ee40",
+      "component_id": "a51956a6-5483-5ad5-be71-6210cb2a3877",
+      "kx_component": "Dropdown",
+      "key": "BasicComponents",
+      "definition_id": "16",
+      "title": "Symbol:",
+      "kx_layout": {
+        "row": 0,
+        "column": 30,
+        "rowSpan": 2,
+        "colSpan": 6
+      },
+      "notebook_equivalent": "notebook variable",
+      "fidelity": "partial",
+      "kx_source": "vendor/kx-skills/plugins/kx-dashboards-knowledge/skills/kx-dropdown/reference/component-schema.md",
+      "data_sources": [
+        "symList"
+      ],
+      "viewstates": [
+        "Filters/sym"
+      ],
+      "notes": [
+        "value list from data source 'symList': feeds a typed list variable on newer consoles"
+      ],
+      "notebook_cell": {
+        "variables": [
+          "Filters_sym"
+        ],
+        "cell": "parameters note"
+      }
+    },
+    {
+      "widget_id": "41801734-6869-5c0f-b2c2-40992269e201",
+      "component_id": "f17a4e73-bbdb-5d1b-a570-2d4dcdc12a94",
+      "kx_component": "Text",
+      "key": "BasicComponents",
+      "definition_id": "17",
+      "title": "Last trade",
+      "kx_layout": {
+        "row": 2,
+        "column": 0,
+        "rowSpan": 3,
+        "colSpan": 9
+      },
+      "notebook_equivalent": "markdown cell, or run-mode KPI cell when data bound",
+      "fidelity": "partial",
+      "kx_source": "vendor/kx-skills/plugins/kx-dashboards-knowledge/skills/kx-text/SKILL.md",
+      "data_sources": [
+        "lastTrade"
+      ],
+      "viewstates": [],
+      "notes": [
+        "data-bound Handlebars template shown as a run-mode table of the first row; template: <p style=\"font-size:28px;margin:0\"><strong>{{this.0.lastPrice}}</strong></p><p>{{Filters/sym}}: {{this.0.trades}} trades, {{this.0.volume}} shares</p>"
+      ],
+      "notebook_cell": {
+        "name": "Last trade",
+        "type": "sql",
+        "mode": "run",
+        "chart_types": null,
+        "grid": {
+          "x": 0,
+          "y": 3,
+          "w": 3
+        },
+        "auto_refresh": "2s",
+        "highlight_rules": null
+      }
+    },
+    {
+      "widget_id": "6205fc53-7543-562d-933a-e303f6c8ad38",
+      "component_id": "cb4272e7-f130-59ab-8b8a-bb7db7de9880",
+      "kx_component": "TextInput",
+      "key": "BasicComponents",
+      "definition_id": "33",
+      "title": "Condition filter (q like pattern)",
+      "kx_layout": {
+        "row": 2,
+        "column": 9,
+        "rowSpan": 3,
+        "colSpan": 9
+      },
+      "notebook_equivalent": "notebook variable",
+      "fidelity": "direct",
+      "kx_source": "vendor/kx-skills/plugins/kx-dashboards-knowledge/skills/kx-textinput/SKILL.md",
+      "data_sources": [
+        "lastTrades"
+      ],
+      "viewstates": [
+        "Filters/condPattern"
+      ],
+      "notes": [],
+      "notebook_cell": {
+        "variables": [
+          "Filters_condPattern"
+        ],
+        "cell": "parameters note"
+      }
+    },
+    {
+      "widget_id": "94a0078a-d1b2-5e59-9c42-026111f0d689",
+      "component_id": "678bb49b-c863-51f5-b99f-77f705e11268",
+      "kx_component": "Gauge",
+      "key": "Gauge",
+      "definition_id": "11178",
+      "title": "Quoted spread (bps)",
+      "kx_layout": {
+        "row": 2,
+        "column": 18,
+        "rowSpan": 3,
+        "colSpan": 9
+      },
+      "notebook_equivalent": "none; run-mode table with gradient Min..Max",
+      "fidelity": "none",
+      "kx_source": "vendor/kx-skills/plugins/kx-dashboards-knowledge/skills/kx-gauge/reference/component-schema.md",
+      "data_sources": [
+        "spreadNow"
+      ],
+      "viewstates": [],
+      "notes": [],
+      "notebook_cell": {
+        "name": "[Gauge] Quoted spread (bps)",
+        "type": "sql",
+        "mode": "run",
+        "chart_types": null,
+        "grid": {
+          "x": 6,
+          "y": 3,
+          "w": 3
+        },
+        "auto_refresh": null,
+        "highlight_rules": 1
+      }
+    },
+    {
+      "widget_id": "99db980b-1518-50b8-a0ac-a5a58a0a9961",
+      "component_id": "76bc12a6-8032-5c98-8016-83ba129d345a",
+      "kx_component": "Heatmap",
+      "key": "Heatmap",
+      "definition_id": "5",
+      "title": "Volume by symbol",
+      "kx_layout": {
+        "row": 2,
+        "column": 27,
+        "rowSpan": 3,
+        "colSpan": 9
+      },
+      "notebook_equivalent": "none; run-mode table",
+      "fidelity": "none",
+      "kx_source": "vendor/kx-skills/plugins/kx-dashboards-knowledge/skills/kx-heatmap/reference/component-schema.md",
+      "data_sources": [
+        "volBySym"
+      ],
+      "viewstates": [
+        "Filters/sym"
+      ],
+      "notes": [],
+      "notebook_cell": {
+        "name": "[Heatmap] Volume by symbol",
+        "type": "sql",
+        "mode": "run",
+        "chart_types": null,
+        "grid": {
+          "x": 9,
+          "y": 3,
+          "w": 3
+        },
+        "auto_refresh": false,
+        "highlight_rules": null
+      }
+    },
+    {
+      "widget_id": "67c57211-7143-52f6-8c0a-d09bb7f76987",
+      "component_id": "f2efd9af-b86c-5507-a046-24d8fa6957a3",
+      "kx_component": "ChartGL",
+      "key": "ChartGL",
+      "definition_id": "669",
+      "title": "Price, 1m VWAP and volume",
+      "kx_layout": {
+        "row": 5,
+        "column": 0,
+        "rowSpan": 9,
+        "colSpan": 24
+      },
+      "notebook_equivalent": "sql cell, draw mode, chart per layer group",
+      "fidelity": "direct",
+      "kx_source": "vendor/kx-skills/plugins/kx-dashboards-knowledge/skills/kx-chartgl/reference/component-schema.md",
+      "data_sources": [
+        "tradePx",
+        "tradeBars1m"
+      ],
+      "viewstates": [],
+      "notes": [
+        "layer Prev close: Baseline layer has no notebook equivalent and was dropped (add the reference value as a constant column in SQL)"
+      ],
+      "notebook_cell": {
+        "name": "Price, 1m VWAP and volume",
+        "type": "sql",
+        "mode": "draw",
+        "chart_types": [
+          "line",
+          "stepLine",
+          "bar"
+        ],
+        "grid": {
+          "x": 0,
+          "y": 6,
+          "w": 8
+        },
+        "auto_refresh": "5s",
+        "highlight_rules": null
+      }
+    },
+    {
+      "widget_id": "da09c14c-0133-5b32-ae53-5a28ff81dc82",
+      "component_id": "6024664d-5cf0-5c69-8ded-d8ce63d4cd68",
+      "kx_component": "PieJS",
+      "key": "PieJS",
+      "definition_id": "1009",
+      "title": "Volume share by exchange",
+      "kx_layout": {
+        "row": 5,
+        "column": 24,
+        "rowSpan": 9,
+        "colSpan": 12
+      },
+      "notebook_equivalent": "sql cell, draw mode, pie",
+      "fidelity": "direct",
+      "kx_source": "vendor/kx-skills/plugins/kx-dashboards-knowledge/skills/kx-pie/reference/component-schema.md",
+      "data_sources": [
+        "volByEx"
+      ],
+      "viewstates": [
+        "Filters/ex"
+      ],
+      "notes": [
+        "donut hole not carried (pie)",
+        "segment click to ViewState not carried"
+      ],
+      "notebook_cell": {
+        "name": "Volume share by exchange",
+        "type": "sql",
+        "mode": "draw",
+        "chart_types": [
+          "pie"
+        ],
+        "grid": {
+          "x": 8,
+          "y": 6,
+          "w": 4
+        },
+        "auto_refresh": "10s",
+        "highlight_rules": null
+      }
+    },
+    {
+      "widget_id": "b09e44b7-20e7-54d0-b403-1e8ca0a10e5d",
+      "component_id": "2d641ee6-d35c-5170-b49a-e2df291b0932",
+      "kx_component": "ChartGL",
+      "key": "ChartGL",
+      "definition_id": "669",
+      "title": "VWAP by exchange",
+      "kx_layout": {
+        "row": 14,
+        "column": 0,
+        "rowSpan": 10,
+        "colSpan": 12
+      },
+      "notebook_equivalent": "sql cell, draw mode, chart per layer group",
+      "fidelity": "direct",
+      "kx_source": "vendor/kx-skills/plugins/kx-dashboards-knowledge/skills/kx-chartgl/reference/component-schema.md",
+      "data_sources": [
+        "vwapByEx"
+      ],
+      "viewstates": [],
+      "notes": [],
+      "notebook_cell": {
+        "name": "VWAP by exchange",
+        "type": "sql",
+        "mode": "draw",
+        "chart_types": [
+          "bar"
+        ],
+        "grid": {
+          "x": 0,
+          "y": 16,
+          "w": 4
+        },
+        "auto_refresh": "10s",
+        "highlight_rules": null
+      }
+    },
+    {
+      "widget_id": "76338984-98d7-58ab-8a63-f668e77e77f2",
+      "component_id": "47d39784-a23c-543c-96b4-265dac0259f6",
+      "kx_component": "Datagrid",
+      "key": "Datagrid",
+      "definition_id": "21",
+      "title": "Last 50 trades",
+      "kx_layout": {
+        "row": 14,
+        "column": 12,
+        "rowSpan": 10,
+        "colSpan": 24
+      },
+      "notebook_equivalent": "sql cell, run mode, highlight rules",
+      "fidelity": "direct",
+      "kx_source": "vendor/kx-skills/plugins/kx-dashboards-knowledge/skills/kx-datagrid/reference/component-schema.md",
+      "data_sources": [
+        "lastTrades"
+      ],
+      "viewstates": [
+        "Filters/ex"
+      ],
+      "notes": [
+        "display names (alias in SQL): time AS \"Time\", sym AS \"Symbol\", ex AS \"Exch\", price AS \"Price\", size AS \"Size\", cond AS \"Cond\"",
+        "hidden columns (leave out of the SELECT): cond",
+        "number/date formats not carried (round or cast in SQL): time=Time/2, price=Number/4, size=Formatted Number/0",
+        "footer aggregates not carried: size:Sum",
+        "sorted by time descending: add ORDER BY when translating",
+        "HighlightChanges mapped to previous rules (green up, red down); identity_columns ['sym'] chosen by name (inferred)",
+        "rule 'Exchange N row': text colouring mapped to background"
+      ],
+      "notebook_cell": {
+        "name": "Last 50 trades",
+        "type": "sql",
+        "mode": "run",
+        "chart_types": null,
+        "grid": {
+          "x": 4,
+          "y": 16,
+          "w": 8
+        },
+        "auto_refresh": null,
+        "highlight_rules": 4
+      }
+    },
+    {
+      "widget_id": "f8f9954e-abff-5b03-8538-56eb70d24af0",
+      "component_id": "baebfa19-2f07-51ac-b582-22cea3006c69",
+      "kx_component": "Button",
+      "key": "BasicComponents",
+      "definition_id": "25",
+      "title": "Quotes screen",
+      "kx_layout": {
+        "row": 24,
+        "column": 0,
+        "rowSpan": 2,
+        "colSpan": 6
+      },
+      "notebook_equivalent": "none; note (actions)",
+      "fidelity": "none",
+      "kx_source": "vendor/kx-skills/plugins/kx-dashboards-knowledge/skills/kx-button/reference/component-schema.md",
+      "data_sources": [],
+      "viewstates": [],
+      "notes": [],
+      "notebook_cell": {
+        "name": "[Button] Quotes screen",
+        "type": "markdown",
+        "mode": null,
+        "chart_types": null,
+        "grid": {
+          "x": 0,
+          "y": 26,
+          "w": 2
+        },
+        "auto_refresh": null,
+        "highlight_rules": null
+      }
+    },
+    {
+      "widget_id": "cff18c73-54f1-5af0-944b-ab6fe461b1f7",
+      "component_id": "091fe9e1-6e27-51c1-aa49-06eae00ff973",
+      "kx_component": "Tabs",
+      "key": "Tabs",
+      "definition_id": "26",
+      "title": null,
+      "kx_layout": {
+        "row": 0,
+        "column": 0,
+        "rowSpan": 18,
+        "colSpan": 36
+      },
+      "notebook_equivalent": "flattened: markdown section cell per tab",
+      "fidelity": "partial",
+      "kx_source": "vendor/kx-skills/plugins/kx-dashboards-knowledge/skills/kx-tabs/reference/component-schema.md",
+      "data_sources": [],
+      "viewstates": [],
+      "notes": [
+        "container flattened; children are placed inside its rectangle; one markdown section cell per tab"
+      ],
+      "notebook_cell": null
+    },
+    {
+      "widget_id": "a8d8475e-66e7-53df-8c71-e98b8a131f72",
+      "component_id": "c93855d0-1fd5-5a2c-a3cd-156fced19c65",
+      "kx_component": "ChartGL",
+      "key": "ChartGL",
+      "definition_id": "669",
+      "title": "Mid price 1m and average spread",
+      "kx_layout": {
+        "row": 0,
+        "column": 0,
+        "rowSpan": 24,
+        "colSpan": 36
+      },
+      "notebook_equivalent": "sql cell, draw mode, chart per layer group",
+      "fidelity": "direct",
+      "kx_source": "vendor/kx-skills/plugins/kx-dashboards-knowledge/skills/kx-chartgl/reference/component-schema.md",
+      "data_sources": [
+        "quoteBars1m"
+      ],
+      "viewstates": [],
+      "notes": [],
+      "notebook_cell": {
+        "name": "Mid price 1m and average spread",
+        "type": "sql",
+        "mode": "draw",
+        "chart_types": [
+          "candlestick",
+          "area"
+        ],
+        "grid": {
+          "x": 0,
+          "y": 3,
+          "w": 12
+        },
+        "auto_refresh": "30s",
+        "highlight_rules": null
+      }
+    },
+    {
+      "widget_id": "5a047ed1-be40-5a82-8224-e47ff1e81b3e",
+      "component_id": "91fcecb6-1237-5a0e-ab05-0526b8b91305",
+      "kx_component": "Radar",
+      "key": "Radar",
+      "definition_id": "1008",
+      "title": "Displayed size by exchange",
+      "kx_layout": {
+        "row": 0,
+        "column": 0,
+        "rowSpan": 24,
+        "colSpan": 14
+      },
+      "notebook_equivalent": "none; run-mode table",
+      "fidelity": "none",
+      "kx_source": "vendor/kx-skills/plugins/kx-dashboards-knowledge/skills/kx-radar/reference/component-schema.md",
+      "data_sources": [
+        "bookShape"
+      ],
+      "viewstates": [],
+      "notes": [],
+      "notebook_cell": {
+        "name": "[Radar] Displayed size by exchange",
+        "type": "sql",
+        "mode": "run",
+        "chart_types": null,
+        "grid": {
+          "x": 0,
+          "y": 21,
+          "w": 5
+        },
+        "auto_refresh": false,
+        "highlight_rules": null
+      }
+    },
+    {
+      "widget_id": "c401cad2-d501-5616-a7d5-b8c094878836",
+      "component_id": "9275cded-ec2e-5f8f-a0f4-a7e09b08cc8c",
+      "kx_component": "Datagrid",
+      "key": "Datagrid",
+      "definition_id": "21",
+      "title": "Top of book by exchange",
+      "kx_layout": {
+        "row": 0,
+        "column": 14,
+        "rowSpan": 24,
+        "colSpan": 22
+      },
+      "notebook_equivalent": "sql cell, run mode, highlight rules",
+      "fidelity": "direct",
+      "kx_source": "vendor/kx-skills/plugins/kx-dashboards-knowledge/skills/kx-datagrid/reference/component-schema.md",
+      "data_sources": [
+        "quoteByEx"
+      ],
+      "viewstates": [],
+      "notes": [
+        "display names (alias in SQL): ex AS \"Exch\", bid AS \"Bid\", ask AS \"Ask\", bsize AS \"Bid size\", asize AS \"Ask size\"",
+        "number/date formats not carried (round or cast in SQL): bid=Number/4, ask=Number/4, bsize=Formatted Number/0, asize=Formatted Number/0",
+        "sorted by ex ascending: add ORDER BY when translating"
+      ],
+      "notebook_cell": {
+        "name": "Top of book by exchange",
+        "type": "sql",
+        "mode": "run",
+        "chart_types": null,
+        "grid": {
+          "x": 5,
+          "y": 21,
+          "w": 7
+        },
+        "auto_refresh": null,
+        "highlight_rules": 1
+      }
+    },
+    {
+      "widget_id": "31bdc26a-6c73-50a0-887e-b15ae0e1d3cd",
+      "component_id": "bee8db4c-7055-5392-b6bb-6c3a7e74b833",
+      "kx_component": "Dataform",
+      "key": "Dataform",
+      "definition_id": "27",
+      "title": "Annotate symbol",
+      "kx_layout": {
+        "row": 18,
+        "column": 0,
+        "rowSpan": 6,
+        "colSpan": 12
+      },
+      "notebook_equivalent": "none; note (write-back)",
+      "fidelity": "none",
+      "kx_source": "vendor/kx-skills/plugins/kx-dashboards-knowledge/skills/kx-dataform/reference/component-schema.md",
+      "data_sources": [
+        "addNote"
+      ],
+      "viewstates": [],
+      "notes": [],
+      "notebook_cell": {
+        "name": "[Dataform] Annotate symbol",
+        "type": "markdown",
+        "mode": null,
+        "chart_types": null,
+        "grid": {
+          "x": 0,
+          "y": 36,
+          "w": 4
+        },
+        "auto_refresh": null,
+        "highlight_rules": null
+      }
+    }
+  ],
+  "data_sources": [
+    {
+      "name": "symList",
+      "data_type": "query",
+      "connection": "taq_hdb",
+      "subscription": "static",
+      "interval_s": null,
+      "columns": [
+        "sym"
+      ],
+      "params": [
+        {
+          "name": "d",
+          "type": "date",
+          "viewstate": "Filters/date"
+        }
+      ],
+      "source_text": "{[d] select sym: asc distinct sym from trade where date=d}",
+      "language": "q",
+      "notes": [],
+      "used_by": [
+        "Dropdown Symbol: (value list)"
+      ],
+      "translate": true
+    },
+    {
+      "name": "lastTrade",
+      "data_type": "query",
+      "connection": "taq_hdb",
+      "subscription": "polling",
+      "interval_s": 2,
+      "columns": [
+        "lastPrice",
+        "trades",
+        "volume"
+      ],
+      "params": [
+        {
+          "name": "d",
+          "type": "date",
+          "viewstate": "Filters/date"
+        },
+        {
+          "name": "s",
+          "type": "symbol",
+          "viewstate": "Filters/sym"
+        }
+      ],
+      "source_text": "{[d;s] select lastPrice: last price, trades: count i, volume: sum size from trade where date=d, sym=s}",
+      "language": "q",
+      "notes": [],
+      "used_by": [
+        "Text Last trade"
+      ],
+      "translate": true
+    },
+    {
+      "name": "spreadNow",
+      "data_type": "query",
+      "connection": "taq_hdb",
+      "subscription": "polling",
+      "interval_s": 1,
+      "columns": [
+        "spreadBps"
+      ],
+      "params": [
+        {
+          "name": "s",
+          "type": "symbol",
+          "viewstate": "Filters/sym"
+        }
+      ],
+      "source_text": "{[s] select spreadBps: 1e4 * (last ask - last bid) % 0.5 * last ask + last bid from quote where date=.z.d, sym=s}",
+      "language": "q",
+      "notes": [],
+      "used_by": [
+        "Gauge Quoted spread (bps)"
+      ],
+      "translate": true
+    },
+    {
+      "name": "volBySym",
+      "data_type": "analytic",
+      "connection": "taq_hdb",
+      "subscription": "static",
+      "interval_s": null,
+      "columns": [],
+      "analytic": ".taq.volBySym",
+      "params": [
+        {
+          "name": "d",
+          "type": "date",
+          "viewstate": "Filters/date"
+        }
+      ],
+      "source_text": ".taq.volBySym",
+      "language": "q function name",
+      "notes": [
+        "analytic: named server-side q function; port its body, not just its name"
+      ],
+      "used_by": [
+        "Heatmap Volume by symbol"
+      ],
+      "translate": true
+    },
+    {
+      "name": "tradePx",
+      "data_type": "query",
+      "connection": "taq_hdb",
+      "subscription": "polling",
+      "interval_s": 5,
+      "columns": [
+        "time",
+        "price"
+      ],
+      "params": [
+        {
+          "name": "d",
+          "type": "date",
+          "viewstate": "Filters/date"
+        },
+        {
+          "name": "s",
+          "type": "symbol",
+          "viewstate": "Filters/sym"
+        }
+      ],
+      "source_text": "{[d;s] select time, price from trade where date=d, sym=s}",
+      "language": "q",
+      "notes": [],
+      "used_by": [
+        "ChartGL Price, 1m VWAP and volume"
+      ],
+      "translate": true
+    },
+    {
+      "name": "tradeBars1m",
+      "data_type": "query",
+      "connection": "taq_hdb",
+      "subscription": "polling",
+      "interval_s": 5,
+      "columns": [
+        "time",
+        "vwap",
+        "volume"
+      ],
+      "params": [
+        {
+          "name": "d",
+          "type": "date",
+          "viewstate": "Filters/date"
+        },
+        {
+          "name": "s",
+          "type": "symbol",
+          "viewstate": "Filters/sym"
+        }
+      ],
+      "source_text": "{[d;s] select vwap: size wavg price, volume: sum size by time: 1 xbar time.minute from trade where date=d, sym=s}",
+      "language": "q",
+      "notes": [],
+      "used_by": [
+        "ChartGL Price, 1m VWAP and volume"
+      ],
+      "translate": true
+    },
+    {
+      "name": "volByEx",
+      "data_type": "query",
+      "connection": "taq_hdb",
+      "subscription": "polling",
+      "interval_s": 10,
+      "columns": [
+        "ex",
+        "volume"
+      ],
+      "params": [
+        {
+          "name": "d",
+          "type": "date",
+          "viewstate": "Filters/date"
+        },
+        {
+          "name": "s",
+          "type": "symbol",
+          "viewstate": "Filters/sym"
+        }
+      ],
+      "source_text": "{[d;s] select volume: sum size by ex from trade where date=d, sym=s}",
+      "language": "q",
+      "notes": [],
+      "used_by": [
+        "PieJS Volume share by exchange"
+      ],
+      "translate": true
+    },
+    {
+      "name": "vwapByEx",
+      "data_type": "query",
+      "connection": "taq_hdb",
+      "subscription": "polling",
+      "interval_s": 10,
+      "columns": [
+        "ex",
+        "vwap"
+      ],
+      "params": [
+        {
+          "name": "d",
+          "type": "date",
+          "viewstate": "Filters/date"
+        },
+        {
+          "name": "s",
+          "type": "symbol",
+          "viewstate": "Filters/sym"
+        }
+      ],
+      "source_text": "{[d;s] select vwap: size wavg price by ex from trade where date=d, sym=s}",
+      "language": "q",
+      "notes": [],
+      "used_by": [
+        "ChartGL VWAP by exchange"
+      ],
+      "translate": true
+    },
+    {
+      "name": "lastTrades",
+      "data_type": "query",
+      "connection": "taq_hdb",
+      "subscription": "streaming",
+      "interval_s": null,
+      "columns": [
+        "time",
+        "sym",
+        "ex",
+        "price",
+        "size",
+        "cond"
+      ],
+      "params": [
+        {
+          "name": "s",
+          "type": "symbol",
+          "viewstate": "Filters/sym"
+        },
+        {
+          "name": "p",
+          "type": "string",
+          "viewstate": "Filters/condPattern"
+        }
+      ],
+      "source_text": "{[s;p] select[-50] time, sym, ex, price, size, cond from trade where date=.z.d, sym=s, cond like p}",
+      "language": "q",
+      "notes": [
+        "streaming subscription mapped to per-cell polling every 1s (inferred)"
+      ],
+      "used_by": [
+        "Datagrid Last 50 trades"
+      ],
+      "translate": true
+    },
+    {
+      "name": "quoteBars1m",
+      "data_type": "query",
+      "connection": "taq_hdb",
+      "subscription": "polling",
+      "interval_s": 30,
+      "columns": [
+        "time",
+        "open",
+        "high",
+        "low",
+        "close",
+        "spread"
+      ],
+      "params": [
+        {
+          "name": "d",
+          "type": "date",
+          "viewstate": "Filters/date"
+        },
+        {
+          "name": "s",
+          "type": "symbol",
+          "viewstate": "Filters/sym"
+        }
+      ],
+      "source_text": "{[d;s] select open: first mid, high: max mid, low: min mid, close: last mid, spread: avg ask - bid by time: 1 xbar time.minute from update mid: 0.5 * bid + ask from quote where date=d, sym=s}",
+      "language": "q",
+      "notes": [],
+      "used_by": [
+        "ChartGL Mid price 1m and average spread"
+      ],
+      "translate": true
+    },
+    {
+      "name": "quoteByEx",
+      "data_type": "query",
+      "connection": "taq_hdb",
+      "subscription": "polling",
+      "interval_s": 2,
+      "columns": [
+        "ex",
+        "bid",
+        "ask",
+        "bsize",
+        "asize"
+      ],
+      "params": [
+        {
+          "name": "d",
+          "type": "date",
+          "viewstate": "Filters/date"
+        },
+        {
+          "name": "s",
+          "type": "symbol",
+          "viewstate": "Filters/sym"
+        }
+      ],
+      "source_text": "{[d;s] select bid: last bid, ask: last ask, bsize: last bsize, asize: last asize by ex from quote where date=d, sym=s}",
+      "language": "q",
+      "notes": [],
+      "used_by": [
+        "upstream of virtual source bookShape",
+        "Datagrid Top of book by exchange"
+      ],
+      "translate": true
+    },
+    {
+      "name": "bookShape",
+      "data_type": "virtual",
+      "connection": "",
+      "subscription": "static",
+      "interval_s": null,
+      "columns": [],
+      "params": [
+        {
+          "name": "data",
+          "type": "",
+          "literal": "quoteByEx"
+        }
+      ],
+      "source_text": "return data.map(r => ({ex: r.ex, bsize: r.bsize, asize: -r.asize}));",
+      "language": "javascript",
+      "notes": [
+        "virtual (browser JavaScript) source: fold the transform into the SQL of its upstream source",
+        "transforms the rows of 'quoteByEx'"
+      ],
+      "used_by": [
+        "Radar Displayed size by exchange"
+      ],
+      "upstream": [
+        "quoteByEx"
+      ],
+      "translate": true
+    },
+    {
+      "name": "addNote",
+      "data_type": "query",
+      "connection": "taq_hdb",
+      "subscription": "static",
+      "interval_s": null,
+      "columns": [],
+      "params": [
+        {
+          "name": "s",
+          "type": "symbol",
+          "viewstate": "Filters/sym"
+        },
+        {
+          "name": "t",
+          "type": "string",
+          "viewstate": "Annotate/text"
+        }
+      ],
+      "source_text": "{[s;t] `notes insert (.z.p; s; t)}",
+      "language": "q",
+      "notes": [],
+      "used_by": [
+        "Dataform Annotate symbol"
+      ],
+      "translate": true
+    },
+    {
+      "name": "spreadAlert",
+      "data_type": "query",
+      "connection": "taq_hdb",
+      "subscription": "polling",
+      "interval_s": 15,
+      "columns": [
+        "time",
+        "sym",
+        "spreadBps"
+      ],
+      "params": [
+        {
+          "name": "s",
+          "type": "symbol",
+          "viewstate": "Filters/sym"
+        },
+        {
+          "name": "t",
+          "type": "timestamp",
+          "viewstate": "Filters/since"
+        }
+      ],
+      "source_text": "{[s;t] select time, sym, spreadBps: 1e4 * (ask - bid) % 0.5 * ask + bid from quote where date=.z.d, sym=s, (.z.d + time) > t, (ask - bid) > 0.05 * 0.5 * ask + bid}",
+      "language": "q",
+      "notes": [],
+      "used_by": [
+        "notification trigger"
+      ],
+      "translate": true
+    }
+  ],
+  "variables": [
+    {
+      "kx_path": "selected",
+      "type": "symbol",
+      "default": "0",
+      "rolling": false,
+      "variable": null,
+      "value": null,
+      "notes": [
+        "unreferenced; not emitted"
+      ]
+    },
+    {
+      "kx_path": "Filters/date",
+      "type": "date",
+      "default": "2024.01.02",
+      "rolling": false,
+      "variable": "Filters_date",
+      "value": "'2024-01-02'",
+      "notes": []
+    },
+    {
+      "kx_path": "Filters/sym",
+      "type": "symbol",
+      "default": "ZION",
+      "rolling": false,
+      "variable": "Filters_sym",
+      "value": "'ZION'",
+      "notes": []
+    },
+    {
+      "kx_path": "Filters/condPattern",
+      "type": "string",
+      "default": "*",
+      "rolling": false,
+      "variable": "Filters_condPattern",
+      "value": "'*'",
+      "notes": []
+    },
+    {
+      "kx_path": "Filters/ex",
+      "type": "symbol",
+      "default": "N",
+      "rolling": false,
+      "variable": "Filters_ex",
+      "value": "'N'",
+      "notes": []
+    },
+    {
+      "kx_path": "Filters/since",
+      "type": "timestamp",
+      "default": "NOW-00:15:00.000",
+      "rolling": true,
+      "variable": "Filters_since",
+      "value": "dateadd('s', -900, now())",
+      "notes": []
+    },
+    {
+      "kx_path": "Annotate/text",
+      "type": "string",
+      "default": "note",
+      "rolling": false,
+      "variable": "Annotate_text",
+      "value": "'note'",
+      "notes": []
+    }
+  ],
+  "gaps": [
+    {
+      "item": "action query (Click)",
+      "where": "Condition filter (q like pattern)",
+      "fallback": "per-cell refresh re-runs the query"
+    },
+    {
+      "item": "Gauge component",
+      "where": "Quoted spread (bps)",
+      "fallback": "table cell"
+    },
+    {
+      "item": "Heatmap component",
+      "where": "Volume by symbol",
+      "fallback": "table cell"
+    },
+    {
+      "item": "ChartGL Baseline layer",
+      "where": "Price, 1m VWAP and volume",
+      "fallback": "dropped; see notes"
+    },
+    {
+      "item": "Pie selection to ViewState",
+      "where": "Volume share by exchange",
+      "fallback": "set the variable by hand"
+    },
+    {
+      "item": "action map (Click)",
+      "where": "Last 50 trades",
+      "fallback": "set the notebook variable by hand"
+    },
+    {
+      "item": "Button component",
+      "where": "Quotes screen",
+      "fallback": "note cell"
+    },
+    {
+      "item": "action nav (Click)",
+      "where": "Quotes screen",
+      "fallback": "open the other notebook tab"
+    },
+    {
+      "item": "Radar component",
+      "where": "Displayed size by exchange",
+      "fallback": "table cell"
+    },
+    {
+      "item": "Dataform component",
+      "where": "Annotate symbol",
+      "fallback": "note cell"
+    },
+    {
+      "item": "notification trigger",
+      "where": "spreadAlert",
+      "fallback": "run-mode table with a newRow highlight rule, watched by a person; or alerting outside the console"
+    }
+  ],
+  "warnings": [],
+  "summary": {
+    "widgets": 17,
+    "fidelity": {
+      "direct": 8,
+      "partial": 4,
+      "none": 5
+    },
+    "data_sources": 14,
+    "to_translate": 14,
+    "variables": 6,
+    "gaps": 11
+  }
+}

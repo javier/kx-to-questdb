@@ -8,8 +8,24 @@ Newest first. Times UTC.
 - Blind baseline translation of all 84 q queries by a separate agent that
   cannot see KX's DuckDB/SQL translations or the reference outputs. Output:
   `translations/v0-blind.psv` + notes. Will be scored with the harness.
-- Dashboard converter groundwork (Phase 3) by a second agent:
-  `dashboards/MAPPING.md`, `convert.py`, fixtures.
+
+### Dashboard converter groundwork (Phase 3)
+- `dashboards/MAPPING.md`: every KX component, ChartGL layer, Datagrid
+  feature, ViewState and data source type mapped to notebook cells, charts,
+  variables and refresh, each with fidelity and a cited KX source file.
+- `dashboards/convert.py` (stdlib, deterministic): KX dashboard JSON to one
+  `apply_notebook_state` payload per screen, a console import file, and a
+  report. q queries are not translated: each becomes a `TODO(translate)`
+  placeholder with the original q, so the kdb skill and harness handle them.
+  `--check` validates against the tool schema and the example notebooks.
+- Fixture `dashboards/fixtures/taq_market_monitor.kx.json` (written from the
+  schema, two screens, gaps on purpose) converts and passes `--check`; also
+  tried on three dashboards produced by KX's own `generate.js`.
+- Gaps: heatmap, gauge, radar, sankey, sunburst, 3D, maps, graph fall back
+  to tables; write-back, actions, notifications, popups are reported only;
+  streaming becomes 1s polling.
+- Unverified until tried in a live console: `false` refresh values in the
+  export, grid `h` unit, highlight rules in the export, import id clashes.
 
 ### Skill and harness extras
 - `skills/kdb-to-questdb/SKILL.md` started: type mapping (checked against the
