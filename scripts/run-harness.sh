@@ -11,6 +11,14 @@ DATADATE="${DATADATE:-20260701}"
 ROOT=/data/work/kx-to-questdb
 NYSE=/data/work/NYSETAQBenchmarks
 REF="${REF:-DuckDB_qsem}"
+REFDIR="/data/taq/$SIZE/reference/$DATADATE/output/$REF"
+QMETA="$NYSE/artifacts/queries/inmemory/querymeta.psv"
+# Held-out set: translation files named heldout-*
+case "$NAME" in
+  heldout-*)
+    REFDIR="/data/taq/$SIZE/reference/$DATADATE/heldout/output"
+    QMETA="$ROOT/heldout/querymeta.psv" ;;
+esac
 OUT="/data/harness/$NAME${HINT:+-$HINT}${REFTAG:-}"
 mkdir -p "$OUT"
 rm -f "$OUT/harness.done" "$OUT/harness.failed"
@@ -19,8 +27,8 @@ ARGS=()
 [ -n "${HINT:-}" ] && ARGS+=(--hint "$HINT")
 if python3 -I "$ROOT/scripts/harness.py" \
     --translations "$ROOT/translations/$NAME.psv" \
-    --reference "/data/taq/$SIZE/reference/$DATADATE/output/$REF" \
-    --querymeta "$NYSE/artifacts/queries/inmemory/querymeta.psv" \
+    --reference "$REFDIR" \
+    --querymeta "$QMETA" \
     --paramdir "$NYSE/artifacts/parameters/$SIZE" \
     --date "$DATADATE" --out "$OUT" "${ARGS[@]}"; then
   date -u +%FT%TZ > "$OUT/harness.done"

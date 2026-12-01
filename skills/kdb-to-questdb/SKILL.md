@@ -69,10 +69,59 @@ skill covers only what is specific to coming from kdb+.
   tables. A sorted dictionary used with `bin` becomes a table with a
   designated timestamp so the lookup is an `ASOF JOIN`.
 
-## Query mapping
+## Query mapping (validated on the 84 TAQ benchmark queries)
 
-To be filled from harness evidence. See `translations/` and
-`PROGRESS.md` in the repo for the current pass rate and failure classes.
+Placeholders in examples: `{date}` is the partition date, `{s}` a symbol,
+`{list}` a symbol list. Time-of-day literals become full timestamps on the
+partition date.
+
+| q | QuestDB | Notes |
+|---|---|---|
+| `select from t where time<0D8` | `SELECT * FROM t WHERE time < '{date}T08:00:00'` | |
+| `time within 0D10:00 0D10:00:10` | `time BETWEEN '{date}T10:00:00' AND '{date}T10:00:10'` | `within` is inclusive at both ends, so is BETWEEN. |
+| `sym = s`, `sym in list` | `sym = 'S'`, `sym IN ('A', 'B')` | Plain selects still return rows in time order (posting index scans are merged in table order). |
+| `source = "N"` (char) | `source = 'N'` | |
+| `not null c` on a char column | `c != ''` | q's char null is a space; it loads as an empty SYMBOL, not NULL. |
+| `a % b` | `a::double / b` | q `%` always returns float. `INT / INT` is integer division and `FLOAT / INT` stays FLOAT in QuestDB. Cast the numerator after computing it in its own type, so float32 rounding matches q. |
+| `0 % 0` | NULL in QuestDB, `0n` in q | Both are skipped by `avg`, so `avg` over a ratio with zero denominators matches q. (DuckDB gives NaN and poisons the average.) |
+| `avg`, `max`, `min`, `count i` | `avg`, `max`, `min`, `count()` | `count x` in q counts nulls too: use `count()`. |
+| `sum x` on real (`e`) | `sum(x::double)` | QuestDB GROUP BY `sum(FLOAT)` accumulates in float32 and drifts (11513951 vs 11514069.77 on 1.1e7). The window `sum` already returns DOUBLE. |
+| `w wavg x` | `weighted_avg(x, w)` | Argument order is swapped. |
+| `w wsum x` | `sum(w::double * x)` | |
+| `dev`, `sdev`, `var`, `svar` | `stddev_pop`, `stddev_samp`, `var_pop`, `var_samp` | `dev` is population. |
+| `med x` | `percentile_cont(x::double, 0.5)` | Interpolates like q `med`. |
+| `cor` | `corr` | |
+| `by 10 xbar time.minute` | `timestamp_floor('10m', time) minute ... GROUP BY minute ORDER BY minute` | Keep the q key name. `SAMPLE BY` also works but fills or shifts buckets; `timestamp_floor` keeps only buckets that exist, like q. |
+| `select ... by k` | `GROUP BY k ORDER BY k` | q sorts keyed results by the key; QuestDB GROUP BY order is not guaranteed. |
+| `by exnames ex` (dictionary lookup) | `LEFT JOIN exnames e ON t.ex = e.ex`, group by `e.name` aliased `ex` | Keys missing from the dictionary form one null group that sorts first, in both systems. |
+| `select distinct` (first-appearance order) | `row_number() OVER ()`, `GROUP BY` with `min(rn)`, `ORDER BY` it | Bare `SELECT DISTINCT` has no order guarantee. |
+| `xdesc` / `xasc` | `ORDER BY ... DESC, time` | QuestDB ORDER BY is stable on the tested data. |
+| `n mavg x` | `avg(x) OVER (ORDER BY time ROWS BETWEEN n-1 PRECEDING AND CURRENT ROW)` | Window avg skips nulls like `mavg`. |
+| `sums x` | `sum(x) OVER (ORDER BY time ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)` | Returns DOUBLE. Ties at equal `time` keep table order. |
+| `... by sym` with `mavg`/`sums` (`update ... by sym`, `ungroup`) | add `PARTITION BY sym`; `ORDER BY sym, time` only when q's output is sym-major (`ungroup`) | `update ... by` keeps table order: no outer ORDER BY. |
+| `(<) prior x` / `deltas` / `differ` | `lag(x) OVER (PARTITION BY ... ORDER BY time)` | The first row compares against null: false in both. For `differ`, mark the first row with `row_number() = 1`. |
+| `sums differ x` (run ids) | `CASE` on `lag` + running `sum`, then `::long` | The window sum is DOUBLE. |
+| `x = (max;x) fby k` | `JOIN (SELECT k, max(x) m FROM t GROUP BY k) ON keys WHERE t.x = m` | Hash JOIN keeps the left table's order. |
+| Several `fby` constraints in one where | a chain of CTEs, one per constraint | q applies where clauses left to right on the surviving rows. |
+| `aj[`sym`time; t; q]` | `(SELECT ...) t ASOF JOIN (SELECT ...) q ON (sym)` | Picks the last right row among equal timestamps, like `aj`. Rename columns in the right subquery (`quotecond`). No prior row gives NULLs, as in q. |
+| `aj[`time; ...]` on one symbol | unkeyed `ASOF JOIN` between two filtered subqueries | |
+| `value[dict] bin time` / step dict lookup | `ASOF JOIN` to the dictionary loaded as a table with a designated timestamp | Group by the bucket bound when q groups on the bin index; by the name when q uses the step dictionary. |
+| `.pvt.pivot select ... by k, p` | `(...) PIVOT (avg(v) FOR p IN (SELECT DISTINCT p FROM ... ORDER BY p) GROUP BY k) ORDER BY k` | The dynamic `IN (SELECT DISTINCT ...)` makes columns exactly the values present; a single unaliased aggregate names columns by the bare value, as `.pvt.pivot` does. |
+| `fills` after a pivot | forward fill in long form before pivoting: grid of keys x pivot values, `last_value(v) IGNORE NULLS OVER (PARTITION BY p ORDER BY k)`, then PIVOT | `SAMPLE BY ... FILL(PREV)` would add buckets q does not have. |
+
+## Validating translations
+
+- Compare against real kdb output when you can. If you build a reference
+  with another engine (DuckDB, Polars), check it against q semantics first:
+  on the KX TAQ benchmark 16 of KX's own DuckDB translations departed from q
+  (pivot column names, NaN from 0/0 in averages, missing or unstable
+  ORDER BY). KX's `compareOutput.q` would not flag the NaN cases, because a
+  q null compares less than any number.
+- Check order separately from content: when rows match but order does not,
+  check both outputs against the order the q query defines before blaming
+  either side.
+- Ties at equal timestamps are where translations break. Load data in
+  source order and test with data that has ties.
 
 ## Architecture
 

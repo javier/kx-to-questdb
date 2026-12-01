@@ -1,0 +1,22 @@
+idx|tags|instrument|complexity|description|sortby|comment
+1||all|simple|last trade price and time per symbol|sym|
+2||multi:50|simple|volume weighted average price and trade count per symbol|sym|
+3||single:frequent|simple|large trades for one symbol|time,idx|
+4||single:frequent|simple|first five trades for one symbol|time,idx|
+5||single:frequent|simple|last five trades for one symbol, in table order|time,idx|
+6||all|simple|five largest trades, ties in table order|size,idx|
+7||single:frequent|medium|five minute open high low close bars|minute|
+8||multi:50|simple|average spread per symbol over sane quotes|sym|
+9||single:infrequent|simple|trade price changes, first item is the price itself|time,idx|
+10||single:frequent|medium|ten trade moving max and min of price|time,idx|
+11||single:infrequent|medium|exponential moving average of price with alpha 0.1|time,idx|
+12||all|simple|trade count per exchange during regular hours|ex|
+13||all|simple|number of distinct symbols traded on exchange P||
+14||multi:50|medium|trades joined to reference data from master|time,idx|
+15||single:infrequent|complex|window join: max ask and min bid in the two seconds up to each trade, including the prevailing quote|time,idx|
+16||all|simple|trades for symbols starting with ZB|time,idx|
+17||multi:50|simple|average price per symbol and exchange for exchanges P and Q|sym,ex|
+18||single:frequent|simple|crossed quotes for one symbol|time,idx|
+19||single:frequent|medium|trade count and volume in 30 second buckets|sym,second|
+20||multi:50|simple|first and last quote time and quote count per symbol|sym|
+21||all|medium|trades on exchange P that are the largest trade of their symbol across all exchanges|time,idx|

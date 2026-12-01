@@ -1,0 +1,22 @@
+idx|tags|query|parameter
+1||select last price, last time by sym from trade|
+2||select vwap: size wavg price, cnt: count i by sym from trade where sym in fiftyInstrs|
+3||select from trade where sym = freqInstr, size > 1000|
+4||select[5] from trade where sym = freqInstr|
+5||select[-5] from trade where sym = freqInstr|
+6||5 # `size xdesc select from trade|
+7||select high: max price, low: min price, open: first price, close: last price by 5 xbar time.minute from trade where sym = freqInstr|
+8||select spread: avg ask - bid by sym from quote where sym in fiftyInstrs, bid > 0e, ask > bid|
+9||select time, sym, price, d: deltas price from trade where sym = infreqInstr|
+10||select time, price, mx: 10 mmax price, mn: 10 mmin price from trade where sym = freqInstr|
+11||select time, price, e: ema[0.1; price] from trade where sym = infreqInstr|
+12||select n: count i by ex from trade where time within 0D09:30 0D16:00|
+13||select n: count distinct sym from trade where ex = "P"|
+14||(select sym, time, price from trade where sym in fiftyInstrs) lj `sym xkey select sym, roundLot, description from master|
+15||t: select sym, time, price from trade where sym = infreqInstr, time within 0D09:30 0D16:00; wj[(-0D00:00:02; 0D00:00:00) +\: t`time; `sym`time; t; (select sym, time, ask, bid from quote where sym = infreqInstr; (max; `ask); (min; `bid))]|
+16||select from trade where sym like "ZB*"|
+17||select avg price by sym, ex from trade where sym in fiftyInstrs, ex in "PQ"|
+18||select time, sym, bid, ask from quote where sym = freqInstr, bid > ask|
+19||select cnt: count i, vol: sum size by sym, 30 xbar time.second from trade where sym = freqInstr|
+20||select first time, last time, n: count i by sym from quote where sym in fiftyInstrs|
+21||select sym, time, price from trade where size = (max; size) fby sym, ex = "P"|

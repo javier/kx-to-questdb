@@ -1,0 +1,22 @@
+idx|tags|query|parameter
+1||SELECT sym, arg_max(price, rowid) AS price, arg_max(time, rowid) AS time FROM trade GROUP BY sym ORDER BY sym|
+2||SELECT sym, sum(size::DOUBLE * price) / sum(size) AS vwap, count(*) AS cnt FROM trade WHERE sym IN $1 GROUP BY sym ORDER BY sym|fiftyInstrs
+3||SELECT * FROM trade WHERE sym = $1 AND size > 1000 ORDER BY rowid|freqInstr
+4||SELECT * FROM trade WHERE sym = $1 ORDER BY rowid LIMIT 5|freqInstr
+5||SELECT * FROM trade WHERE sym = $1 AND rowid IN (SELECT rowid FROM trade WHERE sym = $1 ORDER BY rowid DESC LIMIT 5) ORDER BY rowid|freqInstr
+6||SELECT * FROM trade ORDER BY size DESC, rowid LIMIT 5|
+7||SELECT time_bucket(INTERVAL '5 minutes', time)::TIME AS minute, max(price) AS high, min(price) AS low, arg_min(price, rowid) AS "open", arg_max(price, rowid) AS "close" FROM trade WHERE sym = $1 GROUP BY minute ORDER BY minute|freqInstr
+8||SELECT sym, avg(ask - bid) AS spread FROM quote WHERE sym IN $1 AND bid > 0 AND ask > bid GROUP BY sym ORDER BY sym|fiftyInstrs
+9||SELECT time, sym, price, coalesce(price - lag(price) OVER (ORDER BY rowid), price) AS d FROM trade WHERE sym = $1 ORDER BY rowid|infreqInstr
+10||SELECT time, price, max(price) OVER w AS mx, min(price) OVER w AS mn FROM trade WHERE sym = $1 WINDOW w AS (ORDER BY rowid ROWS BETWEEN 9 PRECEDING AND CURRENT ROW) ORDER BY rowid|freqInstr
+11||WITH RECURSIVE s AS (SELECT row_number() OVER (ORDER BY rowid) AS rn, time, price FROM trade WHERE sym = $1), r AS (SELECT rn, time, price, price::DOUBLE AS e FROM s WHERE rn = 1 UNION ALL SELECT s.rn, s.time, s.price, 0.9 * r.e + 0.1 * s.price FROM r JOIN s ON s.rn = r.rn + 1) SELECT time, price, e FROM r ORDER BY rn|infreqInstr
+12||SELECT ex, count(*) AS n FROM trade WHERE time::TIME BETWEEN '09:30:00' AND '16:00:00' GROUP BY ex ORDER BY ex|
+13||SELECT count(DISTINCT sym) AS n FROM trade WHERE ex = 'P'|
+14||SELECT t.sym, t.time, t.price, m.roundLot, m.description FROM (SELECT sym, time, price, rowid AS rid FROM trade WHERE sym IN $1) t LEFT JOIN master m ON t.sym = m.sym ORDER BY t.rid|fiftyInstrs
+15||WITH t AS (SELECT sym, time, price, rowid AS rid FROM trade WHERE sym = $1 AND time::TIME BETWEEN '09:30:00' AND '16:00:00'), q AS (SELECT time, ask, bid, rowid AS qid FROM quote WHERE sym = $1), p AS (SELECT t.rid, max(q.qid) AS pq FROM t JOIN q ON epoch_ns(q.time) <= epoch_ns(t.time) - 2000000000 GROUP BY t.rid), w AS (SELECT t.rid, q.ask, q.bid FROM t JOIN q ON epoch_ns(q.time) > epoch_ns(t.time) - 2000000000 AND q.time <= t.time UNION ALL SELECT p.rid, q.ask, q.bid FROM p JOIN q ON q.qid = p.pq) SELECT t.sym, t.time, t.price, max(w.ask) AS ask, min(w.bid) AS bid FROM t LEFT JOIN w ON w.rid = t.rid GROUP BY t.sym, t.time, t.price, t.rid ORDER BY t.rid|infreqInstr
+16||SELECT * FROM trade WHERE sym::VARCHAR LIKE 'ZB%' ORDER BY rowid|
+17||SELECT sym, ex, avg(price) AS price FROM trade WHERE sym IN $1 AND ex IN ('P', 'Q') GROUP BY sym, ex ORDER BY sym, ex|fiftyInstrs
+18||SELECT time, sym, bid, ask FROM quote WHERE sym = $1 AND bid > ask ORDER BY rowid|freqInstr
+19||SELECT sym, time_bucket(INTERVAL '30 seconds', time)::TIME AS second, count(*) AS cnt, sum(size::DOUBLE) AS vol FROM trade WHERE sym = $1 GROUP BY sym, second ORDER BY sym, second|freqInstr
+20||SELECT sym, arg_min(time, rowid) AS time, arg_max(time, rowid) AS time1, count(*) AS n FROM quote WHERE sym IN $1 GROUP BY sym ORDER BY sym|fiftyInstrs
+21||SELECT t.sym, t.time, t.price FROM (SELECT *, rowid AS rid FROM trade) t JOIN (SELECT sym, max(size) AS ms FROM trade GROUP BY sym) m ON t.sym = m.sym WHERE t.size = m.ms AND t.ex = 'P' ORDER BY t.rid|
