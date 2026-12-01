@@ -42,9 +42,16 @@ byte-identical to the dashboard's.
 1. Run `convert.py` and read `report.md`.
 2. Translate each data source's q with the `kdb-to-questdb` skill, using the
    variable names in the cell headers (`@Filters_sym`, ...), and validate it
-   with the harness. Replace each placeholder statement with its SQL; keep one
-   statement per chart query. Chart columns must match the KX column names
-   listed in the cell header, or update `chart_config`.
+   with the harness. Put the SQL in a JSON map `{source name: sql}` and run
+   `fill_translations.py MAP.json *.apply.json --host H:9000 --set
+   "Filters_sym='ZSL'"`: it replaces each placeholder, keeps the comment
+   header, runs every read query with a DECLARE block of the notebook
+   variables, and writes `*.translated.apply.json`. Keep one statement per
+   chart query. Chart columns must match the KX column names listed in the
+   cell header, or update `chart_config`. The fixture's map is
+   `fixtures/taq_market_monitor.translations.json`: 11 of 12 queries
+   translated and run on the TAQ data; the analytic `.taq.volBySym` stays
+   TODO because its q body is not in the dashboard.
 3. Apply: `create_notebook`, then `apply_notebook_state` with the payload, or
    import the export file. The notebooks open in a background tab.
 
