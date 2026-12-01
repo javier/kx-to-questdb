@@ -4,6 +4,32 @@ Newest first. Times UTC.
 
 ## 2026-12-01
 
+### Final scores, held-out set, index experiment, replay, dashboards
+- Corrected reference final (17 correction rules on 16 queries; the last
+  one adds ORDER BY minute to DuckDB pivots 24-27, which q sorts by key).
+- Blind v0: 83/84 against it (only 62 fails). v1 (62 fixed): 84/84.
+- Held-out set (`heldout/`, 21 new q queries covering deltas, ema, mmax,
+  wj with prevailing quote, select[n]/[-n], lj, like, count distinct,
+  duplicate output names, fby before another constraint): 21/21 translated
+  with the skill and 21/21 without. The skill did not change accuracy for a
+  strong model that self-checks; skill gaps the agent reported were added
+  (wj, ema, lj, select[n], naming) and the misleading `deltas` row fixed.
+- Index experiment (`scripts/index-experiment.sh`,
+  `results/index-experiment-table.md`): 84/84 identical with posting index,
+  `no_index` hint and covering index. Index faster on selective single-symbol
+  queries; `no_index` 1.5-4x faster on aggregations over 50/1000-symbol
+  lists; covering gained little and slowed 18, 19, 82. Single runs on a
+  small cached dataset: indicative only.
+- Tick replay (`scripts/tick_replay.py`): 09:30-10:00, 1,220,923 ticks at
+  about 51,500 ticks/s from one Python QWP sender; rt_trade and rt_quote
+  identical to history row by row in order; views rt_bars_1m (1238 bars)
+  and rt_last_quote (88 rows = 88 quoted symbols).
+- Dashboards: `dashboards/fill_translations.py` fills translated SQL into
+  the converted notebooks and runs each with the notebook variables; 10 of
+  11 cell queries translated and running (the 11th is a server-side q
+  analytic whose body is not in the dashboard).
+- Harness result files for every run are in `results/`.
+
 ### Blind baseline scored; DuckDB reference corrected to q semantics
 - Blind baseline (`translations/v0-blind.psv`, written by an agent that
   could not see KX's DuckDB/SQL translations or reference outputs) against

@@ -1,0 +1,92 @@
+| idx | v1 status | v1 s | v1-no_index status | v1-no_index s | v1-covering status | v1-covering s |
+|---|---|---|---|---|---|---|
+| 1 | PASS | 0.234 | PASS | 0.225 | PASS | 0.262 |
+| 2 | PASS | 0.004 | PASS | 0.003 | PASS | 0.003 |
+| 3 | PASS | 0.670 | PASS | 0.661 | PASS | 0.661 |
+| 4 | PASS | 0.007 | PASS | 0.006 | PASS | 0.006 |
+| 5 | PASS | 0.003 | PASS | 0.006 | PASS | 0.005 |
+| 6 | PASS | 3.539 | PASS | 3.502 | PASS | 3.562 |
+| 7 | PASS | 0.006 | PASS | 0.018 | PASS | 0.016 |
+| 8 | PASS | 0.021 | PASS | 0.034 | PASS | 0.022 |
+| 9 | PASS | 0.205 | PASS | 0.206 | PASS | 0.207 |
+| 10 | PASS | 0.005 | PASS | 0.010 | PASS | 0.007 |
+| 11 | PASS | 1.024 | PASS | 0.989 | PASS | 1.135 |
+| 12 | PASS | 0.003 | PASS | 0.014 | PASS | 0.004 |
+| 13 | PASS | 1.104 | PASS | 1.050 | PASS | 1.150 |
+| 14 | PASS | 0.007 | PASS | 0.012 | PASS | 0.008 |
+| 15 | PASS | 1.588 | PASS | 1.582 | PASS | 1.543 |
+| 16 | PASS | 0.005 | PASS | 0.006 | PASS | 0.008 |
+| 17 | PASS | 1.499 | PASS | 1.438 | PASS | 1.499 |
+| 18 | PASS | 0.166 | PASS | 0.270 | PASS | 0.451 |
+| 19 | PASS | 0.913 | PASS | 0.663 | PASS | 1.671 |
+| 20 | PASS | 0.008 | PASS | 0.006 | PASS | 0.007 |
+| 21 | PASS | 0.164 | PASS | 0.068 | PASS | 0.170 |
+| 22 | PASS | 0.003 | PASS | 0.008 | PASS | 0.005 |
+| 23 | PASS | 0.262 | PASS | 0.228 | PASS | 0.240 |
+| 24 | PASS | 0.006 | PASS | 0.045 | PASS | 0.008 |
+| 25 | PASS | 0.564 | PASS | 0.459 | PASS | 0.520 |
+| 26 | PASS | 0.567 | PASS | 0.395 | PASS | 0.585 |
+| 27 | PASS | 1.799 | PASS | 1.141 | PASS | 2.008 |
+| 28 | PASS | 0.729 | PASS | 0.344 | PASS | 0.686 |
+| 29 | PASS | 2.322 | PASS | 0.551 | PASS | 2.036 |
+| 30 | PASS | 0.003 | PASS | 0.005 | PASS | 0.003 |
+| 31 | PASS | 0.164 | PASS | 0.115 | PASS | 0.106 |
+| 32 | PASS | 0.203 | PASS | 0.077 | PASS | 0.188 |
+| 33 | PASS | 0.637 | PASS | 0.144 | PASS | 0.614 |
+| 34 | PASS | 0.003 | PASS | 0.004 | PASS | 0.003 |
+| 35 | PASS | 0.103 | PASS | 0.078 | PASS | 0.095 |
+| 36 | PASS | 0.004 | PASS | 0.004 | PASS | 0.003 |
+| 37 | PASS | 0.004 | PASS | 0.007 | PASS | 0.004 |
+| 38 | PASS | 0.649 | PASS | 0.632 | PASS | 0.682 |
+| 39 | PASS | 0.002 | PASS | 0.003 | PASS | 0.001 |
+| 40 | PASS | 0.644 | PASS | 0.625 | PASS | 0.654 |
+| 41 | PASS | 0.670 | PASS | 0.628 | PASS | 0.690 |
+| 42 | PASS | 2.266 | PASS | 2.070 | PASS | 2.389 |
+| 43 | PASS | 0.008 | PASS | 0.009 | PASS | 0.008 |
+| 44 | PASS | 0.002 | PASS | 0.003 | PASS | 0.002 |
+| 45 | PASS | 0.205 | PASS | 0.083 | PASS | 0.204 |
+| 46 | PASS | 0.689 | PASS | 0.205 | PASS | 0.670 |
+| 47 | PASS | 0.002 | PASS | 0.003 | PASS | 0.003 |
+| 48 | PASS | 0.010 | PASS | 0.010 | PASS | 0.010 |
+| 49 | PASS | 2.103 | PASS | 2.102 | PASS | 2.060 |
+| 50 | PASS | 7.181 | PASS | 7.135 | PASS | 6.941 |
+| 51 | PASS | 0.003 | PASS | 0.010 | PASS | 0.008 |
+| 52 | PASS | 0.010 | PASS | 0.010 | PASS | 0.008 |
+| 53 | PASS | 0.004 | PASS | 0.003 | PASS | 0.003 |
+| 54 | PASS | 0.004 | PASS | 0.003 | PASS | 0.003 |
+| 55 | PASS | 0.022 | PASS | 0.021 | PASS | 0.022 |
+| 56 | PASS | 0.033 | PASS | 0.033 | PASS | 0.039 |
+| 57 | PASS | 0.012 | PASS | 0.023 | PASS | 0.014 |
+| 58 | PASS | 1.138 | PASS | 0.870 | PASS | 0.840 |
+| 59 | PASS | 0.109 | PASS | 0.113 | PASS | 0.114 |
+| 60 | PASS | 0.142 | PASS | 0.135 | PASS | 0.131 |
+| 61 | PASS | 0.054 | PASS | 0.053 | PASS | 0.052 |
+| 62 | PASS | 0.062 | PASS | 0.061 | PASS | 0.063 |
+| 63 | PASS | 0.003 | PASS | 0.003 | PASS | 0.003 |
+| 64 | PASS | 0.018 | PASS | 0.022 | PASS | 0.033 |
+| 65 | PASS | 0.050 | PASS | 0.047 | PASS | 0.087 |
+| 66 | PASS | 0.004 | PASS | 0.006 | PASS | 0.004 |
+| 67 | PASS | 0.138 | PASS | 0.055 | PASS | 0.104 |
+| 68 | PASS | 0.330 | PASS | 0.193 | PASS | 0.254 |
+| 69 | PASS | 1.093 | PASS | 0.325 | PASS | 0.936 |
+| 70 | PASS | 0.038 | PASS | 0.039 | PASS | 0.038 |
+| 71 | PASS | 0.003 | PASS | 0.004 | PASS | 0.003 |
+| 72 | PASS | 0.015 | PASS | 0.016 | PASS | 0.013 |
+| 73 | PASS | 0.241 | PASS | 0.232 | PASS | 0.255 |
+| 74 | PASS | 0.571 | PASS | 0.540 | PASS | 0.590 |
+| 75 | PASS | 0.012 | PASS | 0.010 | PASS | 0.009 |
+| 76 | PASS | 0.002 | PASS | 0.003 | PASS | 0.002 |
+| 77 | PASS | 0.147 | PASS | 0.091 | PASS | 0.107 |
+| 78 | PASS | 0.022 | PASS | 0.021 | PASS | 0.021 |
+| 79 | PASS | 2.676 | PASS | 2.791 | PASS | 2.740 |
+| 80 | PASS | 5.402 | PASS | 5.314 | PASS | 5.466 |
+| 81 | PASS | 0.004 | PASS | 0.099 | PASS | 0.011 |
+| 82 | PASS | 0.148 | PASS | 0.069 | PASS | 0.309 |
+| 83 | PASS | 0.012 | PASS | 0.013 | PASS | 0.044 |
+| 84 | PASS | 0.003 | PASS | 0.003 | PASS | 0.008 |
+
+- v1: {"PASS": 84}, total 45.50 s
+- v1-no_index: {"PASS": 84}, total 39.11 s
+- v1-covering: {"PASS": 84}, total 46.15 s
+- v1-no_index vs v1 (queries over 50 ms): faster by >20% [19, 21, 26, 27, 28, 29, 31, 32, 33, 35, 45, 46, 58, 67, 68, 69, 77, 82]; slower by >25% [18]
+- v1-covering vs v1 (queries over 50 ms): faster by >20% [31, 58, 67, 68, 77]; slower by >25% [18, 19, 82]

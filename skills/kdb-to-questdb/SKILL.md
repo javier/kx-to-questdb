@@ -65,6 +65,15 @@ skill covers only what is specific to coming from kdb+.
   per-workload decision: they only engage with a symbol filter, some
   aggregation paths get slower, and `/*+ no_covering */` or
   `/*+ no_index */` hints opt out. Check with `EXPLAIN`.
+- Measured on TAQ `tiny` (9.2M quotes, 4 vCPU, single runs, so indicative):
+  all 84 queries return identical results with the posting index, with
+  `/*+ no_index */` and with a covering index. The index wins for selective
+  single-symbol queries (3 to 6 ms vs 14 to 99 ms); `no_index` wins by 1.5
+  to 4x for aggregations over 50 or 1000 symbol lists, where a parallel scan
+  beats many index lookups; covering columns gained little on these shapes
+  and slowed three queries. Keep the index, and add `/*+ no_index */` to
+  wide multi-symbol aggregations after timing both. Never let the index
+  choice change results: run the harness with each variant.
 - Lookup dictionaries (`ex -> name`, bucket name -> time of day) become small
   tables. A sorted dictionary used with `bin` becomes a table with a
   designated timestamp so the lookup is an `ASOF JOIN`.

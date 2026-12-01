@@ -9,12 +9,13 @@ converter. No kdb+ binary is used anywhere (see Licensing).
 
 | What | Result |
 |---|---|
-| Blind translation of KX's 84 TAQ benchmark q queries (agent could not see any other engine's translation or the reference outputs) | 67/84 against KX's DuckDB outputs; 79/84 against the first corrected reference; the remaining misses are 4 more reference defects and one real error (a float32 `sum`) |
-| After one fix (`translations/v1.psv`) | see `PROGRESS.md` for the latest harness run |
+| Blind translation of KX's 84 TAQ benchmark q queries (agent could not see any other engine's translation or the reference outputs) | 67/84 against KX's DuckDB outputs; 83/84 against the reference corrected to q semantics. The one real error: a float32 `sum` |
+| After that one fix (`translations/v1.psv`) | 84/84 |
 | Held-out set: 21 new q queries written for this PoC (`heldout/`) | 21/21 with the skill and 21/21 without |
 | KX's own DuckDB reference outputs | 16 of 84 depart from the q queries (pivot names, NaN from 0/0, missing or unstable ORDER BY); corrected copies in `scripts/duckdb_qsemantics.py` |
 | Tick replay through QWP (09:30 to 10:00, one Python sender) | 1,220,923 ticks at about 51,500 ticks/s, identical to history row by row and in order |
-| Index variants (posting, no index, covering) | see `PROGRESS.md` |
+| Index variants (posting, `/*+ no_index */`, covering) | 84/84 identical results in all three; index wins on selective single-symbol queries, a full scan wins on wide multi-symbol aggregations (`results/index-experiment-table.md`) |
+| KX Dashboards fixture | converted to two notebooks; 10 of 11 cell queries translated and run on the data |
 
 What the numbers say: a capable model that checks its own work translates
 these q queries well with or without the skill. The value is in the
