@@ -1,0 +1,398 @@
+{
+ "buffer_id": null,
+ "layout_mode": "grid",
+ "auto_refresh_default": "1s",
+ "maximized_cell_id": null,
+ "variables": [
+  {
+   "name": "Filters_date",
+   "value": "'2026-07-01'"
+  },
+  {
+   "name": "Filters_sym",
+   "value": "'ZSL'"
+  },
+  {
+   "name": "Filters_condPattern",
+   "value": "'*'"
+  },
+  {
+   "name": "Filters_ex",
+   "value": "'N'"
+  },
+  {
+   "name": "Filters_since",
+   "value": "'2026-07-01T09:30:00'"
+  },
+  {
+   "name": "Annotate_text",
+   "value": "'note'"
+  }
+ ],
+ "cells": [
+  {
+   "id": null,
+   "name": "NYSE TAQ Market Monitor",
+   "value": "## NYSE TAQ Market Monitor\n\nTrades and quotes for the selected **symbol** and *date*.",
+   "preserve_value": null,
+   "type": "markdown",
+   "mode": null,
+   "auto_refresh": null,
+   "editor_height": 86,
+   "result_height": null,
+   "view": null,
+   "chart_config": null,
+   "grid": {
+    "x": 0,
+    "y": 0,
+    "w": 8
+   },
+   "highlight_config": null
+  },
+  {
+   "id": null,
+   "name": "Parameters",
+   "value": "**Parameters** (Variables popover):\n- `@Filters_date` = `'2024-01-02'` (DatePicker Date:, ViewState `Filters/date`, date)\n- `@Filters_sym` = `'ZION'` (Dropdown Symbol:, ViewState `Filters/sym`, symbol)\n- `@Filters_condPattern` = `'*'` (TextInput Condition filter (q like pattern), ViewState `Filters/condPattern`, string)",
+   "preserve_value": null,
+   "type": "markdown",
+   "mode": null,
+   "auto_refresh": null,
+   "editor_height": 100,
+   "result_height": null,
+   "view": null,
+   "chart_config": null,
+   "grid": {
+    "x": 8,
+    "y": 0,
+    "w": 4
+   },
+   "highlight_config": null
+  },
+  {
+   "id": null,
+   "name": "Last trade",
+   "value": "-- translated data source \"lastTrade\" (query, polling every 2s, connection taq_hdb)\n-- Role: KPI (first row)\n-- Expected columns: lastPrice, trades, volume\n-- Param d (date) = @Filters_date  (ViewState Filters/date)\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '\uff1b':\n--   {[d\uff1bs] select lastPrice: last price, trades: count i, volume: sum size from trade where date=d, sym=s}\nSELECT last(price) lastPrice, count() trades, sum(size::double) volume FROM trade WHERE time IN @Filters_date AND sym = @Filters_sym",
+   "preserve_value": null,
+   "type": "sql",
+   "mode": "run",
+   "auto_refresh": "2s",
+   "editor_height": null,
+   "result_height": 100,
+   "view": "result",
+   "chart_config": null,
+   "grid": {
+    "x": 0,
+    "y": 3,
+    "w": 3
+   },
+   "highlight_config": null
+  },
+  {
+   "id": null,
+   "name": "[Gauge] Quoted spread (bps)",
+   "value": "-- GAP: KX Gauge has no notebook equivalent. Shown as a one-row table with a gradient over the gauge Min..Max range.\n-- translated data source \"spreadNow\" (query, polling every 1s, connection taq_hdb)\n-- Role: Gauge fallback table\n-- Expected columns: spreadBps\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '\uff1b':\n--   {[s] select spreadBps: 1e4 * (last ask - last bid) % 0.5 * last ask + last bid from quote where date=.z.d, sym=s}\nSELECT 1e4 * (last(ask)::double - last(bid)) / (0.5 * (last(ask)::double + last(bid))) spreadBps FROM quote WHERE time IN '$today' AND sym = @Filters_sym",
+   "preserve_value": null,
+   "type": "sql",
+   "mode": "run",
+   "auto_refresh": null,
+   "editor_height": null,
+   "result_height": 100,
+   "view": "result",
+   "chart_config": null,
+   "grid": {
+    "x": 6,
+    "y": 3,
+    "w": 3
+   },
+   "highlight_config": {
+    "identity_columns": [],
+    "rules": [
+     {
+      "kind": "value",
+      "column": "spreadBps",
+      "enabled": null,
+      "display": "always",
+      "applies_to": "cell",
+      "color": "green",
+      "op": "between",
+      "value": 0,
+      "to": 50,
+      "threshold": null,
+      "unit": null,
+      "text": null,
+      "steps": null,
+      "base_color": null,
+      "fill": "gradient",
+      "high_color": "red"
+     }
+    ]
+   }
+  },
+  {
+   "id": null,
+   "name": "[Heatmap] Volume by symbol",
+   "value": "-- GAP: KX Heatmap has no notebook equivalent. KX Heatmap is a treemap. Shown as a table; a bar chart sorted by the size column is a close alternative.\n-- TODO(translate) data source \"volBySym\" (analytic, static, connection taq_hdb)\n-- Role: Heatmap fallback table\n-- Param d (date) = @Filters_date  (ViewState Filters/date)\n-- Source q function name, verbatim in the conversion report; here ';' is shown as '\uff1b':\n--   .taq.volBySym\n-- Note: analytic: named server-side q function; port its body, not just its name\nSELECT 'TODO(translate): volBySym' AS todo",
+   "preserve_value": null,
+   "type": "sql",
+   "mode": "run",
+   "auto_refresh": false,
+   "editor_height": null,
+   "result_height": 100,
+   "view": "result",
+   "chart_config": null,
+   "grid": {
+    "x": 9,
+    "y": 3,
+    "w": 3
+   },
+   "highlight_config": null
+  },
+  {
+   "id": null,
+   "name": "Price, 1m VWAP and volume",
+   "value": "-- translated data source \"tradePx\" (query, polling every 5s, connection taq_hdb)\n-- Role: line series Trade price\n-- Expected columns: time, price\n-- Param d (date) = @Filters_date  (ViewState Filters/date)\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '\uff1b':\n--   {[d\uff1bs] select time, price from trade where date=d, sym=s}\nSELECT time, price FROM trade WHERE time IN @Filters_date AND sym = @Filters_sym;\n-- translated data source \"tradeBars1m\" (query, polling every 5s, connection taq_hdb)\n-- Role: stepLine series VWAP 1m\n-- Expected columns: time, vwap, volume\n-- Param d (date) = @Filters_date  (ViewState Filters/date)\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '\uff1b':\n--   {[d\uff1bs] select vwap: size wavg price, volume: sum size by time: 1 xbar time.minute from trade where date=d, sym=s}\nSELECT time, weighted_avg(price, size) vwap, sum(size::double) volume FROM trade WHERE time IN @Filters_date AND sym = @Filters_sym SAMPLE BY 1m;\n-- translated data source \"tradeBars1m\" (query, polling every 5s, connection taq_hdb)\n-- Role: bar series Volume 1m\n-- Expected columns: time, vwap, volume\n-- Param d (date) = @Filters_date  (ViewState Filters/date)\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '\uff1b':\n--   {[d\uff1bs] select vwap: size wavg price, volume: sum size by time: 1 xbar time.minute from trade where date=d, sym=s}\nSELECT time, weighted_avg(price, size) vwap, sum(size::double) volume FROM trade WHERE time IN @Filters_date AND sym = @Filters_sym SAMPLE BY 1m",
+   "preserve_value": null,
+   "type": "sql",
+   "mode": "draw",
+   "auto_refresh": "5s",
+   "editor_height": null,
+   "result_height": 296,
+   "view": "result",
+   "chart_config": {
+    "x_column": "time",
+    "queries": [
+     {
+      "type": "line",
+      "y_columns": [
+       "price"
+      ],
+      "ohlc": null,
+      "partition_by_column": null,
+      "axis": "left",
+      "enabled": null,
+      "name": "Trade price"
+     },
+     {
+      "type": "stepLine",
+      "y_columns": [
+       "vwap"
+      ],
+      "ohlc": null,
+      "partition_by_column": null,
+      "axis": "left",
+      "enabled": null,
+      "name": "VWAP 1m"
+     },
+     {
+      "type": "bar",
+      "y_columns": [
+       "volume"
+      ],
+      "ohlc": null,
+      "partition_by_column": null,
+      "axis": "right",
+      "enabled": null,
+      "name": "Volume 1m"
+     }
+    ],
+    "right_axis": {
+     "name": "Volume",
+     "min": 0.0,
+     "max": 500000.0
+    }
+   },
+   "grid": {
+    "x": 0,
+    "y": 6,
+    "w": 8
+   },
+   "highlight_config": null
+  },
+  {
+   "id": null,
+   "name": "Volume share by exchange",
+   "value": "-- translated data source \"volByEx\" (query, polling every 10s, connection taq_hdb)\n-- Role: pie\n-- Expected columns: ex, volume\n-- Param d (date) = @Filters_date  (ViewState Filters/date)\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '\uff1b':\n--   {[d\uff1bs] select volume: sum size by ex from trade where date=d, sym=s}\nSELECT ex, sum(size::double) volume FROM trade WHERE time IN @Filters_date AND sym = @Filters_sym GROUP BY ex ORDER BY ex",
+   "preserve_value": null,
+   "type": "sql",
+   "mode": "draw",
+   "auto_refresh": "10s",
+   "editor_height": null,
+   "result_height": 296,
+   "view": "result",
+   "chart_config": {
+    "x_column": "ex",
+    "queries": [
+     {
+      "type": "pie",
+      "y_columns": [
+       "volume"
+      ],
+      "ohlc": null,
+      "partition_by_column": null,
+      "axis": null,
+      "enabled": null,
+      "name": "Volume"
+     }
+    ],
+    "right_axis": null
+   },
+   "grid": {
+    "x": 8,
+    "y": 6,
+    "w": 4
+   },
+   "highlight_config": null
+  },
+  {
+   "id": null,
+   "name": "VWAP by exchange",
+   "value": "-- translated data source \"vwapByEx\" (query, polling every 10s, connection taq_hdb)\n-- Role: bar series VWAP\n-- Expected columns: ex, vwap\n-- Param d (date) = @Filters_date  (ViewState Filters/date)\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '\uff1b':\n--   {[d\uff1bs] select vwap: size wavg price by ex from trade where date=d, sym=s}\nSELECT ex, weighted_avg(price, size) vwap FROM trade WHERE time IN @Filters_date AND sym = @Filters_sym GROUP BY ex ORDER BY ex",
+   "preserve_value": null,
+   "type": "sql",
+   "mode": "draw",
+   "auto_refresh": "10s",
+   "editor_height": null,
+   "result_height": 296,
+   "view": "result",
+   "chart_config": {
+    "x_column": "ex",
+    "queries": [
+     {
+      "type": "bar",
+      "y_columns": [
+       "vwap"
+      ],
+      "ohlc": null,
+      "partition_by_column": null,
+      "axis": "left",
+      "enabled": null,
+      "name": "VWAP"
+     }
+    ],
+    "right_axis": null
+   },
+   "grid": {
+    "x": 0,
+    "y": 16,
+    "w": 4
+   },
+   "highlight_config": null
+  },
+  {
+   "id": null,
+   "name": "Last 50 trades",
+   "value": "-- translated data source \"lastTrades\" (query, streaming, connection taq_hdb)\n-- Role: table\n-- Expected columns: time, sym, ex, price, size, cond\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Param p (string) = @Filters_condPattern  (ViewState Filters/condPattern)\n-- Source q, verbatim in the conversion report; here ';' is shown as '\uff1b':\n--   {[s\uff1bp] select[-50] time, sym, ex, price, size, cond from trade where date=.z.d, sym=s, cond like p}\n-- Note: streaming subscription mapped to per-cell polling every 1s (inferred)\nSELECT time, sym, ex, price, size, cond FROM trade WHERE time IN '$today' AND sym = @Filters_sym AND cond LIKE replace(replace(@Filters_condPattern, '*', '%'), '?', '_') LIMIT -50",
+   "preserve_value": null,
+   "type": "sql",
+   "mode": "run",
+   "auto_refresh": null,
+   "editor_height": null,
+   "result_height": 250,
+   "view": "result",
+   "chart_config": null,
+   "grid": {
+    "x": 4,
+    "y": 16,
+    "w": 8
+   },
+   "highlight_config": {
+    "identity_columns": [
+     "sym"
+    ],
+    "rules": [
+     {
+      "kind": "previous",
+      "column": "price",
+      "enabled": null,
+      "display": "temporary",
+      "applies_to": null,
+      "color": "green",
+      "op": "gt",
+      "value": null,
+      "to": null,
+      "threshold": null,
+      "unit": null,
+      "text": null,
+      "steps": null,
+      "base_color": null,
+      "fill": null,
+      "high_color": null
+     },
+     {
+      "kind": "previous",
+      "column": "price",
+      "enabled": null,
+      "display": "temporary",
+      "applies_to": null,
+      "color": "red",
+      "op": "lt",
+      "value": null,
+      "to": null,
+      "threshold": null,
+      "unit": null,
+      "text": null,
+      "steps": null,
+      "base_color": null,
+      "fill": null,
+      "high_color": null
+     },
+     {
+      "kind": "value",
+      "column": "size",
+      "enabled": null,
+      "display": "always",
+      "applies_to": "cell",
+      "color": "amber",
+      "op": "gte",
+      "value": 10000,
+      "to": null,
+      "threshold": null,
+      "unit": null,
+      "text": null,
+      "steps": null,
+      "base_color": null,
+      "fill": null,
+      "high_color": null
+     },
+     {
+      "kind": "value",
+      "column": "ex",
+      "enabled": null,
+      "display": "always",
+      "applies_to": "row",
+      "color": "teal",
+      "op": "eq",
+      "value": "N",
+      "to": null,
+      "threshold": null,
+      "unit": null,
+      "text": null,
+      "steps": null,
+      "base_color": null,
+      "fill": null,
+      "high_color": null
+     }
+    ]
+   }
+  },
+  {
+   "id": null,
+   "name": "[Button] Quotes screen",
+   "value": "> **Not converted: KX Button** \"Quotes screen\". Buttons trigger actions; notebooks have no actions. Use variables and per-cell refresh.",
+   "preserve_value": null,
+   "type": "markdown",
+   "mode": null,
+   "auto_refresh": null,
+   "editor_height": 86,
+   "result_height": null,
+   "view": null,
+   "chart_config": null,
+   "grid": {
+    "x": 0,
+    "y": 26,
+    "w": 2
+   },
+   "highlight_config": null
+  }
+ ]
+}
