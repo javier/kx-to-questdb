@@ -251,6 +251,7 @@ def main() -> None:
     p.add_argument("--host", default="localhost:9000")
     p.add_argument("--unordered-limit", type=int, default=200, help="MB")
     p.add_argument("--keep", action="store_true", help="keep QuestDB CSV outputs")
+    p.add_argument("--hint", help="hint to inject after every SELECT, e.g. no_index or no_covering")
     a = p.parse_args()
 
     date = dt.datetime.strptime(a.date, "%Y%m%d").date()
@@ -274,6 +275,8 @@ def main() -> None:
             got = a.out / "output" / f"queryoutput_{idx}.csv"
             try:
                 sql = substitute(t["query"], params)
+                if a.hint:
+                    sql = re.sub(r"(?i)\bSELECT\b", f"SELECT /*+ {a.hint} */", sql)
                 rec["seconds"] = round(export(a.host, sql, got), 3)
                 rec.update(compare(a.reference / f"queryoutput_{idx}.csv", got, ordered,
                                    a.unordered_limit))
