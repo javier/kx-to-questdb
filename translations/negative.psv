@@ -1,0 +1,6 @@
+idx|query
+1|SELECT * FROM quote WHERE time < '{date}T08:00' ORDER BY sym, time
+2|SELECT * FROM trade WHERE seq = 1
+3|SELECT * FROM trade WHERE 0 < seq AND 0 < price AND size < 2147483647 ORDER BY time DESC
+4|SELECT time, sym, ex, cond, size, price * 1.001 price, stop, corr, seq, tradeId, source, tradeReportingFacility, participantTimestamp, tradeReportingFacilityTRFTimestamp, tradeThroughExemptIndicator FROM trade WHERE time BETWEEN '{date}T10:00:00' AND '{date}T10:00:10'
+9|SELECT sym, time, price, size, stop, cond FROM trade WHERE source = 'N'

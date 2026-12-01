@@ -112,15 +112,23 @@ def main() -> None:
     p.add_argument("--root", default="tiny/parquet/rowgroup")
     p.add_argument("--index", choices=["posting", "none"], default="posting")
     p.add_argument("--replace", action="store_true", help="drop existing tables first")
+    p.add_argument("--timebuckets", help="path to the benchmark's timeBuckets.txt")
+    p.add_argument("--only", help="comma-separated tables to load (default all)")
     a = p.parse_args()
 
     day = dt.datetime.strptime(a.date, "%Y%m%d").replace(tzinfo=dt.timezone.utc)
     day_ns = int(day.timestamp()) * 1_000_000_000
     part = f"date={day:%Y-%m-%d}/part-0.parquet"
+    only = set(a.only.split(",")) if a.only else None
+
+    def want(t):
+        return only is None or t in only
 
     # Reference tables: no timestamp, kept as plain (non-partitioned) tables.
     for table, path in (("exnames", f"{a.root}/exnames.parquet"),
                         ("master", f"{a.root}/master/{part}")):
+        if not want(table):
+            continue
         if a.replace:
             sql(a.host, f"DROP TABLE IF EXISTS {table}")
         sql(a.host, f"CREATE TABLE {table} AS (SELECT * FROM read_parquet('{path}'))")
@@ -130,7 +138,28 @@ def main() -> None:
         n = sql(a.host, f"SELECT count() FROM {table}")["dataset"][0][0]
         print(f"{table}: {n} rows")
 
+    # kdb's timeBuckets dict (bucket name -> time of day), from the benchmark
+    # parameter file, as a table with a designated timestamp on the data date.
+    if a.timebuckets and want("timeBuckets"):
+        if a.replace:
+            sql(a.host, "DROP TABLE IF EXISTS timeBuckets")
+        sql(a.host, "CREATE TABLE timeBuckets (bound TIMESTAMP_NS, bucket SYMBOL) "
+                    "TIMESTAMP(bound) PARTITION BY DAY")
+        rows = []
+        for line in open(a.timebuckets, encoding="utf-8"):
+            if "=" in line:
+                name, span = (x.strip() for x in line.split("=", 1))
+                h, m, s = span[2:].split(":")
+                ns = day_ns + ((int(h) * 60 + int(m)) * 60) * 1_000_000_000 + round(float(s) * 1e9)
+                rows.append(f"(CAST({ns} AS TIMESTAMP_NS), '{name}')")
+        sql(a.host, "INSERT INTO timeBuckets VALUES " + ", ".join(rows))
+        sql(a.host, "SELECT wait_wal_table('timeBuckets')")
+        n = sql(a.host, "SELECT count() FROM timeBuckets")["dataset"][0][0]
+        print(f"timeBuckets: {n} rows")
+
     for table, cols in (("trade", TRADE_COLS), ("quote", QUOTE_COLS)):
+        if not want(table):
+            continue
         path = f"{a.root}/{table}/{part}"
         src = sql(a.host, f"SELECT count() FROM read_parquet('{path}')")["dataset"][0][0]
         if a.replace:

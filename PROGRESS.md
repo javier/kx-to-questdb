@@ -1,0 +1,47 @@
+# Progress log
+
+Newest first. Times UTC.
+
+## 2026-12-01
+
+### Validation harness (Phase 2 groundwork)
+- `scripts/harness.py`: runs each QuestDB translation through `/exp` and
+  compares with the reference CSV following KX's `compareOutput.q` rules
+  (row count, column names as a set, cells in row order, floats within 5e-5,
+  plus a 1e-6 relative tolerance). Normalises engine representation: q
+  timespans, times and ISO timestamps all become ns since midnight;
+  booleans; nulls/NaN; surrounding whitespace.
+- Queries with an empty `sortby` in `querymeta.psv` (20, 21, 34-36, 76, 77)
+  have no defined order and are compared as multisets.
+- An ordered mismatch is re-checked ignoring order and reported as `ORDER`
+  when only the order differs (files up to 200 MB).
+- `scripts/run-harness.sh NAME [IDX]` runs it on the playground and writes
+  `/data/harness/NAME/{results.jsonl,summary.json,harness.done}`.
+- Smoke translations 1-4 (`translations/smoke.psv`) all PASS in row order,
+  including 759,435 trades: QuestDB's timestamp order with arrival-order ties
+  reproduces kdb's `time`-sorted table exactly when loaded in file order.
+- Negative test (`translations/negative.psv`) is caught: reordered rows ->
+  ORDER, price off by 0.1% -> FAIL with row and column, missing column ->
+  FAIL.
+
+### QuestDB load
+- `scripts/load_questdb.py`: server-side `INSERT ... SELECT FROM
+  read_parquet()` in file order. `trade` 759,435 rows and `quote` 9,168,839
+  rows match Parquet; 13 s total. `time` = date + timespan as TIMESTAMP_NS
+  (designated, New York wall clock as in kdb); other timespans also
+  TIMESTAMP_NS; char/string columns SYMBOL; posting index on `sym`.
+- `master` (87) and `exnames` (19) as plain tables; `timeBuckets` (7) as a
+  table with designated `bound`, so q `bin` can become an ASOF JOIN.
+- Parameter symbols: freqInstr ZSL and infreqInstr ZJK exist. The list
+  parameters contain deliberate non-existent lowercase symbols and the
+  1000-list repeats 101 distinct values.
+
+### Phase 0 reference results
+- NYSE TAQ `tiny` (Z symbols), 2026-07-01: PSV 861 MB, Parquet 520 MB.
+- DuckDB reference outputs for 84/84 queries in
+  `/data/taq/tiny/reference/20260701/output/DuckDB_Index_` (1.6 GB).
+- Queries 24-29 (PIVOT) failed in KX's runner: DuckDB rejects bound
+  parameters in dynamic PIVOT. Fixed by `scripts/duckdb_inline_params.py` +
+  `scripts/phase0-pivots.sh` (parameters inlined, same solution settings).
+- Long jobs now signal completion with marker files watched by
+  `scripts/waitfor.sh` (two missed completions earlier today).

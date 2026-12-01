@@ -1,0 +1,5 @@
+idx|query
+1|SELECT * FROM quote WHERE time < '{date}T08:00'
+2|SELECT * FROM trade WHERE seq = 0
+3|SELECT * FROM trade WHERE 0 < seq AND 0 < price AND size < 2147483647
+4|SELECT * FROM trade WHERE time BETWEEN '{date}T10:00:00' AND '{date}T10:00:10'
