@@ -22,11 +22,11 @@ Widgets 17 (fidelity direct 8, none 5, partial 4), data sources 14 (14 to transl
 | TextInput | Condition filter (q like pattern) | 2,9,3,9 | variable @Filters_condPattern | params cell | direct | lastTrades |
 | Gauge | Quoted spread (bps) | 2,18,3,9 | sql run | 6,3,3 | none | spreadNow |
 | Heatmap | Volume by symbol | 2,27,3,9 | sql run | 9,3,3 | none | volBySym |
-| ChartGL | Price, 1m VWAP and volume | 5,0,9,24 | sql draw (line, stepLine, bar) | 0,6,8 | direct | tradePx, tradeBars1m |
-| PieJS | Volume share by exchange | 5,24,9,12 | sql draw (pie) | 8,6,4 | direct | volByEx |
-| ChartGL | VWAP by exchange | 14,0,10,12 | sql draw (bar) | 0,16,4 | direct | vwapByEx |
-| Datagrid | Last 50 trades | 14,12,10,24 | sql run | 4,16,8 | direct | lastTrades |
-| Button | Quotes screen | 24,0,2,6 | markdown | 0,26,2 | none |  |
+| ChartGL | Price, 1m VWAP and volume | 5,0,9,24 | sql draw (line, stepLine, bar) | 0,9,8 | direct | tradePx, tradeBars1m |
+| PieJS | Volume share by exchange | 5,24,9,12 | sql draw (pie) | 8,9,4 | direct | volByEx |
+| ChartGL | VWAP by exchange | 14,0,10,12 | sql draw (bar) | 0,19,4 | direct | vwapByEx |
+| Datagrid | Last 50 trades | 14,12,10,24 | sql run | 4,19,8 | direct | lastTrades |
+| Button | Quotes screen | 24,0,2,6 | markdown | 0,29,2 | none |  |
 | Tabs |  | 0,0,18,36 | flattened: markdown section cell per tab |  | partial |  |
 | ChartGL | Mid price 1m and average spread | 0,0,24,36 | sql draw (candlestick, area) | 0,3,12 | direct | quoteBars1m |
 | Radar | Displayed size by exchange | 0,0,24,14 | sql run | 0,21,5 | none | bookShape |

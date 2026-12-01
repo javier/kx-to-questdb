@@ -42,6 +42,9 @@ NB_COLS = 12            # dashboards-mcp.md, "Rules That Bite"
 DEFAULT_ROW_PX = 25     # kx-dashboard-core/SKILL.md envelope "rowHeight": 25
 CHART_MIN_PX = 296      # apply_notebook_state: charts need >= 296px
 TABLE_MIN_PX = 100
+# Smallest table pane that shows at least one data row under the result
+# toolbar and header (checked in a live console: 100px shows headers only).
+TABLE_USABLE_PX = 170
 MAX_PX = 2400
 MARKDOWN_TITLE_PX = 86
 EXPORT_TOP_PX = 72      # editor pane height used by the example exports
@@ -1222,7 +1225,7 @@ class Converter:
             elif c["mode"] == "draw":
                 c["result_height"] = clamp(px, CHART_MIN_PX, MAX_PX)
             else:
-                c["result_height"] = clamp(px, TABLE_MIN_PX, MAX_PX)
+                c["result_height"] = clamp(px, TABLE_USABLE_PX, MAX_PX)
             vis = c["editor_height"] if c["type"] == "markdown" else c["result_height"]
             c["_h"] = max(3, round(vis / EXPORT_UNIT_PX))
             y = max(skyline[x:x + w])

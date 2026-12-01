@@ -54,7 +54,7 @@
                   "autoRefresh": "2s",
                   "paneView": "result",
                   "topHeight": 72,
-                  "bottomHeight": 100,
+                  "bottomHeight": 170,
                   "topResized": false,
                   "bottomResized": true,
                   "result": 0,
@@ -68,7 +68,7 @@
                   "name": "[Gauge] Quoted spread (bps)",
                   "paneView": "result",
                   "topHeight": 72,
-                  "bottomHeight": 100,
+                  "bottomHeight": 170,
                   "topResized": false,
                   "bottomResized": true,
                   "result": 0,
@@ -83,7 +83,7 @@
                   "autoRefresh": false,
                   "paneView": "result",
                   "topHeight": 72,
-                  "bottomHeight": 100,
+                  "bottomHeight": 170,
                   "topResized": false,
                   "bottomResized": true,
                   "result": 0,
@@ -248,54 +248,54 @@
                     "x": 0,
                     "y": 3,
                     "w": 3,
-                    "h": 3
+                    "h": 6
                   },
                   {
                     "i": "5bf2c2a4-33db-5182-a40c-587f56375dc2",
                     "x": 6,
                     "y": 3,
                     "w": 3,
-                    "h": 3
+                    "h": 6
                   },
                   {
                     "i": "fe4b3a05-8649-57c0-a059-32520a1dc6f9",
                     "x": 9,
                     "y": 3,
                     "w": 3,
-                    "h": 3
+                    "h": 6
                   },
                   {
                     "i": "9d2b3e33-13e2-5393-b468-144028bc53c0",
                     "x": 0,
-                    "y": 6,
+                    "y": 9,
                     "w": 8,
                     "h": 10
                   },
                   {
                     "i": "eee40261-1136-5dcc-9026-a7498cac6aac",
                     "x": 8,
-                    "y": 6,
+                    "y": 9,
                     "w": 4,
                     "h": 10
                   },
                   {
                     "i": "9b9601b6-1366-5092-b10d-cfb855cd5aee",
                     "x": 0,
-                    "y": 16,
+                    "y": 19,
                     "w": 4,
                     "h": 10
                   },
                   {
                     "i": "55d77310-ce9a-5ace-acb7-6eb59142193d",
                     "x": 4,
-                    "y": 16,
+                    "y": 19,
                     "w": 8,
                     "h": 8
                   },
                   {
                     "i": "1e1fb0fe-bb24-52b5-8360-04462184c55a",
                     "x": 0,
-                    "y": 26,
+                    "y": 29,
                     "w": 2,
                     "h": 3
                   }

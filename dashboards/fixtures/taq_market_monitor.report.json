@@ -293,7 +293,7 @@
         ],
         "grid": {
           "x": 0,
-          "y": 6,
+          "y": 9,
           "w": 8
         },
         "auto_refresh": "5s",
@@ -335,7 +335,7 @@
         ],
         "grid": {
           "x": 8,
-          "y": 6,
+          "y": 9,
           "w": 4
         },
         "auto_refresh": "10s",
@@ -372,7 +372,7 @@
         ],
         "grid": {
           "x": 0,
-          "y": 16,
+          "y": 19,
           "w": 4
         },
         "auto_refresh": "10s",
@@ -417,7 +417,7 @@
         "chart_types": null,
         "grid": {
           "x": 4,
-          "y": 16,
+          "y": 19,
           "w": 8
         },
         "auto_refresh": null,
@@ -450,7 +450,7 @@
         "chart_types": null,
         "grid": {
           "x": 0,
-          "y": 26,
+          "y": 29,
           "w": 2
         },
         "auto_refresh": null,
