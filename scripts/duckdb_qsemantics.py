@@ -22,6 +22,10 @@ CORRECTIONS = [
     # value; DuckDB's `USING AVG(x) AS name` produces value_name.
     (list(range(24, 30)), "USING AVG(liqWMid) AS avgLiqWMid", "USING AVG(liqWMid)",
      "pivot column names are the bare values in q"),
+    # q keyed results (and .pvt.pivot output) are sorted by the key; the
+    # DuckDB PIVOT queries 24-27 have no ORDER BY (28/29 already do).
+    ([24, 25, 26, 27], "GROUP BY minute|", "GROUP BY minute ORDER BY minute|",
+     "pivot rows sorted by the key"),
     # q returns a filtered select in table (time) order; the DuckDB query has
     # no ORDER BY and its parallel scan returns another order.
     ([18, 19], "2000<bsize+asize", "2000<bsize+asize ORDER BY rowid",

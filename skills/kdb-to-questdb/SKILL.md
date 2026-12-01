@@ -99,7 +99,19 @@ partition date.
 | `n mavg x` | `avg(x) OVER (ORDER BY time ROWS BETWEEN n-1 PRECEDING AND CURRENT ROW)` | Window avg skips nulls like `mavg`. |
 | `sums x` | `sum(x) OVER (ORDER BY time ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)` | Returns DOUBLE. Ties at equal `time` keep table order. |
 | `... by sym` with `mavg`/`sums` (`update ... by sym`, `ungroup`) | add `PARTITION BY sym`; `ORDER BY sym, time` only when q's output is sym-major (`ungroup`) | `update ... by` keeps table order: no outer ORDER BY. |
-| `(<) prior x` / `deltas` / `differ` | `lag(x) OVER (PARTITION BY ... ORDER BY time)` | The first row compares against null: false in both. For `differ`, mark the first row with `row_number() = 1`. |
+| `(<) prior x` / `differ` | `lag(x) OVER (PARTITION BY ... ORDER BY time)` | The first row compares against null: false in both. For `differ`, mark the first row with `row_number() = 1`. |
+| `deltas x` | `coalesce(x - lag(x) OVER (ORDER BY time), x)` | The first item is x itself, not null. |
+| `n mmax x`, `n mmin x`, `n msum x` | `max/min/sum(x) OVER (ORDER BY time ROWS BETWEEN n-1 PRECEDING AND CURRENT ROW)` | |
+| `ema[a; x]` | `avg(x, 'alpha', a) OVER (ORDER BY time)` | Starts from the first value, like q. |
+| `select[n]` / `select[-n]` | `LIMIT n` / `LIMIT -n` | `LIMIT -n` returns the last n rows in table order. |
+| `n # `c xdesc t` | `ORDER BY c DESC, time LIMIT n`; when ties at equal time are possible, add `row_number() OVER ()` as the last key | `xdesc` is stable. |
+| `first x`, `last x` in an aggregate | `first(x)`, `last(x)` | Follow table order. |
+| q duplicate output names (`select first time, last time`) | alias the second `time1`, the third `time2` | q makes column names unique with numeric suffixes. |
+| `count distinct x` | `count_distinct(x)` | |
+| `sym like "ZB*"` | `sym LIKE 'ZB%'` | `*` becomes `%`, `?` becomes `_`. |
+| `ex in "PQ"` (char list) | `ex IN ('P', 'Q')` | |
+| `t lj `k xkey r` | `LEFT JOIN r ON t.k = r.k` | Keeps the left table order. With duplicate keys in `r`, q takes the first match: deduplicate `r` first. |
+| `wj[w; `sym`time; t; (q; (max; `ask); (min; `bid))]` with `w = (-2s; 0)` | `t WINDOW JOIN q ON (t.sym = q.sym) RANGE BETWEEN 2 seconds PRECEDING AND 0 seconds PRECEDING INCLUDE PREVAILING` with `max(q.ask)`, `min(q.bid)` | `wj` includes the quote prevailing at the window start; `wj1` does not (`EXCLUDE PREVAILING`). An empty window gives -0w/0w in q and NULL in QuestDB. |
 | `sums differ x` (run ids) | `CASE` on `lag` + running `sum`, then `::long` | The window sum is DOUBLE. |
 | `x = (max;x) fby k` | `JOIN (SELECT k, max(x) m FROM t GROUP BY k) ON keys WHERE t.x = m` | Hash JOIN keeps the left table's order. |
 | Several `fby` constraints in one where | a chain of CTEs, one per constraint | q applies where clauses left to right on the surviving rows. |

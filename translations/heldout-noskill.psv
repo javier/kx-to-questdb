@@ -1,0 +1,22 @@
+idx|query
+1|SELECT sym, last(price) AS price, last(time) AS time FROM trade GROUP BY sym ORDER BY sym
+2|SELECT sym, sum(size::double * price::double) / sum(size::double) AS vwap, count() AS cnt FROM trade WHERE sym IN {fiftyInstrs} GROUP BY sym ORDER BY sym
+3|SELECT * FROM trade WHERE sym = {freqInstr} AND size > 1000
+4|SELECT * FROM trade WHERE sym = {freqInstr} LIMIT 5
+5|SELECT * FROM trade WHERE sym = {freqInstr} LIMIT -5
+6|SELECT * FROM trade ORDER BY size DESC, time LIMIT 5
+7|SELECT time AS minute, max(price) AS high, min(price) AS low, first(price) AS open, last(price) AS close FROM trade WHERE sym = {freqInstr} SAMPLE BY 5m
+8|SELECT sym, avg(ask - bid) AS spread FROM quote WHERE sym IN {fiftyInstrs} AND bid > 0 AND ask > bid GROUP BY sym ORDER BY sym
+9|SELECT time, sym, price, price - lag(price, 1, 0::float) OVER (ORDER BY time) AS d FROM trade WHERE sym = {infreqInstr}
+10|SELECT time, price, max(price) OVER (ORDER BY time ROWS BETWEEN 9 PRECEDING AND CURRENT ROW) AS mx, min(price) OVER (ORDER BY time ROWS BETWEEN 9 PRECEDING AND CURRENT ROW) AS mn FROM trade WHERE sym = {freqInstr}
+11|SELECT time, price, avg(price, 'alpha', 0.1) OVER (ORDER BY time) AS e FROM trade WHERE sym = {infreqInstr}
+12|SELECT ex, count() AS n FROM trade WHERE time BETWEEN '{date}T09:30:00.000000000' AND '{date}T16:00:00.000000000' GROUP BY ex ORDER BY ex
+13|SELECT count_distinct(sym) AS n FROM trade WHERE ex = 'P'
+14|SELECT t.sym, t.time, t.price, m.roundLot, m.description FROM trade t LEFT JOIN master m ON t.sym = m.sym WHERE t.sym IN {fiftyInstrs}
+15|SELECT t.sym, t.time, t.price, max(q.ask) AS ask, min(q.bid) AS bid FROM trade t WINDOW JOIN quote q ON (t.sym = q.sym) RANGE BETWEEN 2 seconds PRECEDING AND 0 seconds FOLLOWING INCLUDE PREVAILING WHERE t.sym = {infreqInstr} AND t.time BETWEEN '{date}T09:30:00.000000000' AND '{date}T16:00:00.000000000'
+16|SELECT * FROM trade WHERE sym LIKE 'ZB%'
+17|SELECT sym, ex, avg(price) AS price FROM trade WHERE sym IN {fiftyInstrs} AND ex IN ('P', 'Q') GROUP BY sym, ex ORDER BY sym, ex
+18|SELECT time, sym, bid, ask FROM quote WHERE sym = {freqInstr} AND bid > ask
+19|SELECT sym, time AS second, count() AS cnt, sum(size) AS vol FROM trade WHERE sym = {freqInstr} SAMPLE BY 30s ORDER BY sym, second
+20|SELECT sym, first(time) AS time, last(time) AS time1, count() AS n FROM quote WHERE sym IN {fiftyInstrs} GROUP BY sym ORDER BY sym
+21|SELECT sym, time, price FROM (SELECT sym, time, price, size, ex, max(size) OVER (PARTITION BY sym) AS mx FROM trade) WHERE size = mx AND ex = 'P'

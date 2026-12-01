@@ -1,0 +1,22 @@
+idx|query
+1|SELECT sym, last(price) price, last(time) time FROM trade GROUP BY sym ORDER BY sym
+2|SELECT sym, weighted_avg(price::double, size::double) vwap, count() cnt FROM trade WHERE sym IN {fiftyInstrs} GROUP BY sym ORDER BY sym
+3|SELECT * FROM trade WHERE sym = {freqInstr} AND size > 1000
+4|SELECT * FROM trade WHERE sym = {freqInstr} LIMIT 5
+5|SELECT * FROM trade WHERE sym = {freqInstr} LIMIT -5
+6|SELECT time, ex, sym, cond, size, price, stop, corr, seq, tradeId, source, tradeReportingFacility, participantTimestamp, tradeReportingFacilityTRFTimestamp, tradeThroughExemptIndicator FROM (SELECT *, row_number() OVER () rn FROM trade) ORDER BY size DESC, rn LIMIT 5
+7|SELECT timestamp_floor('5m', time) minute, max(price) high, min(price) low, first(price) open, last(price) close FROM trade WHERE sym = {freqInstr} GROUP BY minute ORDER BY minute
+8|SELECT sym, avg(ask - bid) spread FROM quote WHERE sym IN {fiftyInstrs} AND bid > 0 AND ask > bid GROUP BY sym ORDER BY sym
+9|SELECT time, sym, price, coalesce(price - lag(price) OVER (ORDER BY time), price) d FROM trade WHERE sym = {infreqInstr}
+10|SELECT time, price, max(price) OVER (ORDER BY time ROWS BETWEEN 9 PRECEDING AND CURRENT ROW) mx, min(price) OVER (ORDER BY time ROWS BETWEEN 9 PRECEDING AND CURRENT ROW) mn FROM trade WHERE sym = {freqInstr}
+11|SELECT time, price, avg(price, 'alpha', 0.1) OVER (ORDER BY time) e FROM trade WHERE sym = {infreqInstr}
+12|SELECT ex, count() n FROM trade WHERE time BETWEEN '{date}T09:30:00' AND '{date}T16:00:00' GROUP BY ex ORDER BY ex
+13|SELECT count_distinct(sym) n FROM trade WHERE ex = 'P'
+14|SELECT t.sym sym, t.time time, t.price price, m.roundLot roundLot, m.description description FROM (SELECT sym, time, price FROM trade WHERE sym IN {fiftyInstrs}) t LEFT JOIN master m ON t.sym = m.sym
+15|SELECT t.sym sym, t.time time, t.price price, max(q.ask) ask, min(q.bid) bid FROM trade t WINDOW JOIN quote q ON (t.sym = q.sym) RANGE BETWEEN 2 seconds PRECEDING AND 0 seconds PRECEDING INCLUDE PREVAILING WHERE t.sym = {infreqInstr} AND t.time BETWEEN '{date}T09:30:00' AND '{date}T16:00:00'
+16|SELECT * FROM trade WHERE sym LIKE 'ZB%'
+17|SELECT sym, ex, avg(price) price FROM trade WHERE sym IN {fiftyInstrs} AND ex IN ('P', 'Q') GROUP BY sym, ex ORDER BY sym, ex
+18|SELECT time, sym, bid, ask FROM quote WHERE sym = {freqInstr} AND bid > ask
+19|SELECT sym, timestamp_floor('30s', time) second, count() cnt, sum(size::double) vol FROM trade WHERE sym = {freqInstr} GROUP BY sym, second ORDER BY sym, second
+20|SELECT sym, first(time) time, last(time) time1, count() n FROM quote WHERE sym IN {fiftyInstrs} GROUP BY sym ORDER BY sym
+21|SELECT t.sym sym, t.time time, t.price price FROM trade t JOIN (SELECT sym, max(size) mx FROM trade GROUP BY sym) m ON t.sym = m.sym WHERE t.size = m.mx AND t.ex = 'P'
