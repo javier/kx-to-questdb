@@ -4,6 +4,21 @@ Newest first. Times UTC.
 
 ## 2026-12-01
 
+### In flight
+- Blind baseline translation of all 84 q queries by a separate agent that
+  cannot see KX's DuckDB/SQL translations or the reference outputs. Output:
+  `translations/v0-blind.psv` + notes. Will be scored with the harness.
+- Dashboard converter groundwork (Phase 3) by a second agent:
+  `dashboards/MAPPING.md`, `convert.py`, fixtures.
+
+### Skill and harness extras
+- `skills/kdb-to-questdb/SKILL.md` started: type mapping (checked against the
+  QuestDB data types page: BYTE/SHORT/BOOLEAN not nullable, BYTE signed),
+  schema and load rules, row order, attributes to posting index, architecture
+  mapping. Query mapping section waits for harness evidence.
+- Harness `--hint no_index|no_covering` (`HINT=` in run-harness.sh) injects
+  an optimizer hint into every SELECT; smoke 1-4 pass with `no_index` too.
+
 ### Validation harness (Phase 2 groundwork)
 - `scripts/harness.py`: runs each QuestDB translation through `/exp` and
   compares with the reference CSV following KX's `compareOutput.q` rules
