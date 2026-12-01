@@ -49,9 +49,11 @@ byte-identical to the dashboard's.
    variables, and writes `*.translated.apply.json`. Keep one statement per
    chart query. Chart columns must match the KX column names listed in the
    cell header, or update `chart_config`. The fixture's map is
-   `fixtures/taq_market_monitor.translations.json`: 11 of 12 queries
-   translated and run on the TAQ data; the analytic `.taq.volBySym` stays
-   TODO because its q body is not in the dashboard.
+   `fixtures/taq_market_monitor.translations.json`: 10 of the 11 cell
+   queries translated and run on the TAQ data; the analytic `.taq.volBySym`
+   stays TODO because its q body is not in the dashboard. `symList`,
+   `addNote` and `spreadAlert` are translated too but have no cell (dropdown
+   values, write-back and alerts are gaps).
 3. Apply: `create_notebook`, then `apply_notebook_state` with the payload, or
    import the export file. The notebooks open in a background tab.
 
