@@ -1,0 +1,6 @@
+[submodule "vendor/NYSETAQBenchmarks"]
+	path = vendor/NYSETAQBenchmarks
+	url = https://github.com/KxSystems/NYSETAQBenchmarks.git
+[submodule "vendor/kx-skills"]
+	path = vendor/kx-skills
+	url = https://github.com/KxSystems/kx-skills.git
