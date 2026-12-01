@@ -2,6 +2,38 @@
 
 Newest first. Times UTC.
 
+## Resume here (end of 2026-12-01)
+
+State: instance `test host` STOPPED at the end of the day; volume
+kept. QuestDB container restarts on boot with all tables (trade, quote,
+master, exnames, timeBuckets, rt_trade, rt_quote, views rt_bars_1m,
+rt_last_quote) and /data holds Parquet, reference outputs and harness runs.
+
+To resume:
+1. Start the instance and get the new public IP (see `INFRA.example.md`).
+2. The IP is hard-coded in a few places: the local MCP override uses an SSH
+   tunnel, so only the tunnel needs it:
+   `ssh -N -L 19000:localhost:9000 -i ~/.ssh/<key>.pem ubuntu@NEW_IP`
+   (keep it running). The project-local `questdb` MCP override points at
+   `http://localhost:19000`; reconnect with `/mcp`, then pair.
+3. Why the tunnel: Chrome blocks a console page served from a public IP from
+   reaching the MCP bridge on 127.0.0.1 (Private Network Access). Opening
+   ports on AWS does not help; the bridge runs on the Mac.
+4. Two notebooks are in the console's browser storage for origin
+   localhost:19000: "KX migration: TAQ Market Monitor | Trades" and
+   "| Quotes".
+
+Open decision for the user: package the work as a Claude Code plugin
+(skill + workflow commands + bundled scripts + restricted translator agent
++ QuestDB MCP), generalising the TAQ-specific parts (hard-coded column
+lists in the loader and replay, benchmark parameters in the harness) to
+read schemas from kdb `meta` output. Benchmark corrections and the held-out
+set would stay as the plugin's test suite.
+
+Live console check (2026-12-01): both converted notebooks render (charts,
+axes, highlight rules, `false` refresh values accepted). Table panes of
+100px showed headers only; converter now uses 170px minimum.
+
 ## 2026-12-01
 
 ### Final scores, held-out set, index experiment, replay, dashboards
