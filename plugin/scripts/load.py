@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+"""Load tables described by manifest.json into QuestDB with server-side SQL.
+
+Per table: CREATE TABLE from the column plans, then one
+INSERT INTO t SELECT <conversions> FROM read_parquet('<file>') per file, in
+partition date then file order, so rows with equal timestamps keep the
+export's order. No rows pass through this script. Row counts are checked
+against the manifest.
+
+Usage: python3 load.py --manifest manifest.json [--host localhost:9000]
+          [--tables a,b] [--replace] [--index posting|none] [--dry-run]
+"""
+import argparse
+import datetime as dt
+import json
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from kdbmig.qdb import QdbError, exec_sql, ident, literal, scalar, wait_wal  # noqa: E402
+from kdbmig.qtypes import Q_EPOCH_NS  # noqa: E402
+
+Q_EPOCH_DAYS = 10957  # 2000.01.01 - 1970.01.01
+
+
+def day_ns(date: str) -> int:
+    d = dt.date.fromisoformat(date)
+    return (d - dt.date(1970, 1, 1)).days * 86_400 * 10**9
+
+
+def expr(col: dict, date) -> str:
+    src = ident(col["name"])
+    conv, target, mult = col["conv"], col["target"], col.get("mult", 1)
+    # INT * INT is 32-bit in QuestDB and overflows: widen before scaling
+    scaled = src if mult == 1 else f"CAST({src} AS LONG) * {mult}"
+    if conv == "copy":
+        return src
+    if conv == "cast":
+        return f"CAST({src} AS {target})"
+    if conv == "date_plus":
+        if date is None:
+            raise ValueError(f"{col['name']}: time of day needs a partition date")
+        return f"CAST({day_ns(date)} + {scaled} AS TIMESTAMP_NS)"
+    if conv == "scale":
+        return f"CAST({scaled} AS {target})"
+    if conv == "q_epoch_ns":
+        return f"CAST({src} + {Q_EPOCH_NS} AS TIMESTAMP_NS)"
+    if conv == "q_epoch_days":
+        return f"CAST(({src} + {Q_EPOCH_DAYS}) * 86400000 AS DATE)"
+    if conv == "q_epoch_months":
+        return f"CAST(dateadd('M', {src}, CAST('2000-01-01' AS DATE)) AS DATE)"
+    if conv == "q_datetime":
+        return f"CAST(CAST(round({src} * 86400000000.0) AS LONG) + {Q_EPOCH_NS // 1000} AS TIMESTAMP)"
+    if conv == "u8_from_i8":
+        return f"CAST(CASE WHEN {src} < 0 THEN {src} + 256 ELSE {src} END AS SHORT)"
+    if conv == "uuid":
+        return f"CAST({src} AS UUID)"
+    raise ValueError(f"unknown conv {conv}")
+
+
+def create_sql(name: str, t: dict, index: str) -> str:
+    defs = []
+    for c in t["columns"]:
+        d = f"{ident(c['name'])} {c['target']}"
+        if c.get("index") == "posting" and index == "posting" and c["target"] == "SYMBOL":
+            d += " INDEX TYPE POSTING"
+        defs.append(d)
+    sql = f"CREATE TABLE {ident(name)} (\n  " + ",\n  ".join(defs) + "\n)"
+    if t["designated"]:
+        sql += f" TIMESTAMP({ident(t['designated'])}) PARTITION BY {t['partition_by']}"
+        if t.get("dedup_keys"):
+            sql += " DEDUP UPSERT KEYS(" + ", ".join(ident(k) for k in t["dedup_keys"]) + ")"
+    return sql
+
+
+def insert_sql(name: str, t: dict, f: dict) -> str:
+    path = f.get("staged") or f["path"]
+    cols = ", ".join(ident(c["name"]) for c in t["columns"])
+    exprs = ", ".join(expr(c, f.get("date")) for c in t["columns"])
+    return f"INSERT INTO {ident(name)} ({cols}) SELECT {exprs} FROM read_parquet({literal(path)})"
+
+
+def main() -> None:
+    p = argparse.ArgumentParser()
+    p.add_argument("--manifest", type=Path, required=True)
+    p.add_argument("--host", default="localhost:9000")
+    p.add_argument("--tables")
+    p.add_argument("--replace", action="store_true", help="drop existing tables first")
+    p.add_argument("--index", choices=["posting", "none"], default="posting")
+    p.add_argument("--dry-run", action="store_true", help="print the SQL only")
+    a = p.parse_args()
+    m = json.loads(a.manifest.read_text())
+    only = set(a.tables.split(",")) if a.tables else None
+    bad = 0
+    for name, t in m["tables"].items():
+        if (only and name not in only) or t.get("skip"):
+            continue
+        ddl = create_sql(name, t, a.index)
+        inserts = [insert_sql(name, t, f) for f in t["files"]]
+        if a.dry_run:
+            print(ddl + ";")
+            for s in inserts:
+                print(s + ";")
+            continue
+        try:
+            if a.replace:
+                exec_sql(a.host, f"DROP TABLE IF EXISTS {ident(name)}")
+            exec_sql(a.host, ddl)
+            t0 = time.perf_counter()
+            for s in inserts:
+                exec_sql(a.host, s)
+            if t["designated"]:
+                wait_wal(a.host, name)
+            n = scalar(a.host, f"SELECT count() FROM {ident(name)}")
+        except QdbError as e:
+            print(f"{name}: ERROR {e}", flush=True)
+            bad += 1
+            continue
+        secs = time.perf_counter() - t0
+        ok = n == t["rows"]
+        bad += not ok
+        print(f"{name}: {n:,} rows (export {t['rows']:,}) {'OK' if ok else 'MISMATCH'}, "
+              f"{len(inserts)} file(s), {secs:.1f}s", flush=True)
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == "__main__":
+    main()
