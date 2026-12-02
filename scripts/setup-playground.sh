@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Idempotent setup of the test host EC2 instance (Ubuntu 24.04).
+# Idempotent setup of a test host (Ubuntu 24.04) for the TAQ benchmark.
 # Run as the ubuntu user: bash setup-playground.sh
 set -euo pipefail
 

@@ -40,7 +40,7 @@ Newest first. Times UTC.
   `QDB_TOKEN` or `QDB_USERNAME`/`QDB_PASSWORD` (Bearer or Basic). `kdbmig`
   forwards those variables to a remote runner on stdin, masks secrets in
   `kdbmig info`, and creates the remote directory on first sync (it failed
-  before). Tested against open source behind a TLS proxy on the playground:
+  before). Tested against open source behind a TLS proxy on the test host:
   self-signed with `unsafe_off`, private CA with `tls_roots`, and a clean
   refusal without either, for REST and QWP; the token reached both as a
   Bearer header. Rust TLS (QWP) rejects a self-signed certificate used as
@@ -163,28 +163,7 @@ attributes, .Q, file text). Corrections:
   tables are time-sorted: an export's order is not always the kdb+ table
   order. The assess skill now asks the user to confirm it.
 - Not bundled: the QuestDB MCP (a plugin copy would be a second server next
-  to the user's own) and a LICENSE (added later).
-
-## Resume here (end of 2026-12-01)
-
-State: instance `test host` STOPPED at the end of the day; volume
-kept. QuestDB container restarts on boot with all tables (trade, quote,
-master, exnames, timeBuckets, rt_trade, rt_quote, views rt_bars_1m,
-rt_last_quote) and /data holds Parquet, reference outputs and harness runs.
-
-To resume:
-1. Start the instance and get the new public IP (see `INFRA.example.md`).
-2. The IP is hard-coded in a few places: the local MCP override uses an SSH
-   tunnel, so only the tunnel needs it:
-   `ssh -N -L 19000:localhost:9000 -i ~/.ssh/<key>.pem ubuntu@NEW_IP`
-   (keep it running). The project-local `questdb` MCP override points at
-   `http://localhost:19000`; reconnect with `/mcp`, then pair.
-3. Why the tunnel: Chrome blocks a console page served from a public IP from
-   reaching the MCP bridge on 127.0.0.1 (Private Network Access). Opening
-   ports on AWS does not help; the bridge runs on the Mac.
-4. Two notebooks are in the console's browser storage for origin
-   localhost:19000: "KX migration: TAQ Market Monitor | Trades" and
-   "| Quotes".
+  to the user's own).
 
 Open decision for the user: package the work as a Claude Code plugin
 (skill + workflow commands + bundled scripts + restricted translator agent
