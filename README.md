@@ -134,8 +134,8 @@ SSH):
 
 - Python 3.10 or newer;
 - [uv](https://docs.astral.sh/uv/) for the scripts that need packages
-  (pyarrow, numpy, the `questdb` Python client); `load.py`, `harness.py`
-  and `qsql.py` need only the standard library;
+  (pyarrow, numpy, the `questdb` Python client); `load.py` and `qsql.py`
+  need only the standard library;
 - QuestDB 10.2 or newer, port 9000 reachable (Web Console, REST, QWP), with
   `cairo.sql.copy.root` set to a directory that contains the export
   (`read_parquet` paths are relative to it). For example with Docker:
@@ -216,6 +216,27 @@ or, when the export and QuestDB are on another machine:
 scripts to `remote.dir` and runs them there (paths are then remote paths).
 `kdbmig push` and `kdbmig fetch` copy small files between the two. `kdbmig`
 is on PATH while the plugin is enabled.
+
+**Connecting to QuestDB Enterprise, TLS and authentication.** `host` is
+either `host:port` or a QWP connect string, the same one QuestDB's clients
+take. The scripts use it for both REST (`http`/`https` on the first address)
+and QWP (`ws`/`wss`):
+
+| Setup | `host` |
+|---|---|
+| Open source, local | `localhost:9000` |
+| TLS with a public certificate | `wss::addr=db.example.com:9000;` |
+| TLS with a private CA | `wss::addr=db.example.com:9000;tls_roots=/path/ca.pem;` |
+| Self-signed demo instance (no certificate check: never for production) | `wss::addr=10.0.0.5:9000;tls_verify=unsafe_off;` |
+| Enterprise with failover | `wss::addr=node-a:9000,node-b:9000;` (REST uses the first node) |
+
+Credentials stay out of `kdbmig.json`, command lines and logs: set
+`QDB_TOKEN` (an Enterprise REST/QWP token, for a service account with read
+access to the tables plus, for loading, create and insert) or
+`QDB_USERNAME` and `QDB_PASSWORD` in the environment. With a remote runner,
+`kdbmig` passes them to the script on stdin, not on the ssh command line.
+`kdbmig info` shows the settings with secrets masked. Without a `host`
+setting the scripts read `QDB_CLIENT_CONF`, else use `localhost:9000`.
 
 ### 1. Assess
 
@@ -383,6 +404,10 @@ P = 2^31 - 1, which cannot overflow and changes when any single value
 changes); float sums, minimum and maximum; distinct symbols; total string
 length; array lengths, element counts and sums.
 
+Both `verify_load.py` and `harness.py` read QuestDB's side over QWP, not
+REST: REST's JSON and CSV print an infinite double as null or an empty
+cell, which would hide the difference between a q `0w` and a null.
+
 **Queries** (`harness.py`, rules from KX's `compareOutput.q` plus
 normalisation):
 
@@ -399,7 +424,8 @@ normalisation):
   also matches a plain integer of the same nanoseconds (durations kept as
   LONG);
 - booleans `true`/`false` equal `1`/`0`; q nulls, `nan` and empty cells are
-  null; `0w` is infinity; a newline inside a value compares equal to `\n`.
+  null; `0w`, `inf` and `Infinity` are infinity, never equal to a null; a
+  newline inside a value compares equal to `\n`.
 
 Statuses: `PASS`, `ORDER`, `FAIL` (with the first differing row from both
 sides), `ERROR` (QuestDB rejected the SQL), `MISSING`, `SKIP`, `NOREF`.
@@ -421,7 +447,7 @@ with the same comparison.
 | `read_parquet` reads an empty list as `[null]` | `[]` becomes a one-element array |
 | `read_parquet` reads time64/duration as raw LONG, time32 as INT | units must be applied by the load |
 | `INT * INT` in SQL stays 32-bit and overflows silently | q `time` (ms) scaled to ns was wrong on first load |
-| an infinite double (`0w`) is stored and aggregates as infinity, but `x IS NULL` is true in WHERE and projections while `CASE WHEN x IS NULL` says not null, and JSON/CSV print it empty | sentinel logic and output differ from q |
+| an infinite double (`0w`) is stored and aggregates as infinity, but `x IS NULL` is true in WHERE and projections while `CASE WHEN x IS NULL` says not null, and REST's JSON/CSV print it as null (QWP returns it as infinity) | sentinel logic and output differ from q; REST clients see a null |
 | the CSV export writes a newline inside a value as `\n` | naive diffs fail |
 
 ### In our own first versions (each caught by the checks)
@@ -542,8 +568,19 @@ for them.
   nested lists beyond numeric ones, enumerations other than sym).
 - q code that is not query-shaped (server-side functions, CEP in the RDB,
   writes back to q) is reported for a person, not translated.
-- The harness cannot tell a q `0w` from a null on the QuestDB side, because
-  QuestDB's CSV export prints infinity as empty.
+- `qsql.py` (the translator's quick check) reads over REST, so it shows an
+  infinite double as null; the harness, which decides PASS or FAIL, reads
+  over QWP.
+- TLS was tested against open source QuestDB behind a TLS proxy: self-signed
+  with `tls_verify=unsafe_off`, a private CA with `tls_roots`, and the
+  refusal when neither is set, for both REST and QWP. Token delivery was
+  checked (Bearer header on REST and on the QWP upgrade, forwarded to a
+  remote runner on stdin), but no Enterprise instance has validated a token
+  yet: run `kdbmig run qsql "SELECT 1"` against the customer's instance
+  first. With QWP (Rust TLS), `tls_roots` must hold the CA that signed the
+  server certificate; a self-signed certificate used as its own CA is
+  rejected (`CaUsedAsEndEntity`), so demo boxes with one use
+  `tls_verify=unsafe_off`.
 - Dashboards: no equivalent for actions, write-back forms, notifications,
   popups; streaming becomes 1 second polling; several component types fall
   back to tables.

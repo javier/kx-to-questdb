@@ -17,23 +17,19 @@ import argparse
 import json
 import re
 import sys
-import urllib.error
-import urllib.parse
-import urllib.request
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from kdbmig.qdb import QdbError, exec_sql  # noqa: E402
 
 TODO = re.compile(r"SELECT 'TODO\(translate\): ([^']+)' AS todo")
 
 
-def run(host: str, sql: str):
-    url = f"http://{host}/exec?" + urllib.parse.urlencode({"query": sql, "count": "true"})
+def run(host, sql: str):
     try:
-        with urllib.request.urlopen(url, timeout=120) as r:
-            body = json.load(r)
-    except urllib.error.HTTPError as e:
-        body = json.load(e)
-    if "error" in body:
-        return None, body["error"]
+        body = exec_sql(host, sql, timeout=120, count="true")
+    except QdbError as e:
+        return None, str(e)
     return body.get("count", len(body.get("dataset", []))), None
 
 
@@ -41,7 +37,7 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("translations", type=Path)
     p.add_argument("apply", type=Path, nargs="+")
-    p.add_argument("--host", default="localhost:9000")
+    p.add_argument("--host", help="host:port or connect string (default $QDB_CLIENT_CONF, else localhost:9000)")
     p.add_argument("--set", action="append", default=[], help="name=value variable override")
     p.add_argument("-o", "--outdir", type=Path)
     a = p.parse_args()

@@ -2,6 +2,33 @@
 
 Newest first. Times UTC.
 
+## 2026-12-02 (night): infinity blind spot closed; TLS and tokens
+
+- REST's JSON and `/exp` CSV print an infinite double as null or an empty
+  cell, so the harness could not tell a q `0w` from a null and accepted
+  `0w` against an empty cell (a translation that wrongly returned null
+  passed too). The harness, `verify_load` and replay's check now read
+  QuestDB over QWP (`kdbmig/qwp.py`), which returns the doubles themselves,
+  and write the result in `/exp`'s CSV layout with `Infinity`/`-Infinity`.
+  `compare.py` no longer equates infinity with null. Probed first: QWP
+  returns stored infinity as `inf` (the earlier "None" was a SQL literal,
+  `cast('Infinity' as double)`, which QuestDB evaluates to null).
+- Checked: schema2 `fills_per_account_lj` (q `0w` in `accounts.limit`)
+  passes with QuestDB returning Infinity, and the same query with that one
+  cell nulled now FAILs on it (the old harness passed both). Schema2 9/9 +
+  SKIP, synthetic 9/9, both `verify_load` OK and replays identical.
+- Connections: `--host` (and kdbmig.json `host`) takes `host:port` or a QWP
+  connect string; `kdbmig/qdb.py` derives REST from it (https for wss,
+  `tls_roots` as CA file, `tls_verify=unsafe_off`) and adds credentials from
+  `QDB_TOKEN` or `QDB_USERNAME`/`QDB_PASSWORD` (Bearer or Basic). `kdbmig`
+  forwards those variables to a remote runner on stdin, masks secrets in
+  `kdbmig info`, and creates the remote directory on first sync (it failed
+  before). Tested against open source behind a TLS proxy on the playground:
+  self-signed with `unsafe_off`, private CA with `tls_roots`, and a clean
+  refusal without either, for REST and QWP; the token reached both as a
+  Bearer header. Rust TLS (QWP) rejects a self-signed certificate used as
+  its own CA (`CaUsedAsEndEntity`): `tls_roots` needs a real CA.
+
 ## 2026-12-02 (evening): q semantics checked against KX's documentation
 
 Every q claim in the skill and the fixtures was checked against

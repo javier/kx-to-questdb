@@ -6,6 +6,8 @@ reference outputs.
 Usage: python3 qsql.py "SQL" [--host localhost:9000] [--params params.json]
           [--limit 10] [--explain]
 Placeholders {name} are filled from --params like the harness does.
+Reads over REST, which prints an infinite double (q 0w) as null; the harness
+reads over QWP and sees it.
 """
 import argparse
 import json
@@ -20,7 +22,7 @@ from kdbmig.qdb import QdbError, exec_sql  # noqa: E402
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("sql")
-    p.add_argument("--host", default="localhost:9000")
+    p.add_argument("--host", help="host:port or connect string (default $QDB_CLIENT_CONF, else localhost:9000)")
     p.add_argument("--params", type=Path)
     p.add_argument("--limit", type=int, default=10)
     p.add_argument("--explain", action="store_true")

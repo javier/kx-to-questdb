@@ -9,7 +9,12 @@
 Settings come from kdbmig.json (default: ./kdbmig.json, else
 $KDBMIG_CONFIG):
   {
-    "host": "localhost:9000",            QuestDB HTTP endpoint, as the runner sees it
+    "host": "localhost:9000",            QuestDB as the runner sees it: host:port
+                                         or a connect string, e.g.
+                                         "wss::addr=db.corp:9000;" (TLS),
+                                         "wss::addr=10.0.0.5:9000;tls_verify=unsafe_off;"
+                                         (self-signed demo box only),
+                                         "wss::addr=db.corp:9000;tls_roots=/path/ca.pem;"
     "remote": {                          optional: run on another machine
       "ssh": ["ssh", "-i", "~/.ssh/key.pem", "ubuntu@10.0.0.5"],
       "dir": "/data/work/kdbmig"         where the scripts are synced to
@@ -17,12 +22,19 @@ $KDBMIG_CONFIG):
   }
 Without "remote", scripts run here. With it, the plugin scripts are synced
 with rsync before every run and paths in ARGS are paths on the remote host.
-`--host` is added to scripts that take it unless ARGS already set it.
+`--host` is added to scripts that take it unless ARGS already set it. With
+no "host", scripts use $QDB_CLIENT_CONF on the runner, else localhost:9000.
+
+Credentials never go in kdbmig.json: set QDB_TOKEN (Enterprise bearer
+token) or QDB_USERNAME and QDB_PASSWORD in the environment. For a remote
+runner they are passed to the script on stdin, not on the ssh command line,
+so they do not show in process lists or logs.
 Scripts with dependencies run under `uv run` (uv must be installed on the
 runner); the rest under python3.
 """
 import json
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -32,12 +44,13 @@ from pathlib import Path
 PLUGIN = Path(__file__).resolve().parent.parent
 SCRIPTS = PLUGIN / "scripts"
 TAKES_HOST = {"load", "verify_load", "harness", "qsql", "replay", "fill_translations"}
+SECRETS = ("QDB_TOKEN", "QDB_USERNAME", "QDB_PASSWORD")
+SECRET_KEYS = re.compile(r"((?:^|;)\s*(?:token|password|pass)=)((?:[^;]|;;)*)", re.I)
 
 
 def config(path):
     p = Path(path or os.environ.get("KDBMIG_CONFIG") or "kdbmig.json")
     cfg = json.loads(p.read_text()) if p.exists() else {}
-    cfg.setdefault("host", "localhost:9000")
     r = cfg.get("remote")
     if r:
         r["ssh"] = [os.path.expanduser(x) for x in (r["ssh"] if isinstance(r["ssh"], list) else shlex.split(r["ssh"]))]
@@ -50,6 +63,7 @@ def rsync_e(ssh):
 
 def sync(cfg):
     r = cfg["remote"]
+    subprocess.run([*r["ssh"], "mkdir -p " + shlex.quote(f"{r['dir']}/scripts")], check=True)
     subprocess.run(["rsync", "-a", "--delete", "--exclude", "__pycache__", *rsync_e(r["ssh"]),
                     f"{SCRIPTS}/", f"{r['ssh'][-1]}:{r['dir']}/scripts/"], check=True)
 
@@ -59,8 +73,9 @@ def run(cfg, script, args):
     path = SCRIPTS / f"{name}.py"
     if not path.exists():
         sys.exit(f"no script {name}; available: {sorted(p.stem for p in SCRIPTS.glob('*.py'))}")
-    if name in TAKES_HOST and "--host" not in args:
+    if name in TAKES_HOST and "--host" not in args and cfg.get("host"):
         args = [*args, "--host", cfg["host"]]
+    secrets = [(k, os.environ[k]) for k in SECRETS if os.environ.get(k)]
     needs_uv = "# /// script" in path.read_text()
     r = cfg.get("remote")
     if r:
@@ -68,7 +83,11 @@ def run(cfg, script, args):
         target = f"{r['dir']}/scripts/{name}.py"
         launcher = (f"$HOME/.local/bin/uv run -q {shlex.quote(target)}" if needs_uv
                     else f"python3 -I {shlex.quote(target)}")
-        cmd = [*r["ssh"], launcher + " " + " ".join(shlex.quote(x) for x in args)]
+        # credentials travel on stdin: one line each, read before the script starts
+        prefix = "".join(f"IFS= read -r {k} && export {k}; " for k, _ in secrets)
+        cmd = [*r["ssh"], prefix + launcher + " " + " ".join(shlex.quote(x) for x in args)]
+        stdin = "".join(v + "\n" for _, v in secrets) if secrets else None
+        return subprocess.run(cmd, input=stdin, text=True).returncode
     else:
         uv = shutil.which("uv")
         if needs_uv and not uv:
@@ -102,7 +121,11 @@ def main():
     if cmd in ("push", "fetch") and len(rest) == 2:
         sys.exit(copy(cfg, rest[0], rest[1], cmd == "push"))
     if cmd == "info":
-        print(json.dumps({"plugin": str(PLUGIN), **cfg}, indent=1))
+        shown = dict(cfg)
+        if shown.get("host"):
+            shown["host"] = SECRET_KEYS.sub(r"\1***", shown["host"])
+        shown["credentials_from_env"] = [k for k in SECRETS if os.environ.get(k)]
+        print(json.dumps({"plugin": str(PLUGIN), **shown}, indent=1))
         return
     sys.exit(__doc__)
 

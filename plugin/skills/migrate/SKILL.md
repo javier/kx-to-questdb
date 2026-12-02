@@ -33,7 +33,13 @@ REPORT.md          final validation report
  "remote": {"ssh": ["ssh", "-i", "~/.ssh/key.pem", "ubuntu@10.0.0.5"], "dir": "/data/work/kdbmig"}}
 ```
 
-- `host`: QuestDB HTTP endpoint as seen from where scripts run.
+- `host`: QuestDB as seen from where scripts run: `host:port`, or a QWP
+  connect string for TLS (`wss::addr=db:9000;`, `tls_roots=ca.pem;` for a
+  private CA, `tls_verify=unsafe_off;` only for a self-signed demo box, after
+  asking the user). Never put a token or password in kdbmig.json: ask the
+  user to export `QDB_TOKEN` (Enterprise) or `QDB_USERNAME`/`QDB_PASSWORD`
+  in the shell that runs Claude; `kdbmig` forwards them to a remote runner on
+  stdin. `kdbmig info` shows the settings with secrets masked.
 - `copy_root`: the directory QuestDB serves as `cairo.sql.copy.root`
   (`read_parquet` paths are relative to it). The export must be inside it.
 - `remote`: omit when Claude runs on the machine that has the export and

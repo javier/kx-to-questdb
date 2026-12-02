@@ -26,7 +26,7 @@ ARGS=()
 case "$NAME" in heldout-*) ;; *) ARGS+=(--float-rel 62=1e-4) ;; esac
 [ -n "$IDS" ] && ARGS+=(--ids "$IDS")
 [ -n "${HINT:-}" ] && ARGS+=(--hint "$HINT")
-if python3 -I "$ROOT/plugin/scripts/harness.py" \
+if "${UV:-$HOME/.local/bin/uv}" run -q "$ROOT/plugin/scripts/harness.py" \
     --queries "$QMETA" \
     --translations "$ROOT/translations/$NAME.psv" \
     --reference "$REFDIR" --ref-pattern "queryoutput_{id}.csv" \

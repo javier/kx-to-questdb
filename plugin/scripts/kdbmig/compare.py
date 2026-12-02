@@ -12,7 +12,8 @@ how each engine writes values:
              plain integer of the same nanoseconds (durations kept as LONG).
   booleans   true/false -> 1/0
   nulls      '', nan, null, q 0N... -> null
-  floats     abs 5e-5 or rel 1e-6; 0w / -0w are infinities
+  floats     abs 5e-5 or rel 1e-6; 0w / -0w, inf, Infinity are infinities
+             and never match a null
 """
 import csv
 import math
@@ -56,12 +57,8 @@ def norm(v: str):
 
 def eq(a, b, rel: float = None) -> bool:
     rel = FLOAT_REL if rel is None else rel
-    # QuestDB's CSV export prints an infinite double as an empty cell, so a q
-    # 0w can only be matched against ''. Known blind spot: a real null where
-    # q has 0w also passes.
-    if (a == "" and isinstance(b, float) and math.isinf(b)) or (
-            b == "" and isinstance(a, float) and math.isinf(a)):
-        return True
+    # Infinity is never equal to null: the harness reads QuestDB results over
+    # QWP, which keeps infinite doubles (REST/CSV would print them empty)
     if isinstance(a, float) and isinstance(b, float):
         if math.isinf(a) or math.isinf(b):
             return a == b

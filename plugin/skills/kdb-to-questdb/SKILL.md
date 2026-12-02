@@ -97,9 +97,10 @@ skill covers only what is specific to coming from kdb+.
   inconsistent about them (probed 2026-12-02): comparisons see infinity
   (`x > 1e300` is true), `count(x)` counts it and `sum`/`max`/`avg` return
   infinity, as in q; yet `x IS NULL` is true in WHERE and in a projection
-  while `CASE WHEN x IS NULL` treats it as not null, and JSON and CSV output
-  print it empty. q code using `0w` as a "no limit" sentinel needs checking
-  query by query, and the harness sees an empty cell where q writes `0w`.
+  while `CASE WHEN x IS NULL` treats it as not null, and REST's JSON and CSV
+  output print it as null (QWP clients get infinity). q code using `0w` as a
+  "no limit" sentinel needs checking query by query; consumers reading over
+  REST see a null. The harness reads results over QWP, so `0w` is checked.
 - In SQL, `INT * INT` stays 32-bit and overflows silently (a q time in ms
   times 1,000,000). Widen to LONG before scaling.
 - Never pick a designated timestamp that has nulls: QuestDB rejects those

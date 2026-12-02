@@ -87,7 +87,7 @@ def insert_sql(name: str, t: dict, f: dict) -> str:
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--manifest", type=Path, required=True)
-    p.add_argument("--host", default="localhost:9000")
+    p.add_argument("--host", help="host:port or connect string (default $QDB_CLIENT_CONF, else localhost:9000)")
     p.add_argument("--tables")
     p.add_argument("--replace", action="store_true", help="drop existing tables first")
     p.add_argument("--index", choices=["posting", "none"], default="posting")

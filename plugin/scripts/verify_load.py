@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.10"
-# dependencies = ["pyarrow>=15"]
+# dependencies = ["questdb>=4", "pyarrow>=15", "numpy"]
 # ///
 """Verify loaded tables against the export files, column by column.
 
@@ -21,6 +21,8 @@ QuestDB with one query per table:
 
 QuestDB nulls that differ from the export by design are expected, not
 flagged: NaN becomes null; BOOLEAN, BYTE and SHORT have no null (0/false).
+QuestDB's statistics are read over QWP, so an infinite double (q 0w) is
+compared as infinity: REST JSON would print it as null.
 
 Usage: uv run verify_load.py --manifest manifest.json [--host localhost:9000]
           [--tables a,b] [--json OUT]
@@ -39,7 +41,8 @@ import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from kdbmig.qdb import exec_sql, ident  # noqa: E402
+from kdbmig.qdb import ident  # noqa: E402
+from kdbmig.qwp import connect, query_row  # noqa: E402
 from kdbmig.qtypes import Q_EPOCH_NS  # noqa: E402
 
 NUMERIC = ("BYTE", "SHORT", "INT", "LONG", "FLOAT", "DOUBLE")
@@ -142,7 +145,7 @@ class Acc:
     def add(self, arr):
         t = self.col["target"]
         if self.k == "num" and pa.types.is_floating(arr.type):
-            # NaN loads as NULL; +/-Infinity is stored and aggregated (printed empty)
+            # NaN loads as NULL; +/-Infinity is stored and aggregated as infinity
             arr = pc.if_else(pc.is_nan(arr), pa.scalar(None, arr.type), arr)
         nn = len(arr) - arr.null_count
         if t in NOT_NULLABLE:
@@ -231,20 +234,22 @@ def f32(x: float) -> float:
 
 
 def close(a, b) -> bool:
-    # QuestDB's JSON output prints an infinite double as null
-    if isinstance(a, float) and math.isinf(a) and b is None:
+    # QuestDB has no NaN: a sum of +inf and -inf, NaN on the export side, is null
+    if isinstance(a, float) and math.isnan(a) and b is None:
         return True
     if a is None or b is None:
         return a == b or (a in (None, 0) and b in (None, 0))
     if isinstance(a, float) or isinstance(b, float):
         if math.isnan(a) and math.isnan(b):
             return True
+        if math.isinf(a) or math.isinf(b):
+            return a == b
         # float sums differ only by summation order: about n * 1e-16 relative
         return abs(a - b) <= 1e-11 * max(1.0, abs(a), abs(b))
     return a == b
 
 
-def verify_table(host, root, name, t):
+def verify_table(db, root, name, t):
     accs = [Acc(c) for c in t["columns"]]
     rows = 0
     for f in t["files"]:
@@ -260,7 +265,7 @@ def verify_table(host, root, name, t):
         for stat, e in qdb_exprs(acc.col).items():
             exprs.append(e)
             keys.append((acc.col["name"], stat))
-    got = exec_sql(host, f"SELECT {', '.join(exprs)} FROM {ident(name)}")["dataset"][0]
+    got = query_row(db, f"SELECT {', '.join(exprs)} FROM {ident(name)}")
     problems = []
     if got[0] != rows:
         problems.append({"column": "*", "stat": "rows", "export": rows, "questdb": got[0]})
@@ -279,7 +284,7 @@ def verify_table(host, root, name, t):
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--manifest", type=Path, required=True)
-    p.add_argument("--host", default="localhost:9000")
+    p.add_argument("--host", help="host:port or connect string (default $QDB_CLIENT_CONF, else localhost:9000)")
     p.add_argument("--tables")
     p.add_argument("--json", type=Path)
     a = p.parse_args()
@@ -287,12 +292,13 @@ def main() -> None:
     root = Path(m["copy_root"])
     only = set(a.tables.split(",")) if a.tables else None
     results = []
-    for name, t in m["tables"].items():
-        if (only and name not in only) or t.get("skip"):
-            continue
-        r = verify_table(a.host, root, name, t)
-        results.append(r)
-        print(json.dumps(r), flush=True)
+    with connect(a.host) as db:
+        for name, t in m["tables"].items():
+            if (only and name not in only) or t.get("skip"):
+                continue
+            r = verify_table(db, root, name, t)
+            results.append(r)
+            print(json.dumps(r), flush=True)
     if a.json:
         a.json.write_text(json.dumps(results, indent=1) + "\n")
     bad = [r["table"] for r in results if r["status"] != "OK"]

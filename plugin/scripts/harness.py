@@ -1,7 +1,17 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["questdb>=4", "pyarrow>=15", "numpy"]
+# ///
 """Shadow-query validation harness: run QuestDB translations of q queries and
 compare each result with the reference output (kdb+ output saved as CSV, or
 another engine's output checked against q semantics).
+
+Results are read over QWP, not REST, so an infinite double reaches the
+comparison as Infinity (REST prints it as null). --host is host:port or a
+connect string (wss, tls_roots, tls_verify=unsafe_off for self-signed demo
+boxes); credentials come from QDB_TOKEN or QDB_USERNAME/QDB_PASSWORD. See
+kdbmig/qdb.py.
 
 Inputs
   --queries     query inventory: JSONL lines {"id", "q", "ordered", "description",
@@ -28,7 +38,7 @@ queries (all with --keep).
 Statuses: PASS, ORDER (same rows, different order), FAIL, ERROR (QuestDB
 rejected the SQL), MISSING (no translation), SKIP, NOREF (no reference file).
 
-Usage: python3 harness.py --queries Q --translations T --reference DIR
+Usage: uv run harness.py --queries Q --translations T --reference DIR
           --out DIR [--params P] [--ids 1,3,5-9] [--host localhost:9000]
           [--ref-pattern "{id}.csv"] [--hint no_index] [--keep]
 """
@@ -40,7 +50,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kdbmig.compare import compare  # noqa: E402
-from kdbmig.qdb import export_csv  # noqa: E402
+# kdbmig.qwp (questdb, pyarrow) is imported in main(): qsql.py imports this
+# module for load_params/substitute and runs without those packages
 
 
 def read_psv(path: Path) -> list:
@@ -152,7 +163,7 @@ def main() -> None:
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--params", type=Path)
     p.add_argument("--ids", type=parse_ids)
-    p.add_argument("--host", default="localhost:9000")
+    p.add_argument("--host", help="host:port or connect string (default $QDB_CLIENT_CONF, else localhost:9000)")
     p.add_argument("--ref-pattern", default="{id}.csv")
     p.add_argument("--unordered-limit", type=int, default=200, help="MB")
     p.add_argument("--keep", action="store_true", help="keep QuestDB outputs that pass")
@@ -161,42 +172,20 @@ def main() -> None:
                    help="relative float tolerance for one query (default 1e-6), e.g. 62=1e-4")
     a = p.parse_args()
     a.float_rel = {k: float(v) for k, v in (x.split("=", 1) for x in a.float_rel)}
+    from kdbmig.qwp import connect, fetch_csv
 
     params = load_params(a.params)
     queries = load_queries(a.queries)
     trans = load_translations(a.translations)
     (a.out / "output").mkdir(parents=True, exist_ok=True)
     results = []
-    for qid in sorted(queries, key=id_order):
-        if a.ids and qid not in a.ids:
-            continue
-        meta = queries[qid]
-        rec = {"id": qid, "description": meta["description"]}
-        sql = trans.get(qid, "")
-        ref = a.reference / a.ref_pattern.format(id=qid)
-        if not sql.strip():
-            rec["status"] = "MISSING"
-        elif sql.lstrip().startswith("--skip"):
-            rec.update(status="SKIP", reason=sql.strip()[6:].strip())
-        elif not ref.exists():
-            rec.update(status="NOREF", reason=f"no reference file {ref.name}")
-        else:
-            got = a.out / "output" / f"{qid}.csv"
-            try:
-                text = substitute(sql, params)
-                if a.hint:
-                    text = re.sub(r"(?i)\bSELECT\b", f"SELECT /*+ {a.hint} */", text)
-                rec["seconds"] = round(export_csv(a.host, text, got), 3)
-                rel = a.float_rel.get(qid, meta.get("float_rel"))
-                if rel is not None:
-                    rec["float_rel"] = rel
-                rec.update(compare(ref, got, meta["ordered"], a.unordered_limit, rel))
-            except Exception as e:  # noqa: BLE001 - every failure is a result
-                rec.update(status="ERROR", reason=str(e)[:800])
-            if not a.keep and got.exists() and rec.get("status") == "PASS":
-                got.unlink()
-        results.append(rec)
-        print(json.dumps(rec), flush=True)
+    with connect(a.host) as db:
+        for qid in sorted(queries, key=id_order):
+            if a.ids and qid not in a.ids:
+                continue
+            rec = run_one(db, fetch_csv, a, qid, queries[qid], trans.get(qid, ""), params)
+            results.append(rec)
+            print(json.dumps(rec), flush=True)
 
     counts = {}
     for r in results:
@@ -205,6 +194,33 @@ def main() -> None:
     (a.out / "results.jsonl").write_text("".join(json.dumps(r) + "\n" for r in results))
     (a.out / "summary.json").write_text(json.dumps(summary, indent=1) + "\n")
     print("SUMMARY " + json.dumps(summary), flush=True)
+
+
+def run_one(db, fetch_csv, a, qid, meta, sql, params) -> dict:
+    rec = {"id": qid, "description": meta["description"]}
+    ref = a.reference / a.ref_pattern.format(id=qid)
+    if not sql.strip():
+        rec["status"] = "MISSING"
+    elif sql.lstrip().startswith("--skip"):
+        rec.update(status="SKIP", reason=sql.strip()[6:].strip())
+    elif not ref.exists():
+        rec.update(status="NOREF", reason=f"no reference file {ref.name}")
+    else:
+        got = a.out / "output" / f"{qid}.csv"
+        try:
+            text = substitute(sql, params)
+            if a.hint:
+                text = re.sub(r"(?i)\bSELECT\b", f"SELECT /*+ {a.hint} */", text)
+            rec["seconds"] = round(fetch_csv(db, text, got), 3)
+            rel = a.float_rel.get(qid, meta.get("float_rel"))
+            if rel is not None:
+                rec["float_rel"] = rel
+            rec.update(compare(ref, got, meta["ordered"], a.unordered_limit, rel))
+        except Exception as e:  # noqa: BLE001 - every failure is a result
+            rec.update(status="ERROR", reason=str(e)[:800])
+        if not a.keep and got.exists() and rec.get("status") == "PASS":
+            got.unlink()
+    return rec
 
 
 if __name__ == "__main__":

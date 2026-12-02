@@ -48,7 +48,8 @@ from questdb import DateMillis, TimestampMicros, TimestampNanos
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kdbmig.compare import compare  # noqa: E402
-from kdbmig.qdb import exec_sql, export_csv, ident, literal, scalar, wait_wal  # noqa: E402
+from kdbmig.qdb import exec_sql, ident, literal, scalar, wait_wal  # noqa: E402
+from kdbmig.qwp import connect, fetch_csv  # noqa: E402
 from verify_load import convert  # noqa: E402
 
 DAY_NS = 86_400 * 10**9
@@ -130,7 +131,7 @@ def main() -> None:
     p.add_argument("--speed", type=float, default=0)
     p.add_argument("--rebase-now", action="store_true", help="shift ticks to the current time (no verify)")
     p.add_argument("--no-verify", action="store_true")
-    p.add_argument("--host", default="localhost:9000")
+    p.add_argument("--host", help="host:port or connect string (default $QDB_CLIENT_CONF, else localhost:9000)")
     a = p.parse_args()
     m = json.loads(a.manifest.read_text())
     root = Path(m["copy_root"])
@@ -159,7 +160,7 @@ def main() -> None:
     merged = heapq.merge(*streams, key=lambda x: (x[0], x[1], x[2], x[3]))
     t0 = time.perf_counter()
     first, sent = None, 0
-    with questdb.connect(f"ws::addr={a.host};") as db, db.sender() as sender:
+    with connect(a.host) as db, db.sender() as sender:
         for ts, _, _, _, live, syms, vals in merged:
             if a.speed > 0:
                 first = first if first is not None else ts
@@ -182,10 +183,10 @@ def main() -> None:
         n_hist = scalar(a.host, f"SELECT count() FROM {ident(n)} WHERE {win}")
         line = {"table": n, "live_rows": n_live, "history_rows": n_hist}
         if not a.no_verify and not a.rebase_now:
-            with tempfile.TemporaryDirectory() as tmp:
+            with tempfile.TemporaryDirectory() as tmp, connect(a.host) as db:
                 fl, fh = Path(tmp) / "live.csv", Path(tmp) / "hist.csv"
-                export_csv(a.host, f"SELECT * FROM {ident(live)}", fl)
-                export_csv(a.host, f"SELECT * FROM {ident(n)} WHERE {win}", fh)
+                fetch_csv(db, f"SELECT * FROM {ident(live)}", fl)
+                fetch_csv(db, f"SELECT * FROM {ident(n)} WHERE {win}", fh)
                 line["verify"] = compare(fh, fl, ordered=True, unordered_limit_mb=500)
             ok = ok and line["verify"]["status"] == "PASS"
         else:
