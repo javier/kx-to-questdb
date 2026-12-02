@@ -2,6 +2,23 @@
 
 Newest first. Times UTC.
 
+## 2026-12-02 (late): dashboards mapping for the notebook dashboards PR
+
+- questdb/ui #635 (draft, "feat: notebook dashboards") adds to
+  `apply_notebook_state`: `chart_config.visual` (16 components),
+  `custom_option_json` (ECharts options, no JavaScript), new presets
+  (heatmap, band, rangeBar, boxplot, events), `formats`, `interactions`
+  (click and brush set variables), `grid_mode`, `chart_sync`; plus
+  `get_cell` render reports and cell images. Read from the PR's
+  `shared-definitions.json` at `dc223d4`, diffed against `main`.
+- `MAPPING.md` has a "Pending" section mapping KX widgets to it: Heatmap,
+  Gauge, Bullet, Sankey, Sunburst, Graph, GeoMap points, Trade (order book),
+  grid formats and selections, ChartGL bounds, heatmap layers, horizontal
+  bars, bubbles and annotations; Radar, TreeView, Contour and ChartVega
+  through custom charts. Still gaps: Chart3D, CompareChart, write-back,
+  buttons and navigation, notifications, popups, themes, push streaming.
+  `convert_dashboard.py` is unchanged until the PR merges.
+
 ## 2026-12-02 (night): infinity blind spot closed; TLS and tokens
 
 - REST's JSON and `/exp` CSV print an infinite double as null or an empty

@@ -580,7 +580,14 @@ for them.
   `tls_verify=unsafe_off`.
 - Dashboards: no equivalent for actions, write-back forms, notifications,
   popups; streaming becomes 1 second polling; several component types fall
-  back to tables.
+  back to tables. A draft Web Console pull request (questdb/ui #635, notebook
+  dashboards) adds components (gauge, bullet, treemap, sunburst, Sankey,
+  graph, map, order book, stat tiles), custom ECharts charts, column formats
+  and click-to-variable interactions, which would map most of those
+  component types and selections. The mapping is drafted in
+  `plugin/skills/dashboards/MAPPING.md` ("Pending"); the converter adopts it
+  once the PR merges. Write-back, buttons and navigation, notifications,
+  popups, 3D charts and push streaming stay gaps.
 - Performance: QuestDB timings exist only QuestDB against QuestDB (index
   variants). No kdb+ performance comparison has been made or will be
   published from this work.
