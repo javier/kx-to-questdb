@@ -14,8 +14,10 @@ data movement and every comparison, so every claim of "migrated" or
 No KX binary (kdb+, KDB-X, PyKX) is installed or run anywhere in this
 project. See [Licensing](#licensing-and-credits).
 
-Status: proof of concept. Everything below has been run end to end; the
-main open item is validation against output from a real kdb+ process (see
+Status: proof of concept. Everything below has been run end to end, but
+never against output from q: this project has not tested anything against
+kdb+, KDB-X or any other q process. To use it on a real system, validate
+every translation against kdb+ output captured from your own system (see
 [Limits](#limits-and-open-items)).
 
 ---
@@ -150,9 +152,9 @@ converted dashboards to a live console).
 
 ## What the kdb+ side provides
 
-The plugin never runs q. The customer runs these on their kdb+ system (the
-q here has not been run by this project, since no KX binary is used; treat
-it as a starting point).
+The plugin never runs q. The customer runs these on their kdb+ system. This
+project has never run them, since no KX binary is used: treat them as a
+starting point and check them on your system.
 
 1. **Each table exported**, one directory per table, with the HDB partition
    in the path. Parquet is best (PyKX, arrowkdb or any exporter); q CSV
@@ -510,7 +512,8 @@ Python following q semantics, and written in q's CSV text formats. No KX
 code is used. They are our reading of q, not output of a q process, so
 they test the pipeline and the translator against our understanding of q;
 a misunderstanding shared by the generator and the translator would not be
-caught (both come from the same model). Real kdb+ output closes that gap.
+caught (both come from the same model). Only references captured from your
+own kdb+ system close that gap.
 
 ### TAQ benchmark
 
@@ -557,11 +560,15 @@ for them.
 
 ## Limits and open items
 
-- **No real kdb+ output yet.** TAQ references are KX's DuckDB queries
-  corrected to q semantics; synthetic references are our Python reading of
-  q, checked claim by claim against KX's q reference (code.kx.com).
-  Running the reference capture on a real kdb+ system is the next proof.
-- The q snippets for the customer side have not been run here.
+- **Never tested against q.** No reference in this repository came from
+  kdb+, KDB-X or any other q process. TAQ references are KX's DuckDB
+  queries corrected to q semantics; synthetic references are our Python
+  reading of q, checked claim by claim against KX's q reference
+  (code.kx.com). Before relying on a translation, validate it with the
+  harness against output captured from your own kdb+ system; that is the
+  only reference the plugin treats as ground truth.
+- The q snippets for the customer side have never been run by this
+  project.
 - Formats: Parquet and q CSV. Reading kdb+'s own splayed or partitioned
   binary files directly is not supported.
 - Types without a rule load as VARCHAR with a note to review (mixed lists,
@@ -606,5 +613,6 @@ q queries and our corrections of its DuckDB queries are derived works) and
 KX code, binary or documentation is included. kdb+, q and KX are trademarks
 of KX Systems, Inc.; this project is not affiliated with or endorsed by KX.
 
-No result here was produced with a KX binary, which is why every reference here comes from DuckDB queries checked
-against q semantics or from Python.
+No kdb+, KDB-X or PyKX binary was installed or run for this project, which
+is why every reference here comes from DuckDB queries checked against q
+semantics or from Python.

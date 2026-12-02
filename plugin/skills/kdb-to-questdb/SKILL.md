@@ -8,8 +8,9 @@ description: Migrate kdb+/q systems to QuestDB. Use when translating q or qsql q
 Status: sections marked "validated" are backed by the shadow harness over
 the NYSE TAQ benchmark (84 queries plus 21 held-out) and a synthetic
 non-TAQ export covering every q type (9 queries); the rest is reasoned from
-documentation and must be checked against real output. No reference so far
-came from a real kdb+ process.
+documentation. None of it was tested against q: no reference came from
+kdb+, KDB-X or any q process. Validate every translation against output
+captured from the customer's own kdb+ system.
 
 Load the `questdb` skill too: it holds QuestDB SQL syntax and its traps. This
 skill covers only what is specific to coming from kdb+.
