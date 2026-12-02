@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.10"
-# dependencies = ["questdb>=4", "pyarrow>=15", "numpy"]
+# dependencies = ["questdb>=4", "pyarrow>=15", "numpy", "pandas"]
 # ///
 """Shadow-query validation harness: run QuestDB translations of q queries and
 compare each result with the reference output (kdb+ output saved as CSV, or
@@ -97,9 +97,17 @@ def strip_comments(sql: str) -> str:
     return "\n".join(l for l in lines if not l.lstrip().startswith("--")).strip().rstrip(";")
 
 
+PORT = "--port "
+
+
 def load_translations(path: Path) -> dict:
     if path.is_dir():
-        return {f.stem: strip_comments(f.read_text()) for f in sorted(path.glob("*.sql"))}
+        out = {f.stem: strip_comments(f.read_text()) for f in sorted(path.glob("*.sql"))}
+        for f in sorted(path.glob("*.py")):  # Python ports, see kdbmig/port.py
+            if f.stem in out:
+                raise SystemExit(f"{f.stem}: both {f.stem}.sql and {f.stem}.py; keep one")
+            out[f.stem] = PORT + str(f.resolve())
+        return out
     if path.suffix == ".jsonl":
         return {str(r["id"]): r["sql"] for r in read_jsonl(path)}
     out = {}
@@ -175,6 +183,7 @@ def main() -> None:
     from kdbmig.qwp import connect, fetch_csv
 
     params = load_params(a.params)
+    a.raw_params = json.loads(a.params.read_text()) if a.params else {}
     queries = load_queries(a.queries)
     trans = load_translations(a.translations)
     (a.out / "output").mkdir(parents=True, exist_ok=True)
@@ -208,16 +217,29 @@ def run_one(db, fetch_csv, a, qid, meta, sql, params) -> dict:
     else:
         got = a.out / "output" / f"{qid}.csv"
         try:
-            text = substitute(sql, params)
-            if a.hint:
-                text = re.sub(r"(?i)\bSELECT\b", f"SELECT /*+ {a.hint} */", text)
-            rec["seconds"] = round(fetch_csv(db, text, got), 3)
+            if sql.startswith(PORT):
+                from kdbmig.port import run_to_csv
+                rec["port"] = Path(sql[len(PORT):]).name
+                rec["seconds"] = round(run_to_csv(db, Path(sql[len(PORT):]), a.raw_params, got), 3)
+            else:
+                text = substitute(sql, params)
+                if a.hint:
+                    text = re.sub(r"(?i)\bSELECT\b", f"SELECT /*+ {a.hint} */", text)
+                rec["seconds"] = round(fetch_csv(db, text, got), 3)
             rel = a.float_rel.get(qid, meta.get("float_rel"))
             if rel is not None:
                 rec["float_rel"] = rel
             rec.update(compare(ref, got, meta["ordered"], a.unordered_limit, rel))
         except Exception as e:  # noqa: BLE001 - every failure is a result
-            rec.update(status="ERROR", reason=str(e)[:800])
+            reason = str(e)[:800]
+            if sql.startswith(PORT):  # a port's own bug: keep where it happened
+                import traceback
+                tb = traceback.extract_tb(e.__traceback__)
+                here = [f for f in tb if f.filename == sql[len(PORT):]]
+                if here:
+                    reason += f" (at line {here[-1].lineno}: {here[-1].line})"
+                reason = f"{type(e).__name__}: {reason}"
+            rec.update(status="ERROR", reason=reason)
         if not a.keep and got.exists() and rec.get("status") == "PASS":
             got.unlink()
     return rec

@@ -43,7 +43,7 @@ from pathlib import Path
 
 PLUGIN = Path(__file__).resolve().parent.parent
 SCRIPTS = PLUGIN / "scripts"
-TAKES_HOST = {"load", "verify_load", "harness", "qsql", "replay", "fill_translations"}
+TAKES_HOST = {"load", "verify_load", "harness", "qsql", "qpy", "replay", "fill_translations"}
 SECRETS = ("QDB_TOKEN", "QDB_USERNAME", "QDB_PASSWORD")
 SECRET_KEYS = re.compile(r"((?:^|;)\s*(?:token|password|pass)=)((?:[^;]|;;)*)", re.I)
 

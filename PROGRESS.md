@@ -2,6 +2,36 @@
 
 Newest first. Times UTC.
 
+## 2026-12-02 (late night): Python ports for q that SQL cannot express
+
+- A translation can now be `translations/<id>.py`: `run(db, params)` reads
+  over QWP and returns q's result; a write-back port also sets `RESULT_SQL`.
+  The harness runs a port with the same comparison; it runs a write-back
+  port twice, then reads `RESULT_SQL`, so a port that duplicates rows on a
+  rerun fails (`kdbmig/port.py`). `qpy.py` lets the translator try a port
+  (`--allow-write` required for write-back). `queries.jsonl` lines carry the
+  q source of the functions a query calls in `functions`.
+- The q-translator agent, the translate and validate skills and the
+  kdb-to-questdb skill ("Python ports": scan, over, `update ... by`, null
+  comparisons, stable sorts, `lj` with duplicate keys) describe it, each q
+  rule cited to code.kx.com.
+- `tests/schema2` gained `.risk.breaches` (running notional per user,
+  reset when a fill would exceed the account limit: a scan with a branch)
+  and `.risk.eod` (the same per trade date, appended to `riskEod`).
+  References follow q's documented rules: any value exceeds a null, so the
+  user without an account (null limit) resets on every fill; `0w` never
+  resets; a binary scan starts from `f[x; first y]`.
+- A translator agent given only queries.jsonl, assessment.md and the
+  plugin's instructions ported both blind; both pass. Schema2 is 11/11 plus
+  the correct SKIP; synthetic 9/9; replays identical.
+- Negative checks: the same port treating a null limit as "no limit" fails
+  (acc-005 breaches 0 against q's 1152); the write-back port without DEDUP
+  fails because every row is doubled after the second run.
+- `lj` with duplicate keys: q's reference calls duplicate-key operations
+  undefined (q/basics/dictsandtables); KX's query-scaling whitepaper shows
+  the join using the first value. The skill now cites both and says to flag
+  duplicates to the user.
+
 ## 2026-12-02 (late): dashboards mapping for the notebook dashboards PR
 
 - questdb/ui #635 (draft, "feat: notebook dashboards") adds to

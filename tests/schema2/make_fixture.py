@@ -343,6 +343,67 @@ def main() -> None:
     add("risk_report", ".risk.report[`acc-001; 2026.07.01]", None, [],
         desc="server-side q function: translator must skip")
 
+    # 11-12. q functions SQL cannot express (a scan with a reset), with their
+    # source, as the kdb+ side provides it: must become Python ports.
+    # References follow q semantics (code.kx.com/q): `lj` with a keyed table;
+    # a user without an account gets a null limit, and "any value exceeds a
+    # null" (q/basics/comparison, "Nulls"), so `l<x+y` is true and that user
+    # resets on every fill; 0w never resets; a binary scan `x f\y` starts
+    # from f[x; first y] and yields one result per item of y
+    # (q/ref/accumulators, "Binary application"), per group under `by`; keyed
+    # results sort by key; `xasc` is stable.
+    funcs = (
+        "/ running notional per user in time order; reset to zero when a fill would\n"
+        "/ take it above the user's limit (accounts.limit; users without an account\n"
+        "/ get a null limit)\n"
+        ".risk.expo:{[t]\n"
+        "  t:t lj `user xkey select user, lim:limit from accounts;\n"
+        "  update expo:{[l;x;y] $[l<x+y; 0f; x+y]}[first lim]\\[0f; notional] by user from t}\n"
+        "\n"
+        ".risk.breaches:{[]\n"
+        "  t:`ts xasc select ts, user, notional:qty*price from executions;\n"
+        "  select breaches:sum expo=0f, expo:last expo by user from .risk.expo t}\n"
+        "\n"
+        "riskEod:([] date:`date$(); user:`symbol$(); breaches:`long$(); expo:`float$())\n"
+        "\n"
+        "/ end of day job: per-user state for one trade date, appended to riskEod\n"
+        ".risk.eod:{[d]\n"
+        "  t:`ts xasc select ts, user, notional:qty*price from executions where tradeDate=d;\n"
+        "  r:0!select breaches:sum expo=0f, expo:last expo by user from .risk.expo t;\n"
+        "  `riskEod upsert `date`user`breaches`expo xcols update date:d from r;}\n")
+    limit = {x[0]: x[3] for x in acc}  # users without an account: no key, null limit
+
+    def risk(rows):
+        """rows: fills in table order -> {user: (breaches, expo)} as q computes it"""
+        rows = sorted(rows, key=lambda f: f["ts"])  # `ts xasc` is stable
+        state = {}
+        for f in rows:
+            u = f["user"]
+            y = float(pa.scalar(f["qty"], pa.float32()).as_py()) * f["price"]
+            b, x = state.get(u, (0, 0.0))
+            lim = limit.get(u)
+            if lim is None or lim < x + y:  # q: a null limit is less than any number
+                b, x = b + 1, 0.0
+            else:
+                x = x + y
+            state[u] = (b, x)
+        return state
+
+    r = risk(fills)
+    add("risk_breaches", ".risk.breaches[]", ["user", "breaches", "expo"],
+        [[u, r[u][0], q_float(r[u][1])] for u in sorted(r)],
+        desc="scan with a reset per user (not expressible in SQL): Python port")
+    rows = []
+    for d in sorted({f["tradeDate"] for f in fills}):
+        r = risk([f for f in fills if f["tradeDate"] == d])
+        ds = (dt.date(2000, 1, 1) + dt.timedelta(days=d)).strftime("%Y.%m.%d")
+        rows += [[ds, u, r[u][0], q_float(r[u][1])] for u in sorted(r)]
+    add("risk_eod", ".risk.eod each 2026.07.01 2026.07.02; select from riskEod",
+        ["date", "user", "breaches", "expo"], rows,
+        desc="end of day job writing a table (write-back): Python port, safe to rerun")
+    for q in queries[-2:]:
+        q["functions"] = funcs
+
     with open(out / "queries.jsonl", "w") as f:
         for q in queries:
             f.write(json.dumps(q) + "\n")

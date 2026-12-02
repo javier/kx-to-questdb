@@ -96,7 +96,12 @@ def formatter(arr_type, qtype: str):
 def fetch_csv(db, query: str, out: Path) -> float:
     """Run a query over QWP and write the result as CSV. Returns seconds."""
     t0 = time.perf_counter()
-    table = db.query(query).to_arrow()
+    table_csv(db.query(query).to_arrow(), out)
+    return time.perf_counter() - t0
+
+
+def table_csv(table, out: Path) -> None:
+    """Write an Arrow table in the harness's CSV layout (see module doc)."""
     fmts = []
     for f in table.schema:
         meta = f.metadata or {}
@@ -109,7 +114,6 @@ def fetch_csv(db, query: str, out: Path) -> float:
             for col, (prep, fmt) in zip(batch.columns, fmts):
                 cols.append([fmt(v) for v in (prep(col) if prep else col).to_pylist()])
             w.writerows(zip(*cols))
-    return time.perf_counter() - t0
 
 
 def query_row(db, query: str) -> list:

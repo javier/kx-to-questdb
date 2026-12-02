@@ -7,7 +7,8 @@ argument-hint: "[query ids, default all without a translation]"
 # Translate q queries
 
 Inputs in the migration directory: `queries.jsonl`, `assessment.md`,
-`params.json`, loaded tables. Output: `translations/<id>.sql`.
+`params.json`, loaded tables. Output: `translations/<id>.sql`, or
+`translations/<id>.py` (a Python port) for q that SQL cannot express.
 
 ## Query inventory
 
@@ -17,6 +18,11 @@ per query: `{"id": "vwap_by_sym", "q": "select ...", "ordered": true,
 "description": "..."}`. Ids become file names: letters, digits, `_`, `-`.
 Set `ordered: false` only when the q result order is not defined. Variables
 the queries use go in `params.json`.
+
+When a query calls q functions (gateway functions, analytics, end of day
+jobs), put their q source in a `functions` field on that line: with the
+source, a translator can port what SQL cannot express to Python
+(`translations/<id>.py`); without it, the query can only be skipped.
 
 ## Run the translators
 
@@ -29,7 +35,9 @@ the queries use go in `params.json`.
    - that the QuestDB instance is reachable with `kdbmig run qsql`,
    - nothing from `reference/`. Do not paste reference rows into prompts.
 3. When they finish, check every id has a file, and list the skipped ones
-   with their reasons.
+   with their reasons and the ported ones (`.py`). Ports are code that runs
+   against the customer's QuestDB: show the user each one, and every
+   write-back port's target table, before validation runs them.
 
 The translators never see kdb+ output. Validation is the next step:
 `/kdb-to-questdb:validate`.

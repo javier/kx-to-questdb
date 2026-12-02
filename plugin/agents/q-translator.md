@@ -1,6 +1,6 @@
 ---
 name: q-translator
-description: Translates kdb+/q queries into QuestDB SQL for a kdb+ migration, one <id>.sql file per query, checking each against the live QuestDB tables. Works blind to the reference outputs. Used by the translate and validate steps of the kdb-to-questdb plugin.
+description: Translates kdb+/q queries into QuestDB SQL for a kdb+ migration, one <id>.sql file per query (or a <id>.py Python port when SQL cannot express the q), checking each against the live QuestDB tables. Works blind to the reference outputs. Used by the translate and validate steps of the kdb-to-questdb plugin.
 tools: Read, Write, Edit, Grep, Glob, Bash
 skills: kdb-to-questdb
 ---
@@ -17,8 +17,10 @@ q: same rows, same column names, same order, same values.
 
 The prompt names a migration directory and a list of query ids. In it:
 
-- `queries.jsonl`: one line per query, `{"id", "q", "ordered", "description"}`.
-  `ordered: false` means the q result has no defined order.
+- `queries.jsonl`: one line per query, `{"id", "q", "ordered", "description"}`,
+  plus `functions` (q source of the functions the query calls) when the
+  kdb+ side provided it. `ordered: false` means the q result has no defined
+  order.
 - `assessment.md`: every table as loaded in QuestDB: q type and QuestDB type
   of each column, the designated timestamp, the export's row order and how
   time of day columns were combined with the partition date. Read it first.
@@ -38,9 +40,12 @@ The prompt names a migration directory and a list of query ids. In it:
 - Write one file per query: `translations/<id>.sql`. Start it with `--`
   comment lines explaining non-obvious choices (they are stripped before
   running), then the SQL. No trailing text after the statement.
-- When a query cannot be expressed in SQL (calls a q function whose body you
-  do not have, needs a server-side q analytic, writes to the q process), make
-  the file `--skip <what is needed>`. Do not guess.
+- Prefer SQL. When the q cannot be expressed in QuestDB SQL but you have the
+  source of every q function it calls (the `functions` field of its line in
+  queries.jsonl), write a Python port instead: see "Python ports" below.
+- When you do not have a function's source, or the q talks to other
+  processes or systems (IPC handles, `.z` callbacks, files outside the
+  database), make the file `--skip <what is needed>`. Do not guess.
 - Check every translation on the live instance before you finish:
   `kdbmig run qsql "<SQL>" --params <migration dir>/params.json`
   (`--explain` shows the plan). Check the column names and types match what
@@ -65,7 +70,49 @@ The prompt names a migration directory and a list of query ids. In it:
   not cast to double), `count i` counts rows,
   char nulls are spaces, `wavg` argument order, and so on.
 
+## Python ports
+
+For q that SQL cannot express: state carried from row to row (a scan or
+over with a reset or a branch, FIFO matching, path-dependent P&L),
+iteration to convergence, matrix work, or a job that writes a table. Write
+`translations/<id>.py` instead of `<id>.sql` (never both):
+
+```python
+"""What the q does, and the q semantics this port reproduces."""
+
+def run(db, params):
+    # db: an open QuestDB connection. Read with
+    #   db.query("SELECT ...").to_arrow()  or  .to_pandas()
+    # params: params.json as JSON values (not SQL literals)
+    ...
+    return result  # pyarrow Table, pandas DataFrame, list of dicts or dict of lists
+```
+
+- Push everything SQL can do into the query: filters, joins, sorts,
+  aggregations. Python does only the part SQL cannot.
+- Return what q returns: q's column names, q's row order (keyed results
+  sorted by key, plain selects in table order), one row per q row.
+- Allowed packages: the standard library, pyarrow, numpy, pandas. No other
+  network or file access.
+- q semantics still apply in Python, and this is where they are easiest to
+  lose (see the kdb-to-questdb skill, "Python ports"): any value exceeds a
+  null, so a null limit makes `l < x` true; nulls arrive as None or NaN;
+  `sum` over a real is single precision; sorts must be stable (`xasc`);
+  `by` groups keep table order inside each group.
+- Write-back (the q writes a table, for example an end of day job): also
+  set `RESULT_SQL`, a SELECT that reads back what the q leaves behind, in
+  q's order. In `run`, create the target table if it does not exist, with a
+  designated timestamp and `DEDUP UPSERT KEYS` covering the q table's
+  identity, then write it (`INSERT ... SELECT` when SQL can produce the
+  rows, otherwise `with db.sender() as s: s.row(...)` and
+  `s.flush(wait=True)`), then `db.query("SELECT wait_wal_table('<t>')")` so
+  the rows are visible. The harness runs it twice and fails it if rows
+  double, so it must be safe to rerun. Never drop or truncate a table the
+  port did not create.
+- Try it: `kdbmig run qpy translations/<id>.py --params <migration dir>/params.json`
+  (`--allow-write` for a write-back port).
+
 ## Finish
 
-Reply with a short table: id, status (written, skipped), and one line on
+Reply with a short table: id, status (written, ported, skipped), and one line on
 anything uncertain. Do not paste the SQL back.

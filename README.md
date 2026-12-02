@@ -67,9 +67,13 @@ export 1: an order book in **month** partitions with price and size arrays
 datetimes as float days), unique order ids, a symbol-list column; a q CSV
 with commas, quotes, newlines and Unicode inside strings, `0w` and null
 dates, columns named `limit`, `date`, `user`, `index`; durations that are
-negative or longer than a day; an empty table. Load verified; blind
-translation **9/9 plus the one correct SKIP** (a call to a q function whose
-body is not available, which the translator refused to guess); replay
+negative or longer than a day; an empty table; two q functions that SQL
+cannot express (a running exposure per user that resets at the user's
+limit, and an end of day job that writes it to a table). Load verified;
+blind translation **11/11 plus the one correct SKIP**: 9 queries as SQL,
+the two functions as Python ports (the end of day job passes when run
+twice, so reruns do not duplicate rows), and a call to a q function whose
+body is not available, which the translator refused to guess; replay
 identical.
 
 What the numbers say: a capable model that checks its own work translates
@@ -297,9 +301,17 @@ Put the queries in `queries.jsonl` and their variables in `params.json`:
 `/kdb-to-questdb:translate` starts `q-translator` agents in batches. Each
 writes `translations/<id>.sql`, tries every statement on the live tables
 with `kdbmig run qsql "<SQL>" --params params.json`, and never opens the
-reference outputs. A query that cannot be expressed in SQL (a q function
-whose body is not available, a write to the q process) becomes
-`--skip <reason>`.
+reference outputs.
+
+When the q cannot be expressed in SQL but its functions' source is in
+`queries.jsonl` (field `functions`), the translator writes a Python port,
+`translations/<id>.py`, instead: a `run(db, params)` that reads with SQL
+over QWP and does in Python only what SQL cannot (a loop that carries state
+from row to row, a job that writes a table). `kdbmig run qpy
+translations/<id>.py` tries it; a port that writes to QuestDB runs only
+with `--allow-write`. Without the source, or when the q talks to other
+processes, the query becomes `--skip <reason>`. Review every port before
+validation: it is code that runs against your QuestDB.
 
 ### 4. Validate
 
@@ -361,6 +373,7 @@ every KX component, how it maps and with what fidelity.
 | `params.json` | you | q variable values: strings, numbers, lists, or `{"raw": "..."}` inserted as is; used as `{name}` in SQL |
 | `reference/<id>.csv` | kdb+ side | q output of each query |
 | `translations/<id>.sql` | translator | SQL, with leading `--` comment lines as notes (stripped before running), or `--skip <reason>` |
+| `translations/<id>.py` | translator | Python port for q that SQL cannot express: `run(db, params)` returns q's result; a write-back port also sets `RESULT_SQL`, which the harness reads after running it twice |
 | `runs/<n>/results.jsonl`, `summary.json` | harness | one record per query; counts per status |
 | `verify.json` | verify_load | per table and column, any statistic that differs |
 | `views.sql` | you | materialized views for replay, `{prefix}` for the live table prefix |
@@ -544,7 +557,7 @@ for them.
 | `plugin/skills/` | `migrate`, `assess`, `load`, `translate`, `validate`, `replay`, `dashboards`, and `kdb-to-questdb` (type and query mapping knowledge) |
 | `plugin/agents/q-translator.md` | The translator agent |
 | `plugin/bin/kdbmig` | Runs scripts locally or over SSH |
-| `plugin/scripts/` | `assess`, `stage`, `load`, `verify_load`, `harness`, `qsql`, `replay`, `convert_dashboard`, `fill_translations`, and the `kdbmig/` library |
+| `plugin/scripts/` | `assess`, `stage`, `load`, `verify_load`, `harness`, `qsql`, `qpy`, `replay`, `convert_dashboard`, `fill_translations`, and the `kdbmig/` library |
 | `.claude-plugin/marketplace.json` | Marketplace entry for installing from this repository |
 | `tests/synthetic/`, `tests/schema2/` | Fixture generators, blind translations, end to end runners |
 | `examples/taq/` | TAQ as a plugin migration: overrides, views, parameters, assessment, verify report, dashboards fixture, runners |
@@ -571,8 +584,10 @@ for them.
   binary files directly is not supported.
 - Types without a rule load as VARCHAR with a note to review (mixed lists,
   nested lists beyond numeric ones, enumerations other than sym).
-- q code that is not query-shaped (server-side functions, CEP in the RDB,
-  writes back to q) is reported for a person, not translated.
+- q functions become Python ports only when their source is provided; the
+  two tested here are a stateful scan and an end of day write. Event-driven
+  q (`.u.upd` handlers, timers, complex event processing in the RDB) and q
+  that calls other processes are reported for a person, not translated.
 - TLS was tested against open source QuestDB behind a TLS proxy: self-signed
   with `tls_verify=unsafe_off`, a private CA with `tls_roots`, and the
   refusal when neither is set, for both REST and QWP. Token delivery was

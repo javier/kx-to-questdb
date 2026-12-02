@@ -39,8 +39,17 @@ kdbmig run harness --queries queries.jsonl --translations translations --referen
 ```
 
 Statuses: PASS, ORDER (same rows, different order), FAIL (first differing
-row and column), ERROR (QuestDB rejected the SQL), MISSING, SKIP, NOREF.
+row and column), ERROR (QuestDB rejected the SQL, or a Python port raised:
+the record names the port line), MISSING, SKIP, NOREF.
 Fetch `runs/<n>/results.jsonl` back if remote.
+
+Python ports (`translations/<id>.py`) run in the harness with the same
+comparison. A write-back port (it sets `RESULT_SQL`) writes to QuestDB: the
+harness runs it twice, then compares what `RESULT_SQL` reads back, so a port
+that duplicates rows on a rerun fails. Its reference is the q table the job
+leaves behind (`select from <table>` after running it on the kdb+ side). Run
+the harness only against a QuestDB where those writes are acceptable, and
+tell the user which tables write-back ports will create.
 
 ## Fix rounds
 

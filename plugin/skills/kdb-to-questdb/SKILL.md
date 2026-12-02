@@ -154,7 +154,7 @@ partition date.
 | `count distinct x` | `count_distinct(x)`, plus 1 when x has a null: `count_distinct(x) + max(CASE WHEN x IS NULL THEN 1 ELSE 0 END)` | q's `distinct` keeps a null as a value and `count` counts items; QuestDB's `count_distinct` ignores nulls (checked: a, a, null gives 1). |
 | `sym like "ZB*"` | `sym LIKE 'ZB%'` | `*` becomes `%`, `?` becomes `_`. |
 | `ex in "PQ"` (char list) | `ex IN ('P', 'Q')` | |
-| `t lj `k xkey r` | `LEFT JOIN r ON t.k = r.k` | One result row per left row, in left order (code.kx.com/q/ref/lj). A SQL join multiplies rows when `r` has duplicate keys, while `lj` takes the first row of `r` for each key (a keyed table lookup returns the first match): keep only that row, e.g. `row_number() OVER (PARTITION BY k ORDER BY <r's table order>) = 1` in a subquery on `r`. Validate against q output when `r` has duplicates. |
+| ``t lj `k xkey r`` | `LEFT JOIN r ON t.k = r.k` | One result row per left row, in left order (code.kx.com/q/ref/lj). A SQL join multiplies rows when `r` has duplicate keys. q calls operations on duplicate keys undefined (code.kx.com/q/basics/dictsandtables), and KX's query-scaling whitepaper shows the join using only the first value for a duplicated key (code.kx.com/q/wp/query-scaling): keep the first row per key, e.g. `row_number() OVER (PARTITION BY k ORDER BY <r's table order>) = 1` in a subquery on `r`, tell the user `r` has duplicates, and validate against q output. |
 | `wj[w; `sym`time; t; (q; (max; `ask); (min; `bid))]` with `w = (-2s; 0)` | `t WINDOW JOIN q ON (t.sym = q.sym) RANGE BETWEEN 2 seconds PRECEDING AND 0 seconds PRECEDING INCLUDE PREVAILING` with `max(q.ask)`, `min(q.bid)` | `wj` includes the quote prevailing at the window start; `wj1` only quotes inside the window (`EXCLUDE PREVAILING`) (code.kx.com/q/ref/wj). For an empty window `wj1` applies each aggregate to an empty list, so `count` is 0 in both, but `max` gives `-0W` and `sum` 0 in q (code.kx.com/q/ref/max, /sum) while QuestDB gives NULL: wrap with `coalesce` where the consumer relies on q's value. |
 | `sums differ x` (run ids) | `CASE` on `lag` + running `sum`, then `::long` | The window sum is DOUBLE. |
 | `x = (max;x) fby k` | `JOIN (SELECT k, max(x) m FROM t GROUP BY k) ON keys WHERE t.x = m` | Hash JOIN keeps the left table's order. |
@@ -164,6 +164,33 @@ partition date.
 | `value[dict] bin time` / step dict lookup | `ASOF JOIN` to the dictionary loaded as a table with a designated timestamp | Group by the bucket bound when q groups on the bin index; by the name when q uses the step dictionary. |
 | `.pvt.pivot select ... by k, p` | `(...) PIVOT (avg(v) FOR p IN (SELECT DISTINCT p FROM ... ORDER BY p) GROUP BY k) ORDER BY k` | The dynamic `IN (SELECT DISTINCT ...)` makes columns exactly the values present; a single unaliased aggregate names columns by the bare value, as `.pvt.pivot` does. |
 | `fills` after a pivot | forward fill in long form before pivoting: grid of keys x pivot values, `last_value(v) IGNORE NULLS OVER (PARTITION BY p ORDER BY k)`, then PIVOT | `SAMPLE BY ... FILL(PREV)` would add buckets q does not have. |
+
+## Python ports (q that SQL cannot express)
+
+QuestDB SQL has no recursive CTEs (its `WITH` takes plain subqueries,
+questdb.com/docs/query/sql/with) and no user-defined functions, so q
+that carries state from row to row (a scan with a reset or a branch, FIFO
+matching, path-dependent P&L), iterates to convergence or writes tables in
+a job becomes a Python port (`translations/<id>.py`, contract in the
+q-translator agent). SQL still does the reading, filtering, joining and
+grouping; Python does the loop. Rules from the q reference (code.kx.com):
+
+| q | Python | Source |
+|---|---|---|
+| `x f\y` (binary scan) | loop over `y` carrying the state, starting from `f(x, y[0])`, one result per item | q/ref/accumulators, "Binary application" |
+| `x f/y` (over) | the same loop, keep only the last value (`functools.reduce(f, y, x)`) | same |
+| `(f\)y` with no seed, `f` without a known identity | the first item of `y` is the first result, the loop starts at `y[1]` | q/ref/accumulators, "Unary application" |
+| `update c:f[...] by k from t` with a uniform `f` | per group in table order, results written back to each row's own position ("applied along the group in place") | q/ref/update, "By phrase" |
+| `select ... by k` | one row per key, sorted by key (no explicit order given) | q/ref/select |
+| `` `c xasc t `` | stable sort (`sorted`, `sort_values(kind="stable")`) | q/ref/asc ("the sort is stable") |
+| comparisons with a null | any value exceeds a null, and nulls of any type are equal: a null limit makes `lim < x` true. In Python a null arrives as `None` (raises on `<`) or `NaN` (every comparison false): test for it first | q/basics/comparison, "Nulls" |
+| `0w`, `-0w` | `math.inf`, `-math.inf` (QWP returns them as such) | q/basics/datatypes |
+| `$[c; a; b]` | `a if c else b` | q/ref/cond |
+| arithmetic on reals kept as reals (`sum` over a real is a real) | `numpy.float32` accumulation when q's result type is a real | q/ref/sum |
+| ``t lj `k xkey r`` | dict lookup by key, missing keys give nulls; with duplicate keys keep the first row and flag it (undefined in q) | q/ref/lj, q/basics/dictsandtables, q/wp/query-scaling |
+
+Read the data the port needs with one SQL query in the order q iterates
+(`ORDER BY` the q sort keys, ties in table order), not row by row.
 
 ## Validating translations
 
