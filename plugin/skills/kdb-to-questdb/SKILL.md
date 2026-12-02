@@ -60,7 +60,8 @@ skill covers only what is specific to coming from kdb+.
 - Row order: QuestDB returns rows by designated timestamp, ties in arrival
   order. Loading in kdb's table order reproduces a time-sorted kdb table
   exactly (validated on 759,435 trades, query 3). kdb HDBs are often sorted
-  `sym, time` (`p#sym`, as `.Q.dpft` writes them): there, a plain q select
+  `sym, time` with `p#sym` (`p#` asserts that equal values are adjacent,
+  code.kx.com/q/ref/set-attribute): there, a plain q select
   returns sym-major order and the translation needs `ORDER BY sym, time`
   (validated on the synthetic fixture). An HDB select over several dates
   returns date-major order, then the partition's own order. If an export is
@@ -126,7 +127,7 @@ partition date.
 | `a % b` | `a::double / b` | q `%` always returns float. `INT / INT` is integer division and `FLOAT / INT` stays FLOAT in QuestDB. Cast the numerator after computing it in its own type, so float32 rounding matches q. |
 | `0 % 0` | NULL in QuestDB, `0n` in q | Both are skipped by `avg`, so `avg` over a ratio with zero denominators matches q. (DuckDB gives NaN and poisons the average.) |
 | `avg`, `max`, `min`, `count i` | `avg`, `max`, `min`, `count()` | `count x` in q counts nulls too: use `count()`. |
-| `sum x` on real (`e`) | `sum(x::double)` | QuestDB GROUP BY `sum(FLOAT)` accumulates in float32 and drifts (11513951 vs 11514069.77 on 1.1e7). The window `sum` already returns DOUBLE. |
+| `sum x` on real (`e`) | `sum(x)` on the FLOAT column | q's `sum` over reals returns a real (domain and range table, code.kx.com/q/ref/sum), accumulated in single precision; QuestDB's GROUP BY `sum(FLOAT)` is also single precision. Do not cast to double: that gives a different number (11514069.77 against 11513951 on 1.1e7 values). Summation order changes the last digits, so validate with a float32 tolerance (`float_rel` 1e-4). An engine that sums reals in double (DuckDB) is not a q reference for these queries. The window `sum` returns DOUBLE. |
 | `w wavg x` | `weighted_avg(x, w)` | Argument order is swapped. |
 | `w wsum x` | `sum(w::double * x)` | |
 | `dev`, `sdev`, `var`, `svar` | `stddev_pop`, `stddev_samp`, `var_pop`, `var_samp` | `dev` is population. |
@@ -137,22 +138,22 @@ partition date.
 | `by exnames ex` (dictionary lookup) | `LEFT JOIN exnames e ON t.ex = e.ex`, group by `e.name` aliased `ex` | Keys missing from the dictionary form one null group that sorts first, in both systems. |
 | `select distinct` (first-appearance order) | `row_number() OVER ()`, `GROUP BY` with `min(rn)`, `ORDER BY` it | Bare `SELECT DISTINCT` has no order guarantee. |
 | `xdesc` / `xasc` | `ORDER BY ... DESC, time` | QuestDB ORDER BY is stable on the tested data. |
-| `n mavg x` | `avg(x) OVER (ORDER BY time ROWS BETWEEN n-1 PRECEDING AND CURRENT ROW)` | Window avg skips nulls like `mavg`. |
+| `n mavg x` | `avg(coalesce(x, 0)) OVER (ORDER BY time ROWS BETWEEN n-1 PRECEDING AND CURRENT ROW)` | q's `mavg` replaces nulls with zero (code.kx.com/q/ref/mavg) while QuestDB's window `avg` skips them: with nulls, 1 0N averages to 0.5 in q and 1.0 in QuestDB. Without nulls plain `avg(x)` is the same. The first n-1 results average the items so far in both. |
 | `sums x` | `sum(x) OVER (ORDER BY time ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)` | Returns DOUBLE. Ties at equal `time` keep table order. |
 | `... by sym` with `mavg`/`sums` (`update ... by sym`, `ungroup`) | add `PARTITION BY sym`; `ORDER BY sym, time` only when q's output is sym-major (`ungroup`) | `update ... by` keeps table order: no outer ORDER BY. |
 | `(<) prior x` / `differ` | `lag(x) OVER (PARTITION BY ... ORDER BY time)` | The first row compares against null: false in both. For `differ`, mark the first row with `row_number() = 1`. |
 | `deltas x` | `coalesce(x - lag(x) OVER (ORDER BY time), x)` | The first item is x itself, not null. |
-| `n mmax x`, `n mmin x`, `n msum x` | `max/min/sum(x) OVER (ORDER BY time ROWS BETWEEN n-1 PRECEDING AND CURRENT ROW)` | |
+| `n mmax x`, `n mmin x`, `n msum x` | `max/min/sum(x) OVER (ORDER BY time ROWS BETWEEN n-1 PRECEDING AND CURRENT ROW)` | Same when there are no nulls. With nulls (code.kx.com/q/ref/msum, /mmax, /mmin): `msum` counts a null as zero, so an all-null window is 0 in q and NULL in QuestDB (`sum(coalesce(x, 0))`); `mmax` carries the preceding maximum, which matches QuestDB skipping nulls; `mmin` treats null as the minimum, so any null in the window gives null in q while QuestDB skips it (`CASE WHEN sum(CASE WHEN x IS NULL THEN 1 ELSE 0 END) OVER w > 0 THEN NULL ELSE min(x) OVER w END`). |
 | `ema[a; x]` | `avg(x, 'alpha', a) OVER (ORDER BY time)` | Starts from the first value, like q. |
 | `select[n]` / `select[-n]` | `LIMIT n` / `LIMIT -n` | `LIMIT -n` returns the last n rows in table order. |
 | `n # `c xdesc t` | `ORDER BY c DESC, time LIMIT n`; when ties at equal time are possible, add `row_number() OVER ()` as the last key | `xdesc` is stable. |
 | `first x`, `last x` in an aggregate | `first(x)`, `last(x)` | Follow table order. |
 | q duplicate output names (`select first time, last time`) | alias the second `time1`, the third `time2` | q makes column names unique with numeric suffixes. |
-| `count distinct x` | `count_distinct(x)` | |
+| `count distinct x` | `count_distinct(x)`, plus 1 when x has a null: `count_distinct(x) + max(CASE WHEN x IS NULL THEN 1 ELSE 0 END)` | q's `distinct` keeps a null as a value and `count` counts items; QuestDB's `count_distinct` ignores nulls (checked: a, a, null gives 1). |
 | `sym like "ZB*"` | `sym LIKE 'ZB%'` | `*` becomes `%`, `?` becomes `_`. |
 | `ex in "PQ"` (char list) | `ex IN ('P', 'Q')` | |
-| `t lj `k xkey r` | `LEFT JOIN r ON t.k = r.k` | Keeps the left table order. With duplicate keys in `r`, q takes the first match: deduplicate `r` first. |
-| `wj[w; `sym`time; t; (q; (max; `ask); (min; `bid))]` with `w = (-2s; 0)` | `t WINDOW JOIN q ON (t.sym = q.sym) RANGE BETWEEN 2 seconds PRECEDING AND 0 seconds PRECEDING INCLUDE PREVAILING` with `max(q.ask)`, `min(q.bid)` | `wj` includes the quote prevailing at the window start; `wj1` does not (`EXCLUDE PREVAILING`). An empty window gives -0w/0w in q and NULL in QuestDB. |
+| `t lj `k xkey r` | `LEFT JOIN r ON t.k = r.k` | One result row per left row, in left order (code.kx.com/q/ref/lj). A SQL join multiplies rows when `r` has duplicate keys: the q docs do not say which row `lj` uses then, so check `r` for duplicate keys and validate against q output before choosing one. |
+| `wj[w; `sym`time; t; (q; (max; `ask); (min; `bid))]` with `w = (-2s; 0)` | `t WINDOW JOIN q ON (t.sym = q.sym) RANGE BETWEEN 2 seconds PRECEDING AND 0 seconds PRECEDING INCLUDE PREVAILING` with `max(q.ask)`, `min(q.bid)` | `wj` includes the quote prevailing at the window start; `wj1` only quotes inside the window (`EXCLUDE PREVAILING`) (code.kx.com/q/ref/wj). An empty window gives NULL in QuestDB; the q docs do not state what `wj1` returns for one, so validate that case against q output. |
 | `sums differ x` (run ids) | `CASE` on `lag` + running `sum`, then `::long` | The window sum is DOUBLE. |
 | `x = (max;x) fby k` | `JOIN (SELECT k, max(x) m FROM t GROUP BY k) ON keys WHERE t.x = m` | Hash JOIN keeps the left table's order. |
 | Several `fby` constraints in one where | a chain of CTEs, one per constraint | q applies where clauses left to right on the surviving rows. |
@@ -166,7 +167,7 @@ partition date.
 
 - Compare against real kdb output when you can. If you build a reference
   with another engine (DuckDB, Polars), check it against q semantics first:
-  on the KX TAQ benchmark 16 of KX's own DuckDB translations departed from q
+  on the KX TAQ benchmark 17 of KX's own DuckDB translations departed from q
   (pivot column names, NaN from 0/0 in averages, missing or unstable
   ORDER BY). KX's `compareOutput.q` would not flag the NaN cases, because a
   q null compares less than any number.

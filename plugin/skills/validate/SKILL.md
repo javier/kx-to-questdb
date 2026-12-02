@@ -13,15 +13,21 @@ customer's kdb+ system. For each query in queries.jsonl, with q variables set
 from params.json, run there:
 
 ```q
+\P 0                          / full precision: \P (default 7 digits) applies to text output
 r:0!value "<q text>";         / unkey keyed results
 `:reference/<id>.csv 0: csv 0: r
 ```
+
+Results that are reals (for example `sum` over a real column, which q
+returns as a real accumulated in single precision) differ in their last
+digits with summation order: give those queries `"float_rel": 1e-4` in
+queries.jsonl.
 
 Nested columns (lists per row) do not save to CSV: those queries need a
 different comparison and are reported, not guessed. If the reference comes
 from anything other than kdb+ (another engine, a hand-written expectation),
 it must be checked against q semantics before it is trusted: on KX's own
-TAQ benchmark, 16 of 84 DuckDB references departed from q.
+TAQ benchmark, 17 of 84 DuckDB references departed from q.
 
 ## Run the harness
 

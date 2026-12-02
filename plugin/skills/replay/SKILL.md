@@ -37,7 +37,7 @@ last value per key, running VWAP) and write those as materialized views in
 ```sql
 CREATE MATERIALIZED VIEW {prefix}bars_1m AS (
   SELECT time, sym, first(price) open, max(price) high, min(price) low,
-         last(price) close, sum(size::double) volume
+         last(price) close, sum(size) volume
   FROM {prefix}trade SAMPLE BY 1m) PARTITION BY DAY;
 CREATE MATERIALIZED VIEW {prefix}last_quote AS (
   SELECT time, sym, bid, ask FROM {prefix}quote

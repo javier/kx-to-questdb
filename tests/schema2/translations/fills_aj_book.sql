@@ -5,7 +5,7 @@
 -- first each on an empty book side (or no prevailing row) is a null float;
 -- array[1] gives NULL in both cases.
 WITH f AS (
-  SELECT instrument, ts AS time, price FROM fills LIMIT 400
+  SELECT instrument, ts AS time, price FROM executions LIMIT 400
 ),
 b AS (
   SELECT instrument, exchTime AS time, bidPx, askPx FROM book

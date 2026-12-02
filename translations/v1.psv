@@ -60,7 +60,7 @@ idx|query
 59|SELECT t.* FROM trade t JOIN (SELECT ex, sym, min(size) m FROM trade GROUP BY ex, sym) x ON t.ex = x.ex AND t.sym = x.sym WHERE t.size = x.m
 60|SELECT t.* FROM trade t JOIN (SELECT ex, sym, min(size) m FROM trade GROUP BY ex, sym) x ON t.ex = x.ex AND t.sym = x.sym WHERE t.size = x.m ORDER BY t.sym, t.time
 61|WITH w AS (SELECT sym, time, seq, lag(seq) OVER (PARTITION BY sym ORDER BY time) p FROM trade) SELECT sym, seqDecr FROM (SELECT sym, time, seq seqDecr FROM w WHERE seq < p ORDER BY sym, time)
-62|SELECT ex, timeBucket, cnt, size FROM (SELECT t.ex, b.bucket timeBucket, b.bound, count() cnt, sum(t.size::double) size FROM trade t ASOF JOIN timeBuckets b GROUP BY t.ex, b.bucket, b.bound ORDER BY t.ex, b.bound)
+62|SELECT ex, timeBucket, cnt, size FROM (SELECT t.ex, b.bucket timeBucket, b.bound, count() cnt, sum(t.size) size FROM trade t ASOF JOIN timeBuckets b GROUP BY t.ex, b.bucket, b.bound ORDER BY t.ex, b.bound)
 63|SELECT t.sym, b.bucket timeBucket, count() cnt, sum(t.size) size FROM (SELECT time, sym, size FROM trade WHERE corr != 0) t ASOF JOIN timeBuckets b GROUP BY t.sym, b.bucket ORDER BY t.sym, timeBucket
 64|SELECT sym, minute, o, h, l, c, s FROM (SELECT sym, time minute, first(price) o, max(price) h, min(price) l, last(price) c, sum(size) s FROM trade WHERE sym IN {fiftyInstrs} AND stop != '' SAMPLE BY 5m) ORDER BY sym, minute
 65|SELECT sym, minute, o, h, l, c, s FROM (SELECT sym, time minute, first(price) o, max(price) h, min(price) l, last(price) c, sum(size) s FROM trade WHERE sym IN {thousandInfreqInstrs} AND stop != '' SAMPLE BY 5m) ORDER BY sym, minute

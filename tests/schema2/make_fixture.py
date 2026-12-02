@@ -10,7 +10,7 @@ first fixture (tests/synthetic):
                                  two q timestamps; bid/ask price and size
                                  arrays of varying length, some empty; rows
                                  in receive order, NOT exchange-time order
-  fills.parquet                  written by an exporter that keeps q's raw
+  executions.parquet             written by an exporter that keeps q's raw
                                  integers: timestamp = ns since 2000.01.01,
                                  date = days since 2000, month = months since
                                  2000, datetime = float days; unique order ids
@@ -22,7 +22,7 @@ first fixture (tests/synthetic):
   sensors.parquet                no date anywhere; timespans that are
                                  durations (negative, over a day)
   empty.parquet                  zero rows
-  meta/                          meta for book (console), fills and accounts
+  meta/                          meta for book (console), executions and accounts
                                  (CSV); none for sensors and empty
 
 References are computed here in Python following q semantics, written as
@@ -138,7 +138,7 @@ def main() -> None:
         "index     | j\n"
         "exchTime  | p\n"
         "recvTime  | p\n"
-        "instrument| s   p\n"
+        "instrument| s   g\n"
         "bidPx     | F\n"
         "bidSz     | F\n"
         "askPx     | F\n"
@@ -179,8 +179,8 @@ def main() -> None:
         "settleMonth": pa.array([f["settleMonth"] for f in fills], pa.int32()),
         "entered": pa.array([f["entered"] for f in fills], pa.float64()),
         "tags": pa.array([f["tags"] for f in fills], pa.list_(pa.string())),
-    }), exp / "fills.parquet")
-    write_csv(meta / "fills.csv", ["c", "t", "f", "a"], [
+    }), exp / "executions.parquet")
+    write_csv(meta / "executions.csv", ["c", "t", "f", "a"], [
         ["ts", "p", "", "s"], ["orderId", "s", "", ""], ["user", "s", "accounts", "g"],
         ["instrument", "s", "", "g"], ["qty", "e", "", ""], ["price", "f", "", ""],
         ["fee", "f", "", ""], ["liquidity", "c", "", ""], ["tradeDate", "d", "", ""],
@@ -219,8 +219,11 @@ def main() -> None:
     # ------------------------------------------------ queries + references
     queries = []
 
-    def add(qid, q, header, rows, ordered=True, desc=""):
-        queries.append({"id": qid, "q": q, "ordered": ordered, "description": desc})
+    def add(qid, q, header, rows, ordered=True, desc="", float_rel=None):
+        rec = {"id": qid, "q": q, "ordered": ordered, "description": desc}
+        if float_rel:
+            rec["float_rel"] = float_rel
+        queries.append(rec)
         if header is not None:
             write_csv(ref / f"{qid}.csv", header, rows)
 
@@ -263,7 +266,7 @@ def main() -> None:
         if f["fee"] == f["fee"]:
             s[3] += f["fee"]
     add("fills_vwap_by_user_day",
-        "select vwap:qty wavg price, n:count i, fees:sum fee by user, tradeDate from fills where liquidity=\"T\"",
+        "select vwap:qty wavg price, n:count i, fees:sum fee by user, tradeDate from executions where liquidity=\"T\"",
         ["user", "tradeDate", "vwap", "n", "fees"],
         [[u, (dt.date(2000, 1, 1) + dt.timedelta(days=d)).strftime("%Y.%m.%d"), q_float(v[0] / v[1]), v[2], q_float(v[3])]
          for (u, d), v in sorted(g.items())],
@@ -271,7 +274,7 @@ def main() -> None:
     # 4. like on a VARCHAR id
     sel = [f for f in fills if f["orderId"].startswith("A1")]
     add("fills_like",
-        "select ts, orderId, qty from fills where orderId like \"A1*\"",
+        "select ts, orderId, qty from executions where orderId like \"A1*\"",
         ["ts", "orderId", "qty"],
         [[q_ts(f["ts"]), f["orderId"], q_float(float(pa.scalar(f["qty"], pa.float32()).as_py()))] for f in sel],
         desc="like on high-cardinality ids, raw q timestamp ints")
@@ -282,10 +285,11 @@ def main() -> None:
         k = m - m % 15
         b[k] = b.get(k, 0.0) + float(pa.scalar(f["qty"], pa.float32()).as_py())
     add("fills_qty_15m",
-        "select qty:sum qty by minute:15 xbar ts.minute from fills",
+        "select qty:sum qty by minute:15 xbar ts.minute from executions",
         ["minute", "qty"],
         [[f"{k // 60:02}:{k % 60:02}", q_float(v)] for k, v in sorted(b.items())],
-        desc="xbar on time of day: buckets merge across dates; real sum")
+        desc="xbar on time of day: buckets merge across dates; real sum (a real in q)",
+        float_rel=1e-4)
     # 6. aj against the book sorted by exchange time
     srt = sorted(book, key=lambda r: r["exchTime"])  # stable, like xasc
     by = {}
@@ -307,7 +311,7 @@ def main() -> None:
                      q_float(first(hit["askPx"])) if hit else ""])
     add("fills_aj_book",
         "select instrument, time, price, bid:first each bidPx, ask:first each askPx from "
-        "aj[`instrument`time; select instrument, time:ts, price from 400#fills; "
+        "aj[`instrument`time; select instrument, time:ts, price from 400#executions; "
         "`time xasc select instrument, time:exchTime, bidPx, askPx from book]",
         ["instrument", "time", "price", "bid", "ask"], rows,
         desc="aj on an unsorted table after xasc; prevailing book at each fill")
@@ -317,7 +321,7 @@ def main() -> None:
         c[f["user"]] = c.get(f["user"], 0) + 1
     accd = {x[0]: x for x in acc}
     add("fills_per_account_lj",
-        "(select n:count i by user from fills) lj `user xkey select user, name, limit, date from accounts",
+        "(select n:count i by user from executions) lj `user xkey select user, name, limit, date from accounts",
         ["user", "n", "name", "limit", "date"],
         [[u, c[u], accd[u][1] if u in accd else "", q_float(accd[u][3]) if u in accd else "",
           accd[u][4] if u in accd else ""] for u in sorted(c)],

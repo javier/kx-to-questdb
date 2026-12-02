@@ -21,6 +21,6 @@ python3 -I "$S/harness.py" --queries "$FX/queries.jsonl" \
   --params "$FX/params.json" --out "$FX/runs/test" --host "$HOST"
 # every query passes except the q function call, which must be a SKIP
 python3 -I -c "import json,sys; s=json.load(open('$FX/runs/test/summary.json')); sys.exit(0 if s.get('PASS')==s['total']-1 and s.get('SKIP')==1 else 1)"
-"$UV" run -q "$S/replay.py" --manifest "$FX/mig/manifest.json" --tables book,fills \
+"$UV" run -q "$S/replay.py" --manifest "$FX/mig/manifest.json" --tables book,executions \
   --from 2026-06-30T00:00 --to 2026-07-03T00:00 --host "$HOST"
 echo "SCHEMA2 OK"

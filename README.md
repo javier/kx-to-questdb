@@ -47,10 +47,9 @@ Three different schemas, all run through the same generic scripts.
 | What | Result |
 |---|---|
 | Load through the generic pipeline | every column verified against the Parquet export |
-| Blind translation of the 84 q queries (the agent saw no other engine's translation and no reference output) | 67/84 against KX's DuckDB outputs; **83/84** against the reference corrected to q semantics. The one real error: a float32 `sum` |
-| After that one fix (`translations/v1.psv`) | **84/84** |
+| Blind translation of the 84 q queries (the agent saw no other engine's translation and no reference output) | 67/84 against KX's DuckDB outputs; **84/84** against the reference corrected to q semantics. No translation needed changing (`translations/v1.psv` is identical to `v0-blind.psv`) |
 | Held-out set: 21 new q queries written for this project (`heldout/`) | 21/21 with the skill, 21/21 without |
-| KX's own DuckDB reference outputs | **16 of 84 depart from the q queries** (pivot column names, NaN from 0/0, missing or unstable ORDER BY); corrected in `scripts/duckdb_qsemantics.py` |
+| KX's own DuckDB reference outputs | **17 of 84 depart from the q queries** (pivot column names, NaN from 0/0, missing or unstable ORDER BY, a sum over reals done in double); 16 corrected in `scripts/duckdb_qsemantics.py`, the last compared at float32 tolerance |
 | Tick replay over QWP, 09:30 to 10:00 | 1,220,923 ticks in 7.4 s from one Python sender; live tables identical to history row by row, in order; materialized views populated |
 | Index variants (posting, `/*+ no_index */`, covering) | 84/84 identical results in all three (`results/index-experiment-table.md`) |
 | KX Dashboards fixture | two notebooks; 10 of 11 cell queries translated and run |
@@ -75,11 +74,14 @@ identical.
 
 What the numbers say: a capable model that checks its own work translates
 q well, with or without the skill. The value is in the verification loop.
-The harness found the one real translation error on TAQ, and it found that
-the reference anyone would reach for (KX's DuckDB translations, which the
-benchmark requires to match q output) is wrong for 16 of 84 queries: a
-migration that trusts an unverified reference would "fix" correct
-translations into wrong ones. On the load side, the column verifier and the
+The harness found that the reference anyone would reach for (KX's DuckDB
+translations, which the benchmark requires to match q output) is wrong for
+17 of 84 queries, and the one translation we "fixed" to match it (a sum
+over a real column, query 62) was right before the fix: q's `sum` over
+reals returns a real (code.kx.com/q/ref/sum), so the native QuestDB FLOAT
+sum is the faithful translation and DuckDB's double sum is the departure.
+A migration that trusts an unverified reference turns correct translations
+into wrong ones. On the load side, the column verifier and the
 replay comparison caught defects that all loaded the right number of rows
 (see [What we found](#what-we-found)).
 
@@ -226,7 +228,7 @@ Writes `manifest.json` (the plan every later script reads) and
 rows, files and partition dates; the designated timestamp (a q timestamp,
 or a time-of-day column plus the partition date, never a column with
 nulls); PARTITION BY from rows per day; the row order of the export (by
-time, by sym then time as `.Q.dpft` writes an HDB, or neither); and per
+time, by sym then time as in an HDB parted on sym, or neither); and per
 column the q type, QuestDB type, load conversion, whether the file needs
 restaging, and notes.
 
@@ -439,17 +441,21 @@ harness or the replay comparison showed the problem.
 ### In the reference everyone would use
 
 KX's DuckDB translations of their own TAQ benchmark depart from the q
-queries in 16 of 84 cases: `.pvt.pivot` names columns by the bare value,
+queries in 17 of 84 cases: `.pvt.pivot` names columns by the bare value,
 DuckDB gives NaN for 0/0 where q gives a null that `avg` skips, several
 queries have no ORDER BY or an unstable one, one sorts by value where q
-keeps table order. KX's `compareOutput.q` misses the NaN cases because a q
+keeps table order, and one (62) sums a real column in double where q's
+`sum` returns a real accumulated in single precision. The first 16 are
+corrected in the reference; for 62 a double reference cannot reproduce
+single-precision accumulation, so it is compared at float32 tolerance
+(`float_rel` 1e-4). KX's `compareOutput.q` misses the NaN cases because a q
 null compares less than any number. Details and evidence in `PROGRESS.md`.
 
 ### About order
 
 QuestDB returns rows in designated timestamp order, ties in insertion
-order. A plain q select returns table order, which for an HDB written by
-`.Q.dpft` is sym then time within each date. Loading in export order and
+order. A plain q select returns table order, which for an HDB parted on
+sym (`p#`) is sym then time within each date. Loading in export order and
 adding `ORDER BY sym, time` where q returns table order reproduces q
 exactly. If an export is sorted neither way (the order book in schema 2),
 q's order cannot be rebuilt; assess says so, and the translator asks which
@@ -527,8 +533,8 @@ for them.
 
 - **No real kdb+ output yet.** TAQ references are KX's DuckDB queries
   corrected to q semantics; synthetic references are our Python reading of
-  q. Running the reference capture on a real kdb+ system is the next proof. Open question it
-  would settle: whether q's `sum` over reals matches the double result.
+  q, checked claim by claim against KX's q reference (code.kx.com).
+  Running the reference capture on a real kdb+ system is the next proof.
 - The q snippets for the customer side have not been run here.
 - Formats: Parquet and q CSV. Reading kdb+'s own splayed or partitioned
   binary files directly is not supported.

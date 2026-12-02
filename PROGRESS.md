@@ -2,6 +2,49 @@
 
 Newest first. Times UTC.
 
+## 2026-12-02 (evening): q semantics checked against KX's documentation
+
+Every q claim in the skill and the fixtures was checked against
+code.kx.com (q reference pages for each function, qSQL, joins, datatypes,
+attributes, .Q, file text). Corrections:
+
+- `sum` over a real returns a real (domain and range table,
+  code.kx.com/q/ref/sum), accumulated in single precision. The skill's rule
+  `sum(x::double)` was wrong; the native QuestDB FLOAT sum is the faithful
+  translation. TAQ query 62, the "one real error" of the blind run, was
+  right before it was "fixed": `translations/v1.psv` is now identical to
+  `v0-blind.psv`. DuckDB's double sum for 62 is a 17th reference departure;
+  a double reference cannot reproduce single-precision accumulation, so 62
+  is compared at float32 tolerance (`float_rel` 1e-4, new per-query harness
+  option). Same correction in the dashboard translations and views.
+- `mavg` replaces nulls with zero (q/ref/mavg); QuestDB's window avg skips
+  them: `avg(coalesce(x, 0))`. `msum` counts nulls as zero, `mmin` treats a
+  null as the minimum (q/ref/msum, /mmin): rules added.
+- `count distinct` counts a null as a value; QuestDB's `count_distinct`
+  ignores nulls (checked): rule added.
+- Not supported by the docs, so softened: which row `lj` uses for duplicate
+  keys; what `wj1` returns for an empty window; `.Q.dpft` sorting (the docs
+  only say it saves the partition with the field second).
+- Fixtures: no q keywords as names (`group`, `value`, `fills` are q
+  keywords: renamed to `offset`, `sample`, `executions`); booleans in q CSV
+  as `1`/`0` (as KX's NYSETAQBenchmarks states for kdb+-loadable CSV), and
+  assess reads a 0/1-only CSV column as boolean; the order book's `meta`
+  attribute is `g#` (`p#` asserts adjacent equal values, which the book's
+  receive order does not have).
+- Harness accepts ISO months (`2026-07`); the reference-capture q snippet
+  sets `\P 0` (`\P`, default 7 digits, applies to text output,
+  code.kx.com/q/basics/syscmds).
+- Confirmed as written: `%` returns float, `avg` ignores nulls, `wavg`
+  weights on the left, dev/var population and sdev/svar sample, `med`
+  averages the middle two, `deltas` first item, `differ` first `1b`,
+  `ema` starts at the first value, `fills` forward, `xbar` rounds down,
+  `distinct` first-occurrence order, `within` inclusive, keyed `select by`
+  sorted by key, `select by` without aggregates gives the last row,
+  duplicate names get 1, 2 suffixes, `select[n]`/`[-n]`, where clauses
+  left to right, `aj` takes the last matching row and gives nulls without
+  one, `wj` includes the prevailing quote and `wj1` does not, `fby`, `bin`
+  (-1 below the first), stable `xasc`/`xdesc`, `ungroup`.
+
 ## 2026-12-02 (later): second schema, licence, README
 
 - `tests/schema2`: an export built to differ from TAQ and from the first

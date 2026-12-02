@@ -4,7 +4,11 @@ compare each result with the reference output (kdb+ output saved as CSV, or
 another engine's output checked against q semantics).
 
 Inputs
-  --queries     query inventory: JSONL lines {"id", "q", "ordered", "description"}
+  --queries     query inventory: JSONL lines {"id", "q", "ordered", "description",
+                "float_rel"}; float_rel (optional) widens the relative float
+                tolerance for that query, e.g. 1e-4 where q's result is a real:
+                q's sum over reals returns a real accumulated in single
+                precision, and summation order changes its last digits
                 or KX-style querymeta PSV (idx|sortby|description...; an empty
                 sortby means the result has no defined order)
   --translations  directory of <id>.sql files (full-line -- comments are
@@ -63,7 +67,8 @@ def load_queries(path: Path) -> dict:
     if path.suffix == ".jsonl":
         for r in read_jsonl(path):
             out[str(r["id"])] = {"ordered": r.get("ordered", True),
-                                 "description": r.get("description", "")}
+                                 "description": r.get("description", ""),
+                                 "float_rel": r.get("float_rel")}
     else:
         for r in read_psv(path):
             qid = (r.get("id") or r.get("idx")).strip()
@@ -152,7 +157,10 @@ def main() -> None:
     p.add_argument("--unordered-limit", type=int, default=200, help="MB")
     p.add_argument("--keep", action="store_true", help="keep QuestDB outputs that pass")
     p.add_argument("--hint", help="optimizer hint to inject after every SELECT, e.g. no_index")
+    p.add_argument("--float-rel", action="append", default=[], metavar="ID=REL",
+                   help="relative float tolerance for one query (default 1e-6), e.g. 62=1e-4")
     a = p.parse_args()
+    a.float_rel = {k: float(v) for k, v in (x.split("=", 1) for x in a.float_rel)}
 
     params = load_params(a.params)
     queries = load_queries(a.queries)
@@ -179,7 +187,10 @@ def main() -> None:
                 if a.hint:
                     text = re.sub(r"(?i)\bSELECT\b", f"SELECT /*+ {a.hint} */", text)
                 rec["seconds"] = round(export_csv(a.host, text, got), 3)
-                rec.update(compare(ref, got, meta["ordered"], a.unordered_limit))
+                rel = a.float_rel.get(qid, meta.get("float_rel"))
+                if rel is not None:
+                    rec["float_rel"] = rel
+                rec.update(compare(ref, got, meta["ordered"], a.unordered_limit, rel))
             except Exception as e:  # noqa: BLE001 - every failure is a result
                 rec.update(status="ERROR", reason=str(e)[:800])
             if not a.keep and got.exists() and rec.get("status") == "PASS":

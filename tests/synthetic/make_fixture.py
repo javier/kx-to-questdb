@@ -89,7 +89,7 @@ def main() -> None:
     fx_rows = {}
     for date in DATES:
         rows = []
-        for sym in sorted(SYMS):  # .Q.dpft sorts a parted HDB partition by sym
+        for sym in sorted(SYMS):  # parted (p#) partition, sorted by sym as HDBs usually are
             t = 8 * 3600 * NS
             px = 1.0 + SYMS.index(sym) * 0.25
             for _ in range(a.rows // len(SYMS)):
@@ -148,8 +148,8 @@ def main() -> None:
                 "ts": ts,
                 "id": uuid.UUID(int=rnd.getrandbits(128)).bytes,
                 "order": oid,
-                "group": None if rnd.random() < 0.1 else rnd.randint(-5, 300),
-                "value": rnd.choice([None, 0.1, 1.5, 2.25, 1e6 + 0.3]),
+                "offset": None if rnd.random() < 0.1 else rnd.randint(-5, 300),
+                "sample": rnd.choice([None, 0.1, 1.5, 2.25, 1e6 + 0.3]),
                 "qty": None if rnd.random() < 0.05 else rnd.randint(1, 10**9),
                 "px": rnd.choice([float("nan"), 99.5, 100.25, 101.0]),
                 "side": rnd.choice(["B", "S"]),
@@ -170,8 +170,8 @@ def main() -> None:
             "ts": pa.array([r["ts"] for r in rows], pa.timestamp("ns")),
             "id": pa.array([r["id"] for r in rows], pa.binary(16)),
             "order": pa.array([r["order"] for r in rows], pa.int64()),
-            "group": pa.array([r["group"] for r in rows], pa.int16()),
-            "value": pa.array([r["value"] for r in rows], pa.float32()),
+            "offset": pa.array([r["offset"] for r in rows], pa.int16()),
+            "sample": pa.array([r["sample"] for r in rows], pa.float32()),
             "qty": pa.array([r["qty"] for r in rows], pa.int64()),
             "px": pa.array([r["px"] for r in rows], pa.float64()),
             "side": pa.array([r["side"] for r in rows], pa.string()),
@@ -192,7 +192,7 @@ def main() -> None:
         pq.write_table(tbl, d / "part-0.parquet")
     write_csv(meta / "orders.csv", ["c", "t", "f", "a"], [
         ["date", "d", "", ""], ["ts", "p", "", ""], ["id", "g", "", ""], ["order", "j", "", ""],
-        ["group", "h", "", ""], ["value", "e", "", ""], ["qty", "j", "", ""], ["px", "f", "", ""],
+        ["offset", "h", "", ""], ["sample", "e", "", ""], ["qty", "j", "", ""], ["px", "f", "", ""],
         ["side", "c", "", ""], ["venue", "s", "", "g"], ["comment", "C", "", ""],
         ["flags", "x", "", ""], ["mon", "m", "", ""], ["settle", "d", "", ""],
         ["cutoff", "t", "", ""], ["minute", "u", "", ""], ["second", "v", "", ""],
@@ -221,14 +221,17 @@ def main() -> None:
         ticks.append((f"{t // 3600000:02}:{t // 60000 % 60:02}:{t // 1000 % 60:02}.{t % 1000:03}",
                       rnd.choice(SYMS), q_float(round(rnd.uniform(1, 2), 4)),
                       str(rnd.randint(1, 50) * 100) if rnd.random() > 0.02 else "",
-                      rnd.choice(["true", "false"])))
+                      rnd.choice(["1", "0"])))
     write_csv(exp / "ticks.csv", ["time", "sym", "price", "size", "buy"], ticks)
 
     # --------------------------------------------------- queries and refs
     queries = []
 
-    def add(qid, q, header, rows, ordered=True, desc=""):
-        queries.append({"id": qid, "q": q, "ordered": ordered, "description": desc})
+    def add(qid, q, header, rows, ordered=True, desc="", float_rel=None):
+        rec = {"id": qid, "q": q, "ordered": ordered, "description": desc}
+        if float_rel:
+            rec["float_rel"] = float_rel
+        queries.append(rec)
         write_csv(ref / f"{qid}.csv", header, rows)
 
     d2 = DATES[1]
@@ -262,14 +265,16 @@ def main() -> None:
     g = {}
     for d in DATES[:2]:
         for r in order_rows[d]:
-            k = r["group"]
+            k = r["offset"]
             g.setdefault(k, 0.0)
-            if r["value"] is not None:
-                g[k] += float(pa.scalar(r["value"], pa.float32()).as_py())
+            if r["sample"] is not None:
+                g[k] += float(pa.scalar(r["sample"], pa.float32()).as_py())
     keys = sorted(g, key=lambda k: (k is not None, k if k is not None else 0))
-    add("orders_value_by_group", "select sum value by group from orders",
-        ["group", "value"], [["" if k is None else k, q_float(g[k])] for k in keys],
-        desc="real sum (float32 accumulation trap), keyword column names, null key")
+    # q's sum over reals returns a real, accumulated in single precision: this
+    # double-precision reference agrees only to float32 tolerance
+    add("orders_value_by_group", "select sum sample by offset from orders",
+        ["offset", "sample"], [["" if k is None else k, q_float(g[k])] for k in keys],
+        desc="real sum (a real in q), SQL keyword column names, null key", float_rel=1e-4)
     # 5: count by venue on one date, with a q timestamp filter
     c = {}
     for r in order_rows[DATES[0]]:
@@ -299,7 +304,7 @@ def main() -> None:
         "(select n:count i by sym from fx where date=2026.07.02) lj `sym xkey select sym, name, lot from instruments",
         ["sym", "n", "name", "lot"], rows, desc="lj to a reference table, missing key gives nulls")
     # 8: in-memory CSV table: buys of one sym, in table (time) order
-    sel = [r for r in ticks if r[1] == "USDJPY" and r[4] == "true"]
+    sel = [r for r in ticks if r[1] == "USDJPY" and r[4] == "1"]
     add("ticks_usdjpy_buys", "select time, price, size from ticks where sym=`USDJPY, buy",
         ["time", "price", "size"], [[r[0], r[2], r[3]] for r in sel],
         desc="q time column, null long, from a CSV export")

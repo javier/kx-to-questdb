@@ -60,7 +60,8 @@ def parse_meta(text: str) -> list:
 
 RE_Q_TS = re.compile(r"^(\d{4})[.-](\d\d)[.-](\d\d)[DT ](\d\d):(\d\d)(?::(\d\d)(?:\.(\d{1,9}))?)?Z?$")
 RE_Q_DATE = re.compile(r"^(\d{4})[.-](\d\d)[.-](\d\d)$")
-RE_Q_MONTH = re.compile(r"^(\d{4})[.-](\d\d)m$")
+# q month: 2026.07m; ISO month: 2026-07 (2026.07 without m is a float, not a month)
+RE_Q_MONTH = re.compile(r"^(\d{4})(?:\.(\d\d)m|-(\d\d)m?)$")
 RE_Q_SPAN = re.compile(r"^(-)?(?:(\d+)D)?(\d\d):(\d\d)(?::(\d\d)(?:\.(\d{1,9}))?)?$")
 Q_NULL_TEXT = {"", "0n", "0N", "0Nh", "0Ni", "0Nj", "0Ne", "0Nf", "0Np", "0Nd", "0Nm",
                "0Nn", "0Nt", "0Nu", "0Nv", "0Nz", "0Ng", "0Nc"}
@@ -84,8 +85,8 @@ def parse_temporal(v: str):
         return (dt.date(int(y), int(mo), int(d)) - dt.date(1970, 1, 1)).days, 0
     m = RE_Q_MONTH.match(v)
     if m:
-        y, mo = m.groups()
-        return (dt.date(int(y), int(mo), 1) - dt.date(1970, 1, 1)).days, 0
+        y, mo1, mo2 = m.groups()
+        return (dt.date(int(y), int(mo1 or mo2), 1) - dt.date(1970, 1, 1)).days, 0
     m = RE_Q_SPAN.match(v)
     if m:
         neg, days, h, mi, s, frac = m.groups()
@@ -141,6 +142,11 @@ def infer_q_type(values: list) -> str:
         return all(f(v) for v in vals)
 
     if all_match(lambda v: v in ("0", "1", "true", "false")) and any(v in ("true", "false") for v in vals):
+        return "b"
+    # kdb+-loadable CSV writes booleans as 1/0 (KxSystems/NYSETAQBenchmarks)
+    # and a boolean has no null (code.kx.com/q/basics/datatypes): a column of only 0
+    # and 1 with no empty cells is taken as boolean (meta overrides this)
+    if len(vals) == len(values) and set(vals) <= {"0", "1"}:
         return "b"
     if all_match(lambda v: re.fullmatch(r"-?\d+", v)):
         return "j"

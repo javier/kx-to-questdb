@@ -54,7 +54,8 @@ def norm(v: str):
         return v.replace("\r\n", "\\n").replace("\n", "\\n")
 
 
-def eq(a, b) -> bool:
+def eq(a, b, rel: float = None) -> bool:
+    rel = FLOAT_REL if rel is None else rel
     # QuestDB's CSV export prints an infinite double as an empty cell, so a q
     # 0w can only be matched against ''. Known blind spot: a real null where
     # q has 0w also passes.
@@ -65,7 +66,7 @@ def eq(a, b) -> bool:
         if math.isinf(a) or math.isinf(b):
             return a == b
         d = abs(a - b)
-        return d < FLOAT_ABS or d <= FLOAT_REL * max(abs(a), abs(b))
+        return d < FLOAT_ABS or d <= rel * max(abs(a), abs(b))
     if isinstance(a, tuple) and isinstance(b, tuple):
         if a[2] != b[2]:
             return False
@@ -100,14 +101,14 @@ def load_rows(path: Path, pos=None):
         return [[norm(row[p]) for p in pos] for row in r]
 
 
-def unordered(ref_path: Path, got_path: Path, pos, cols) -> dict:
+def unordered(ref_path: Path, got_path: Path, pos, cols, rel: float = None) -> dict:
     a = sorted(load_rows(ref_path), key=sort_key)
     b = sorted(load_rows(got_path, pos), key=sort_key)
     if len(a) != len(b):
         return {"status": "FAIL", "reason": "rowcount", "ref_rows": len(a), "got_rows": len(b)}
     for n, (x, y) in enumerate(zip(a, b), 1):
         for i, (u, v) in enumerate(zip(x, y)):
-            if not eq(u, v):
+            if not eq(u, v, rel):
                 return {"status": "FAIL", "reason": "value (unordered)", "sorted_row": n,
                         "column": cols[i], "ref": show(u), "got": show(v)}
     return {"status": "PASS", "rows": len(a), "unordered": True}
@@ -119,7 +120,8 @@ def show(v):
     return v
 
 
-def compare(ref_path: Path, got_path: Path, ordered: bool, unordered_limit_mb: int = 200) -> dict:
+def compare(ref_path: Path, got_path: Path, ordered: bool, unordered_limit_mb: int = 200,
+            float_rel: float = None) -> dict:
     with open(ref_path, newline="") as fr, open(got_path, newline="") as fg:
         rr, rg = csv.reader(fr), csv.reader(fg)
         ref_cols = [c.strip() for c in next(rr, [])]
@@ -131,17 +133,17 @@ def compare(ref_path: Path, got_path: Path, ordered: bool, unordered_limit_mb: i
                     "extra": [c for c in got_cols if c not in ref_cols]}
         pos = [got_cols.index(c) for c in ref_cols]
         if not ordered:
-            return unordered(ref_path, got_path, pos, ref_cols)
+            return unordered(ref_path, got_path, pos, ref_cols, float_rel)
         n = 0
         for rrow, grow in zip(rr, rg):
             n += 1
             for i, c in enumerate(ref_cols):
-                if not eq(norm(rrow[i]), norm(grow[pos[i]])):
+                if not eq(norm(rrow[i]), norm(grow[pos[i]]), float_rel):
                     res = {"status": "FAIL", "reason": "value", "row": n, "column": c,
                            "ref": rrow[i], "got": grow[pos[i]],
                            "ref_row": dict(zip(ref_cols, rrow)),
                            "got_row": {k: grow[pos[j]] for j, k in enumerate(ref_cols)}}
-                    return maybe_order_only(ref_path, got_path, pos, ref_cols, res, unordered_limit_mb)
+                    return maybe_order_only(ref_path, got_path, pos, ref_cols, res, unordered_limit_mb, float_rel)
         rest_r = sum(1 for _ in rr)
         rest_g = sum(1 for _ in rg)
         if rest_r or rest_g:
@@ -149,12 +151,12 @@ def compare(ref_path: Path, got_path: Path, ordered: bool, unordered_limit_mb: i
         return {"status": "PASS", "rows": n}
 
 
-def maybe_order_only(ref_path, got_path, pos, cols, res, limit_mb):
+def maybe_order_only(ref_path, got_path, pos, cols, res, limit_mb, rel=None):
     size = max(ref_path.stat().st_size, got_path.stat().st_size) / 1e6
     if size > limit_mb:
         res["order_check"] = f"skipped ({size:.0f} MB)"
         return res
-    u = unordered(ref_path, got_path, pos, cols)
+    u = unordered(ref_path, got_path, pos, cols, rel)
     if u["status"] == "PASS":
         res["status"] = "ORDER"
         res["reason"] = "same rows, different order"

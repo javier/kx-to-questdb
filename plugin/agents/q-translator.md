@@ -61,7 +61,8 @@ The prompt names a migration directory and a list of query ids. In it:
 - Quote column names that are SQL keywords (`"order"`, `"group"`,
   `"value"`, `"time"` is fine in QuestDB but quoting never hurts).
 - Follow the type rules in the kdb-to-questdb skill: q `%` is float
-  division, `sum` over real accumulates in double, `count i` counts rows,
+  division, `sum` over a real column returns a real (keep the FLOAT sum, do
+  not cast to double), `count i` counts rows,
   char nulls are spaces, `wavg` argument order, and so on.
 
 ## Finish

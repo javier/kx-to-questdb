@@ -21,6 +21,9 @@ OUT="/data/harness/generic-$NAME${HINT:+-$HINT}${REFTAG:-}"
 mkdir -p "$OUT"
 rm -f "$OUT/harness.done" "$OUT/harness.failed"
 ARGS=()
+# 62 sums a real column: q returns a real (single precision accumulation),
+# DuckDB's reference sums in double, so they agree only to float32 tolerance
+case "$NAME" in heldout-*) ;; *) ARGS+=(--float-rel 62=1e-4) ;; esac
 [ -n "$IDS" ] && ARGS+=(--ids "$IDS")
 [ -n "${HINT:-}" ] && ARGS+=(--hint "$HINT")
 if python3 -I "$ROOT/plugin/scripts/harness.py" \

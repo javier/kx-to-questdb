@@ -6,7 +6,7 @@ SELECT user, tradeDate,
        sum(qty::double * price) / sum(qty::double) AS vwap,
        count() AS n,
        coalesce(sum(fee), 0.0) AS fees
-FROM fills
+FROM executions
 WHERE liquidity = 'T'
 GROUP BY user, tradeDate
 ORDER BY user, tradeDate

@@ -24,7 +24,11 @@ and attributes (`p#`, `g#`) are unknown, so no index is planned.
 
 If the customer has no Parquet export yet, q CSV per table and date works
 (`save`, or `` `:path 0: csv 0: select from t where date=d ``); stage.py
-converts it with the q types from meta.
+converts it with the q types from meta. Prefer Parquet for tables whose
+strings contain newlines or other free text: CSV with line breaks inside
+quoted values is fragile for many readers. kdb+-loadable CSV writes
+booleans as `1`/`0` (as KX's NYSETAQBenchmarks notes); without meta, a
+column of only 0 and 1 is read as boolean.
 
 ## Run
 
