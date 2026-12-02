@@ -50,6 +50,10 @@ script's choice as the default:
   tables: reference data, dictionaries).
 - Export not sorted by the designated timestamp (usually `p#sym` HDBs):
   translations will need `ORDER BY sym, time` where q returns table order.
+  Confirm the export's order is the order of the tables the q queries run
+  against: an export can be re-sorted (the KX TAQ Parquet is sym-sorted,
+  while the benchmark's q tables are time-sorted in memory). Record the
+  answer in STATUS.md for the translator.
 - `SYMBOL` vs `VARCHAR` for high-cardinality q symbols.
 - Columns loaded as a wider type because QuestDB cannot hold the q null
   (short with nulls becomes INT; booleans and bytes have no null).

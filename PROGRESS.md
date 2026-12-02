@@ -2,6 +2,47 @@
 
 Newest first. Times UTC.
 
+## 2026-12-02: plugin, generic scripts for any schema
+
+- The work is now a Claude Code plugin (`plugin/`, marketplace entry in
+  `.claude-plugin/`; `claude plugin validate` passes): skills migrate,
+  assess, load, translate, validate, replay, dashboards, the
+  kdb-to-questdb knowledge skill, the `q-translator` agent (blind to
+  reference outputs), and `bin/kdbmig` to run scripts locally or over SSH.
+- Scripts no longer assume TAQ. `assess.py` plans any export (Parquet or q
+  CSV, HDB date partitions, optional `meta` output in console or CSV form)
+  into `manifest.json` + `assessment.md`; `stage.py`, `load.py`,
+  `verify_load.py`, `harness.py`, `replay.py` all read the manifest.
+- QuestDB 10.2 `read_parquet` probed type by type. Found and handled: null
+  bool/int8/int16 read as false/0; fixed binary(16) unsupported;
+  `list<int64>` reads wrong values; an empty list reads as `[null]`;
+  time/duration read as raw units. Also `INT * INT` overflows in SQL (a q
+  time in ms times 1e6): first load of the synthetic `cutoff` column was
+  wrong with correct row counts.
+- `verify_load.py` checks every column against the export after the same
+  conversions: exact integer and temporal checksums (sum of x / P and
+  x % P), float sums, null counts, distinct symbols, string lengths, array
+  lengths and elements. A deliberate +1 on one long and +1h on one
+  timestamp were caught; the first version (min/max/float sums) missed them.
+- Synthetic non-TAQ fixture (`tests/synthetic/`): every q type, keyword
+  column names (order, group, value), nulls, guid, unsigned byte, raw q
+  months, q time/minute/second, int and float lists, a sym-sorted HDB over
+  three dates, a reference table, a q CSV export without meta. 9 q queries
+  with references computed in Python to q semantics (not real kdb+ output).
+  Blind q-translator: 9/9 PASS (first run 8 PASS + 1 ORDER, which was a
+  fixture bug: syms not sorted as `.Q.dpft` writes them). `run.sh` passes
+  end to end including replay.
+- TAQ through the generic pipeline: same row counts, VERIFY OK, harness
+  84/84 (v1) and 21/21 (held-out), replay 09:30-10:00 1,220,923 ticks in
+  7.4 s, identical to history, views populated. The old TAQ-only
+  `load_questdb.py`, `tick_replay.py`, `harness.py`, `run-harness.sh` are
+  removed; `examples/taq/` holds the TAQ runners.
+- assess found the KX TAQ Parquet is sym-sorted while the benchmark's q
+  tables are time-sorted: an export's order is not always the kdb+ table
+  order. The assess skill now asks the user to confirm it.
+- Not bundled: the QuestDB MCP (a plugin copy would be a second server next
+  to the user's own) and a LICENSE (added later).
+
 ## Resume here (end of 2026-12-01)
 
 State: instance `test host` STOPPED at the end of the day; volume

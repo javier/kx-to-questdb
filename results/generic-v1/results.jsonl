@@ -1,0 +1,84 @@
+{"id": "1", "description": "select all quotes before 8am", "seconds": 0.25, "status": "PASS", "rows": 183842}
+{"id": "2", "description": "query trade with a single filter that filters out everything", "seconds": 0.004, "status": "PASS", "rows": 0}
+{"id": "3", "description": "query contains multiple filters that do not filter out anything", "seconds": 0.74, "status": "PASS", "rows": 759435}
+{"id": "4", "description": "filter trades within a 10-second window at 10:00am", "seconds": 0.01, "status": "PASS", "rows": 756}
+{"id": "5", "description": "filter quotes for an instrument during regular trading hours (8:30\u201316:30)", "seconds": 0.006, "status": "PASS", "rows": 695}
+{"id": "6", "description": "filter quotes for an instrument during regular trading hours (8:30\u201316:30)", "seconds": 4.167, "status": "PASS", "rows": 2963175}
+{"id": "7", "description": "filter quotes for a set of instruments in the first 5 minutes of trading (8:30\u20138:35)", "seconds": 0.017, "status": "PASS", "rows": 3027}
+{"id": "8", "description": "filter quotes for a set of instruments in the first 5 minutes of trading (8:30\u20138:35)", "seconds": 0.024, "status": "PASS", "rows": 14904}
+{"id": "9", "description": "filter trades from source \"N\" and select key columns", "seconds": 0.215, "status": "PASS", "rows": 422485}
+{"id": "10", "description": "calculate mid quote for an instrument (provided as a parameter)", "seconds": 0.004, "status": "PASS", "rows": 1230}
+{"id": "11", "description": "calculate mid quote for an instrument (provided as a parameter)", "seconds": 1.128, "status": "PASS", "rows": 3121610}
+{"id": "12", "description": "calculate mid quote for an instrument (provided as a parameter), fetching all columns first", "seconds": 0.009, "status": "PASS", "rows": 1230}
+{"id": "13", "description": "calculate mid quote for an instrument (provided as a parameter), fetching all columns first", "seconds": 1.196, "status": "PASS", "rows": 3121610}
+{"id": "14", "description": "calculate and sort mid quotes descending for an instrument (provided as a parameter). Sorting must be stable, i.e. keep time ordering for the same values", "seconds": 0.006, "status": "PASS", "rows": 1230}
+{"id": "15", "description": "calculate and sort mid quotes descending for an instrument (provided as a parameter). Sorting must be stable, i.e. keep time ordering for the same values", "seconds": 1.652, "status": "PASS", "rows": 3121610}
+{"id": "16", "description": "select key quote columns for an instrument", "seconds": 0.005, "status": "PASS", "rows": 1230}
+{"id": "17", "description": "select key quote columns for an instrument", "seconds": 1.612, "status": "PASS", "rows": 3121610}
+{"id": "18", "description": "select key quote columns for a set of instruments where combined bid+ask size exceeds 2000", "seconds": 0.166, "status": "PASS", "rows": 117315}
+{"id": "19", "description": "select key quote columns for a set of instruments where combined bid+ask size exceeds 2000", "seconds": 0.825, "status": "PASS", "rows": 1114418}
+{"id": "20", "description": "calculate overall average liquidity-weighted mid quote for an instrument", "seconds": 0.003, "status": "PASS", "rows": 1, "unordered": true}
+{"id": "21", "description": "calculate overall average liquidity-weighted mid quote for an instrument", "seconds": 0.149, "status": "PASS", "rows": 1, "unordered": true}
+{"id": "22", "description": "calculate 10-minute average liquidity-weighted mid quote by exchange for an instrument", "seconds": 0.005, "status": "PASS", "rows": 190}
+{"id": "23", "description": "calculate 10-minute average liquidity-weighted mid quote by exchange for an instrument", "seconds": 0.266, "status": "PASS", "rows": 1137}
+{"id": "24", "description": "pivot 10-minute average liquidity-weighted mid quote by exchange for an instrument", "seconds": 0.007, "status": "PASS", "rows": 69}
+{"id": "25", "description": "pivot 10-minute average liquidity-weighted mid quote by exchange for an instrument", "seconds": 0.541, "status": "PASS", "rows": 99}
+{"id": "26", "description": "pivot 10-minute average liquidity-weighted mid quote by symbol for a set of instruments", "seconds": 0.568, "status": "PASS", "rows": 99}
+{"id": "27", "description": "pivot 10-minute average liquidity-weighted mid quote by symbol for a set of instruments", "seconds": 1.725, "status": "PASS", "rows": 99}
+{"id": "28", "description": "pivot 10-minute average liquidity-weighted mid quote by symbol for a set of instruments with forward fill for missing values", "seconds": 0.712, "status": "PASS", "rows": 99}
+{"id": "29", "description": "pivot 10-minute average liquidity-weighted mid quote by symbol for a set of instruments with forward fill for missing values", "seconds": 2.247, "status": "PASS", "rows": 99}
+{"id": "30", "description": "calculate average bid-ask spread in 10-minute buckets for an instrument", "seconds": 0.004, "status": "PASS", "rows": 69}
+{"id": "31", "description": "calculate average bid-ask spread in 10-minute buckets for an instrument", "seconds": 0.157, "status": "PASS", "rows": 99}
+{"id": "32", "description": "calculate average bid-ask spread in 10-minute buckets per instrument for a set of instruments", "seconds": 0.198, "status": "PASS", "rows": 3240}
+{"id": "33", "description": "calculate average bid-ask spread in 10-minute buckets per instrument for a set of instruments", "seconds": 0.649, "status": "PASS", "rows": 6152}
+{"id": "34", "description": "calculate size-weighted average spread for an instrument", "seconds": 0.003, "status": "PASS", "rows": 1, "unordered": true}
+{"id": "35", "description": "calculate size-weighted average spread for an instrument", "seconds": 0.108, "status": "PASS", "rows": 1, "unordered": true}
+{"id": "36", "description": "calculate weighted average spread, deviation/max/min of spread for quotes between 8:30 and 8:35", "seconds": 0.005, "status": "PASS", "rows": 1, "unordered": true}
+{"id": "37", "description": "calculate weighted average spread, deviation/max/min of spread by exchange names", "seconds": 0.006, "status": "PASS", "rows": 12}
+{"id": "38", "description": "calculate weighted average spread, deviation/max/min of spread by exchange names", "seconds": 0.606, "status": "PASS", "rows": 15}
+{"id": "39", "description": "calculate weighted average spread, deviation/max/min of spread by exchange names", "seconds": 0.002, "status": "PASS", "rows": 12}
+{"id": "40", "description": "calculate weighted average spread, deviation/max/min of spread by exchange names", "seconds": 0.624, "status": "PASS", "rows": 15}
+{"id": "41", "description": "calculate weighted average spread and deviation of spread by exchange names and instrument", "seconds": 0.601, "status": "PASS", "rows": 568}
+{"id": "42", "description": "calculate weighted average spread and deviation of spread by exchange names and instrument", "seconds": 2.071, "status": "PASS", "rows": 1038}
+{"id": "43", "description": "calculate weighted average spread and deviation of spread by exchange names for quotes without short sale restriction on UTP (Short Sale Restriction Indicator is \"0\")", "seconds": 0.009, "status": "PASS", "rows": 11}
+{"id": "44", "description": "find unique sym/exchange pairs where trade size exceeds 700,000. Order results as they appear in the input", "seconds": 0.004, "status": "PASS", "rows": 1}
+{"id": "45", "description": "calculate size weighted bid and offer prices by instrument for a set of instruments", "seconds": 0.194, "status": "PASS", "rows": 44}
+{"id": "46", "description": "calculate size weighted bid and offer prices by instrument for a set of instruments", "seconds": 0.645, "status": "PASS", "rows": 79}
+{"id": "47", "description": "calculate 20-trade rolling average price for an instrument (provided as a parameter)", "seconds": 0.002, "status": "PASS", "rows": 131}
+{"id": "48", "description": "calculate 20-trade rolling average price for an instrument (provided as a parameter)", "seconds": 0.011, "status": "PASS", "rows": 21283}
+{"id": "49", "description": "calculate rolling average liquidity-weighted mid quote and combined size (window=5) by instrument for a set of instruments", "seconds": 2.206, "status": "PASS", "rows": 2622310}
+{"id": "50", "description": "calculate rolling average liquidity-weighted mid quote and combined size (window=5) by instrument for a set of instruments", "seconds": 7.06, "status": "PASS", "rows": 9111857}
+{"id": "51", "description": "select cummulative trade sizes for a given instrument", "seconds": 0.007, "status": "PASS", "rows": 131}
+{"id": "52", "description": "select cummulative trade sizes for a given instrument", "seconds": 0.011, "status": "PASS", "rows": 21283}
+{"id": "53", "description": "calculate cumulative trade size for illiquid exchange \"L\"", "seconds": 0.003, "status": "PASS", "rows": 142}
+{"id": "54", "description": "calculate moving volume weighted average price by instrument within a time range", "seconds": 0.007, "status": "PASS", "rows": 1613}
+{"id": "55", "description": "calculate cumulative trade size for liquid exchange \"T\"", "seconds": 0.024, "status": "PASS", "rows": 63939}
+{"id": "56", "description": "select largest trades on all exchanges", "seconds": 0.037, "status": "PASS", "rows": 81}
+{"id": "57", "description": "select all rows from quote when a given instrument first reaches its daily maximal bid price or daily minimal ask price. Introduce a new `tag` column that can take either value `maxbid` or `minask`", "seconds": 0.022, "status": "PASS", "rows": 28}
+{"id": "58", "description": "select all rows from quote when a given instrument first reaches its daily maximal bid price or daily minimal ask price. Introduce a new `tag` column that can take either value `maxbid` or `minask`", "seconds": 1.078, "status": "PASS", "rows": 34}
+{"id": "59", "description": "select trades with the smallest size per exchange-symbol combination. The result order must match the input order", "seconds": 0.136, "status": "PASS", "rows": 52627}
+{"id": "60", "description": "select trades with the smallest size per exchange-symbol combination. The result must be ordered by sym and withing sym by time, idx", "seconds": 0.144, "status": "PASS", "rows": 52627}
+{"id": "61", "description": "select the indices of all rows in which the sequence number decreases for the instrument", "seconds": 0.058, "status": "PASS", "rows": 13}
+{"id": "62", "description": "custom time bucket (e.g. before 9:00 is preopen), sort result by instrumentID and time bucket", "seconds": 0.075, "status": "PASS", "rows": 92}
+{"id": "63", "description": "custom time bucket (e.g. before 9:00 is preopen)", "seconds": 0.004, "status": "PASS", "rows": 16}
+{"id": "64", "description": "calculate 5-minute open/high/low/close/volume bars for a set of instruments filtered to non-UTP trades (field stop is not null)", "seconds": 0.021, "status": "PASS", "rows": 1115}
+{"id": "65", "description": "calculate 5-minute open/high/low/close/volume bars for a set of instruments filtered to non-UTP trades (field stop is not null)", "seconds": 0.052, "status": "PASS", "rows": 2650}
+{"id": "66", "description": "calculate 1-minute first bid/ask sizes with order imbalance for an instrument", "seconds": 0.004, "status": "PASS", "rows": 367}
+{"id": "67", "description": "calculate 1-minute first bid/ask sizes with order imbalance for an instrument", "seconds": 0.142, "status": "PASS", "rows": 919}
+{"id": "68", "description": "calculate size weighted ask/bid quotes, size standard deviations, and price/size correlations for a set of instruments", "seconds": 0.322, "status": "PASS", "rows": 44}
+{"id": "69", "description": "calculate size weighted ask/bid quotes, size standard deviations, and price/size correlations for a set of instruments", "seconds": 1.09, "status": "PASS", "rows": 79}
+{"id": "70", "description": "trades with the smallest price for all instruments", "seconds": 0.037, "status": "PASS", "rows": 285}
+{"id": "71", "description": "We want to calculate how much volume was transacted at each price. Whenever the price changes, we want to restart the count. We only want to consider prices for the same instrument", "seconds": 0.006, "status": "PASS", "rows": 76}
+{"id": "72", "description": "We want to calculate how much volume was transacted at each price. Whenever the price changes, we want to restart the count. We only want to consider prices for the same instrument", "seconds": 0.017, "status": "PASS", "rows": 7564}
+{"id": "73", "description": "We want to calculate how much volume was transacted at each price. Whenever the price changes, we want to restart the count. We only want to consider prices for the same instrument", "seconds": 0.257, "status": "PASS", "rows": 145136}
+{"id": "74", "description": "We want to calculate how much volume was transacted at each price. Whenever the price changes, we want to restart the count. We only want to consider prices for the same instrument", "seconds": 0.584, "status": "PASS", "rows": 332877}
+{"id": "75", "description": "We want to calculate how much volume was transacted at each price. Whenever the price changes, we want to restart the count. We only want to consider prices for the same instrument", "seconds": 0.01, "status": "PASS", "rows": 534}
+{"id": "76", "description": "calculate median bid+ask size for an instrument", "seconds": 0.002, "status": "PASS", "rows": 1, "unordered": true}
+{"id": "77", "description": "calculate median bid+ask size for an instrument", "seconds": 0.149, "status": "PASS", "rows": 1, "unordered": true}
+{"id": "78", "description": "calculate median trade size by exchange", "seconds": 0.023, "status": "PASS", "rows": 19}
+{"id": "79", "description": "as-of join trades with quotes for a set of instruments to get prevailing quote at trade time", "seconds": 2.909, "status": "PASS", "rows": 324139}
+{"id": "80", "description": "as-of join trades with quotes for a set of instruments to get prevailing quote at trade time", "seconds": 5.294, "status": "PASS", "rows": 748403}
+{"id": "81", "description": "as-of join trades with quotes for an instrument to get prevailing quote at trade time", "seconds": 0.011, "status": "PASS", "rows": 131}
+{"id": "82", "description": "as-of join trades with quotes for an instrument to get prevailing quote at trade time", "seconds": 0.154, "status": "PASS", "rows": 21283}
+{"id": "83", "description": "as-of join large trades (size > 500,000) with quotes by sym+exchange to get prevailing quote at trade time", "seconds": 0.013, "status": "PASS", "rows": 12}
+{"id": "84", "description": "as-of join pre close trades (time between 0D16:20 and 0D16:30) with quotes by sym+exchange to get prevailing quote at trade time", "seconds": 0.004, "status": "PASS", "rows": 141}

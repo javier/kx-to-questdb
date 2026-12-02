@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Rebuild the q-semantics reference, then score a translation set three ways:
-#   1. as loaded (posting index on sym)            -> /data/harness/NAME
-#   2. with /*+ no_index */ on every SELECT         -> /data/harness/NAME-no_index
-#   3. covering posting index (INCLUDE columns)     -> /data/harness/NAME-covering
+#   1. as loaded (posting index on sym)            -> /data/harness/generic-NAME
+#   2. with /*+ no_index */ on every SELECT         -> /data/harness/generic-NAME-no_index
+#   3. covering posting index (INCLUDE columns)     -> /data/harness/generic-NAME-covering
 # then restore the plain posting index. Results must be identical in all
 # three; timings are QuestDB vs QuestDB only.
 # Marker: /data/harness/index-experiment.done|failed
@@ -18,14 +18,14 @@ sql() {
 
 bash "$ROOT/scripts/phase0-qsem.sh" || fail "qsem rebuild"
 
-bash "$ROOT/scripts/run-harness.sh" "$NAME" || fail "run plain"
-HINT=no_index bash "$ROOT/scripts/run-harness.sh" "$NAME" || fail "run no_index"
+bash "$ROOT/examples/taq/run-harness.sh" "$NAME" || fail "run plain"
+HINT=no_index bash "$ROOT/examples/taq/run-harness.sh" "$NAME" || fail "run no_index"
 
 sql "ALTER TABLE trade ALTER COLUMN sym DROP INDEX"
 sql "ALTER TABLE quote ALTER COLUMN sym DROP INDEX"
 sql "ALTER TABLE trade ALTER COLUMN sym ADD INDEX TYPE POSTING INCLUDE (price, size, ex, cond, stop)"
 sql "ALTER TABLE quote ALTER COLUMN sym ADD INDEX TYPE POSTING INCLUDE (bid, ask, bsize, asize, ex, cond)"
-REFTAG=-covering bash "$ROOT/scripts/run-harness.sh" "$NAME" || fail "run covering"
+REFTAG=-covering bash "$ROOT/examples/taq/run-harness.sh" "$NAME" || fail "run covering"
 
 sql "ALTER TABLE trade ALTER COLUMN sym DROP INDEX"
 sql "ALTER TABLE quote ALTER COLUMN sym DROP INDEX"

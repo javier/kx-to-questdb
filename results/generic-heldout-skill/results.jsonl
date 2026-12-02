@@ -1,0 +1,21 @@
+{"id": "1", "description": "last trade price and time per symbol", "seconds": 0.057, "status": "PASS", "rows": 87}
+{"id": "2", "description": "volume weighted average price and trade count per symbol", "seconds": 0.034, "status": "PASS", "rows": 43}
+{"id": "3", "description": "large trades for one symbol", "seconds": 0.003, "status": "PASS", "rows": 291}
+{"id": "4", "description": "first five trades for one symbol", "seconds": 0.001, "status": "PASS", "rows": 5}
+{"id": "5", "description": "last five trades for one symbol, in table order", "seconds": 0.004, "status": "PASS", "rows": 5}
+{"id": "6", "description": "five largest trades, ties in table order", "seconds": 0.287, "status": "PASS", "rows": 5}
+{"id": "7", "description": "five minute open high low close bars", "seconds": 0.006, "status": "PASS", "rows": 188}
+{"id": "8", "description": "average spread per symbol over sane quotes", "seconds": 0.207, "status": "PASS", "rows": 44}
+{"id": "9", "description": "trade price changes, first item is the price itself", "seconds": 0.002, "status": "PASS", "rows": 131}
+{"id": "10", "description": "ten trade moving max and min of price", "seconds": 0.022, "status": "PASS", "rows": 21283}
+{"id": "11", "description": "exponential moving average of price with alpha 0.1", "seconds": 0.003, "status": "PASS", "rows": 131}
+{"id": "12", "description": "trade count per exchange during regular hours", "seconds": 0.003, "status": "PASS", "rows": 19}
+{"id": "13", "description": "number of distinct symbols traded on exchange P", "seconds": 0.006, "status": "PASS", "rows": 1, "unordered": true}
+{"id": "14", "description": "trades joined to reference data from master", "seconds": 0.184, "status": "PASS", "rows": 324139}
+{"id": "15", "description": "window join: max ask and min bid in the two seconds up to each trade, including the prevailing quote", "seconds": 0.448, "status": "PASS", "rows": 121}
+{"id": "16", "description": "trades for symbols starting with ZB", "seconds": 0.228, "status": "PASS", "rows": 88975}
+{"id": "17", "description": "average price per symbol and exchange for exchanges P and Q", "seconds": 0.017, "status": "PASS", "rows": 61}
+{"id": "18", "description": "crossed quotes for one symbol", "seconds": 0.069, "status": "PASS", "rows": 15290}
+{"id": "19", "description": "trade count and volume in 30 second buckets", "seconds": 0.011, "status": "PASS", "rows": 1242}
+{"id": "20", "description": "first and last quote time and quote count per symbol", "seconds": 0.157, "status": "PASS", "rows": 44}
+{"id": "21", "description": "trades on exchange P that are the largest trade of their symbol across all exchanges", "seconds": 0.009, "status": "PASS", "rows": 37}

@@ -137,8 +137,9 @@ def main() -> None:
         if n not in m["tables"] or not m["tables"][n]["designated"]:
             sys.exit(f"{n}: not in the manifest or has no designated timestamp")
 
-    views_sql = [s.strip() for s in a.views.read_text().replace("{prefix}", a.prefix).split(";")
-                 if s.strip()] if a.views else []
+    text = a.views.read_text() if a.views else ""
+    text = "\n".join(l for l in text.splitlines() if not l.lstrip().startswith("--"))
+    views_sql = [s.strip() for s in text.replace("{prefix}", a.prefix).split(";") if s.strip()]
     for s in views_sql:
         mv = re.search(r"(?i)CREATE\s+MATERIALIZED\s+VIEW\s+(?:IF\s+NOT\s+EXISTS\s+)?(\S+)", s)
         if mv:

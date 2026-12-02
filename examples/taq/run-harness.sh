@@ -17,7 +17,7 @@ case "$NAME" in
 esac
 PARAMS=/data/harness/taq-params.json
 python3 -I "$ROOT/examples/taq/make_params.py" "$NYSE/artifacts/parameters/tiny" 2026-07-01 "$PARAMS"
-OUT="/data/harness/generic-$NAME${HINT:+-$HINT}"
+OUT="/data/harness/generic-$NAME${HINT:+-$HINT}${REFTAG:-}"
 mkdir -p "$OUT"
 rm -f "$OUT/harness.done" "$OUT/harness.failed"
 ARGS=()

@@ -25,37 +25,48 @@ translations, which the benchmark repo requires to match q output) is wrong for 
 84 queries. A migration that trusts an unverified reference
 would "fix" correct translations into wrong ones.
 
-## Workflow
+## The plugin
 
-1. **Assess and export.** Schemas and data from the kdb+ estate; history
-   as Parquet (here: KX's `taqToParquet` over NYSE TAQ PSVs).
-2. **Load.** `scripts/load_questdb.py`: server-side `INSERT ... SELECT FROM
-   read_parquet()` in source row order. Designated timestamp = partition
-   date + q timespan as `TIMESTAMP_NS`; char and symbol columns as SYMBOL;
-   `g#`/`p#` sym as a posting index. Lookup dictionaries become tables.
-3. **Translate.** An agent with `skills/kdb-to-questdb/SKILL.md` and the
-   `questdb` skill translates q to QuestDB SQL.
-4. **Verify.** `scripts/harness.py` runs every translation and compares
-   with the reference output: row count, column names, cells in order,
-   float tolerance, normalised temporals and nulls, order-only differences
-   reported separately. Check the reference against q semantics too.
-5. **Replace the plumbing.** `scripts/tick_replay.py` shows feed handlers
-   publishing over QWP instead of `.u.upd`, the WAL instead of the
-   tickerplant log, and materialized views (1 minute bars, latest quote
-   per symbol) instead of RDB-side state. No end of day process.
-6. **Dashboards.** `dashboards/convert.py` turns KX Dashboards JSON into
-   QuestDB Web Console notebooks, leaving q queries as `TODO(translate)` for
-   step 3 and reporting every component without an equivalent.
+Everything a migration needs is a Claude Code plugin in `plugin/` (see
+`plugin/README.md`):
+
+```
+/plugin marketplace add javier/kx-to-questdb
+/plugin install kdb-to-questdb@kx-to-questdb
+```
+
+Then `/kdb-to-questdb:migrate`. The model does the judgement work (schema
+decisions with the user, q to SQL translation, diagnosis); scripts do every
+data movement and every check, for any kdb+ schema:
+
+1. **Assess** (`assess.py`): a kdb+ export (Parquet or q CSV, HDB date
+   partitions) plus `meta` output becomes a manifest: q type to QuestDB
+   type per column, designated timestamp, partitioning, index, the export's
+   row order, and which files need restaging.
+2. **Load** (`stage.py`, `load.py`, `verify_load.py`): restage what
+   `read_parquet` cannot read correctly, load with server-side SQL in export
+   order, then verify every column against the export with exact checksums.
+3. **Translate**: `q-translator` agents write one SQL file per q query,
+   checking each on the live tables, blind to the kdb+ outputs.
+4. **Validate** (`harness.py`): every translation against the kdb+ output,
+   row by row; failure records drive fix rounds; a report classifies what
+   is left.
+5. **Replay** (`replay.py`): ticks published over QWP as feed handlers
+   would, materialized views for RDB-side state, live tables compared with
+   history row by row.
+6. **Dashboards** (`convert_dashboard.py`, `fill_translations.py`): KX
+   Dashboards to Web Console notebooks.
 
 ## Layout
 
 | Path | Contents |
 |---|---|
-| `skills/kdb-to-questdb/` | The migration skill: types, load, row order, query mapping table, validation rules, architecture |
-| `scripts/` | Loader, harness, reference builders, replay, index experiment, helpers |
-| `translations/` | Translation sets and the translating agents' notes |
-| `heldout/` | Held-out q queries, metadata, and their q-semantics DuckDB references |
-| `dashboards/` | KX Dashboards to notebook mapping, converter, fixture |
+| `plugin/` | The Claude Code plugin: skills, q-translator agent, `kdbmig` runner, scripts |
+| `.claude-plugin/marketplace.json` | Marketplace entry for installing the plugin from this repo |
+| `tests/synthetic/` | Non-TAQ fixture covering every q type, blind translations, end to end test |
+| `examples/taq/` | TAQ benchmark as a plugin migration: overrides, views, params, dashboards fixture, runners |
+| `translations/`, `heldout/`, `results/` | TAQ translation sets, held-out queries and harness results |
+| `scripts/` | TAQ benchmark tooling: reference builders, DuckDB q-semantics corrections, index experiment |
 | `PROGRESS.md` | Chronological log with evidence for every claim |
 | `vendor/` | `NYSETAQBenchmarks` and `kx-skills` (Apache 2.0, KX) as read-only submodules |
 
