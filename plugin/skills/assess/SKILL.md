@@ -1,0 +1,72 @@
+---
+name: assess
+description: Assess a kdb+ export (Parquet or q CSV files plus `meta` output) and plan its QuestDB schema - types, designated timestamp, partitioning, indexes, restaging. First step of a kdb+ to QuestDB migration.
+argument-hint: "<export dir> [migration dir]"
+---
+
+# Assess a kdb+ export
+
+## What the export must look like
+
+One entry per kdb+ table, inside QuestDB's `copy_root`:
+
+- `<table>/` with Parquet or q CSV files. A path part `date=2026-07-01`,
+  `2026.07.01` or `2026-07-01` gives each file its partition date, as in a
+  kdb+ HDB. Time of day columns (q timespan, time, minute, second) are
+  combined with it into timestamps.
+- `<table>.parquet` or `<table>.csv` for a single file.
+
+Plus, ideally, `meta <table>` for every table in `meta/<table>.txt` (q
+console text) or `.csv` (c,t,f,a). On the kdb+ side, for each table:
+`` `:meta/trade.csv 0: csv 0: 0!meta trade ``, or paste the console output of
+`meta trade`. Without meta, q types are inferred from Arrow types or q text,
+and attributes (`p#`, `g#`) are unknown, so no index is planned.
+
+If the customer has no Parquet export yet, q CSV per table and date works
+(`save`, or `` `:path 0: csv 0: select from t where date=d ``); stage.py
+converts it with the q types from meta.
+
+## Run
+
+From the migration directory (create it and kdbmig.json first, see the
+migrate skill):
+
+```
+kdbmig run assess --source <export dir> --copy-root <copy_root> --meta <meta dir> --out . [--overrides overrides.json] [--date YYYY-MM-DD]
+```
+
+`--date` sets the date for tables that have time of day columns but no
+partition date (an in-memory table saved on its own).
+
+The script writes `manifest.json` and `assessment.md`. With a remote runner,
+fetch `assessment.md` and `manifest.json` back to read them.
+
+## Review with the user
+
+Read `assessment.md` and bring these to the user as decisions, with the
+script's choice as the default:
+
+- Designated timestamp per table, and tables with none (kept as plain
+  tables: reference data, dictionaries).
+- Export not sorted by the designated timestamp (usually `p#sym` HDBs):
+  translations will need `ORDER BY sym, time` where q returns table order.
+- `SYMBOL` vs `VARCHAR` for high-cardinality q symbols.
+- Columns loaded as a wider type because QuestDB cannot hold the q null
+  (short with nulls becomes INT; booleans and bytes have no null).
+- PARTITION BY choice (rows per day rule from the QuestDB skill); a customer
+  may prefer DAY to mirror the HDB for retention.
+- Columns in meta but not in the export (the HDB `date` is virtual and is
+  expected), and any "no rule" notes.
+- Restaging (guid, nullable small ints, integer lists, q CSV): doubles the
+  disk for those tables until the load is done.
+
+Record decisions in `overrides.json` and rerun assess:
+
+```json
+{"tables": {
+  "trade": {"designated": "time", "partition_by": "DAY",
+            "columns": {"orderId": {"target": "VARCHAR", "conv": "copy"}}},
+  "audit": {"skip": true}}}
+```
+
+Do not edit manifest.json by hand: it is regenerated.

@@ -8,7 +8,8 @@ Facts about QuestDB 10.2 read_parquet this relies on (probed 2026-12-02):
   timestamp[ns|us|ms] -> TIMESTAMP_NS|TIMESTAMP|DATE; date32 -> DATE
   time64 / duration -> LONG; time32 -> INT (raw units)
   string, large_string, dictionary<string> -> VARCHAR
-  list<double> -> ARRAY; list<int64> reads WRONG values -> restage as list<double>
+  list<double> -> ARRAY, but an empty list reads as [null]; list<int64> reads
+  WRONG values -> restage every list as list<double> plus its length
   decimal128 -> DECIMAL
 """
 import pyarrow as pa
@@ -178,10 +179,12 @@ def plan_column(name: str, t: pa.DataType, q: str, attr: str, stats: dict,
     # ---- lists
     if q in NUMERIC_LISTS or q == "F":
         if pa.types.is_list(t) or pa.types.is_large_list(t):
+            # read_parquet loads an empty list as [null]; stage adds <name>__len
+            # so the load can restore []. Integer lists also read wrong values.
+            stage = "list"
             if not pa.types.is_float64(t.value_type):
-                stage = "list_double"
                 notes.append(f"list<{t.value_type}> restaged as list<double> (QuestDB arrays are DOUBLE)")
-            return done("DOUBLE[]", "copy")
+            return done("DOUBLE[]", "list")
     if q == "X" and (pa.types.is_binary(t) or pa.types.is_large_binary(t)):
         return done("BINARY", "copy")
 

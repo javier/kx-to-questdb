@@ -56,6 +56,9 @@ def expr(col: dict, date) -> str:
         return f"CAST(CASE WHEN {src} < 0 THEN {src} + 256 ELSE {src} END AS SHORT)"
     if conv == "uuid":
         return f"CAST({src} AS UUID)"
+    if conv == "list":
+        # read_parquet turns [] into [null]; stage.py wrote the list length
+        return f"CASE WHEN {ident(col['name'] + '__len')} = 0 THEN ARRAY[]::double[] ELSE {src} END"
     raise ValueError(f"unknown conv {conv}")
 
 

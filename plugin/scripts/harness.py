@@ -1,0 +1,200 @@
+#!/usr/bin/env python3
+"""Shadow-query validation harness: run QuestDB translations of q queries and
+compare each result with the reference output (kdb+ output saved as CSV, or
+another engine's output checked against q semantics).
+
+Inputs
+  --queries     query inventory: JSONL lines {"id", "q", "ordered", "description"}
+                or KX-style querymeta PSV (idx|sortby|description...; an empty
+                sortby means the result has no defined order)
+  --translations  directory of <id>.sql files (full-line -- comments are
+                notes and are stripped), PSV id|query, or JSONL {"id", "sql"}.
+                A translation starting with "--skip" is recorded as SKIP with
+                the rest of the line as the reason.
+  --reference   directory of reference CSVs, named by --ref-pattern
+                (default "{id}.csv"; KX benchmark: "queryoutput_{id}.csv")
+  --params      JSON {name: value}: strings become 'quoted', lists become
+                ('a', 'b'), numbers stay bare, {"raw": "..."} is inserted as is.
+                Placeholders in translations are {name}.
+
+Output (--out DIR): results.jsonl (one record per query, with the first
+differing row on failure), summary.json, output/<id>.csv for non-passing
+queries (all with --keep).
+
+Statuses: PASS, ORDER (same rows, different order), FAIL, ERROR (QuestDB
+rejected the SQL), MISSING (no translation), SKIP, NOREF (no reference file).
+
+Usage: python3 harness.py --queries Q --translations T --reference DIR
+          --out DIR [--params P] [--ids 1,3,5-9] [--host localhost:9000]
+          [--ref-pattern "{id}.csv"] [--hint no_index] [--keep]
+"""
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from kdbmig.compare import compare  # noqa: E402
+from kdbmig.qdb import export_csv  # noqa: E402
+
+
+def read_psv(path: Path) -> list:
+    lines = path.read_text().splitlines()
+    header = [h.strip() for h in lines[0].split("|")]
+    out = []
+    for line in lines[1:]:
+        if not line.strip():
+            continue
+        cols = line.split("|")
+        d = dict(zip(header, cols))
+        if len(cols) > len(header):  # '|' inside the last column
+            d[header[-1]] = "|".join(cols[len(header) - 1:])
+        out.append(d)
+    return out
+
+
+def read_jsonl(path: Path) -> list:
+    return [json.loads(l) for l in path.read_text().splitlines() if l.strip()]
+
+
+def load_queries(path: Path) -> dict:
+    out = {}
+    if path.suffix == ".jsonl":
+        for r in read_jsonl(path):
+            out[str(r["id"])] = {"ordered": r.get("ordered", True),
+                                 "description": r.get("description", "")}
+    else:
+        for r in read_psv(path):
+            qid = (r.get("id") or r.get("idx")).strip()
+            ordered = (bool(r.get("sortby", "").strip()) if "sortby" in r
+                       else r.get("ordered", "1").strip().lower() not in ("0", "false", "no"))
+            out[qid] = {"ordered": ordered, "description": r.get("description", "")}
+    return out
+
+
+def strip_comments(sql: str) -> str:
+    """Drop full-line -- comments (translator notes); keep a leading --skip."""
+    lines = sql.strip().splitlines()
+    if lines and lines[0].lstrip().startswith("--skip"):
+        return sql.strip()
+    return "\n".join(l for l in lines if not l.lstrip().startswith("--")).strip().rstrip(";")
+
+
+def load_translations(path: Path) -> dict:
+    if path.is_dir():
+        return {f.stem: strip_comments(f.read_text()) for f in sorted(path.glob("*.sql"))}
+    if path.suffix == ".jsonl":
+        return {str(r["id"]): r["sql"] for r in read_jsonl(path)}
+    out = {}
+    for r in read_psv(path):
+        qid = (r.get("id") or r.get("idx")).strip()
+        out[qid] = r.get("query") or r.get("sql") or ""
+    return out
+
+
+def load_params(path) -> dict:
+    if not path:
+        return {}
+    out = {}
+
+    def lit(v):
+        if isinstance(v, bool):
+            return "true" if v else "false"
+        if isinstance(v, (int, float)):
+            return repr(v)
+        return "'" + str(v).replace("'", "''") + "'"
+
+    for k, v in json.loads(Path(path).read_text()).items():
+        if isinstance(v, dict) and "raw" in v:
+            out[k] = str(v["raw"])
+        elif isinstance(v, list):
+            out[k] = "(" + ", ".join(lit(x) for x in v) + ")"
+        else:
+            out[k] = lit(v)
+    return out
+
+
+def substitute(query: str, params: dict) -> str:
+    def rep(m):
+        k = m.group(1)
+        if k not in params:
+            raise KeyError(f"unknown placeholder {{{k}}}")
+        return params[k]
+    return re.sub(r"\{([A-Za-z_][A-Za-z0-9_]*)\}", rep, query)
+
+
+def parse_ids(s: str) -> set:
+    out = set()
+    for part in s.split(","):
+        if re.fullmatch(r"\d+-\d+", part):
+            a, b = part.split("-")
+            out.update(str(i) for i in range(int(a), int(b) + 1))
+        else:
+            out.add(part)
+    return out
+
+
+def id_order(k: str):
+    return (0, int(k), "") if k.isdigit() else (1, 0, k)
+
+
+def main() -> None:
+    p = argparse.ArgumentParser()
+    p.add_argument("--queries", type=Path, required=True)
+    p.add_argument("--translations", type=Path, required=True)
+    p.add_argument("--reference", type=Path, required=True)
+    p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--params", type=Path)
+    p.add_argument("--ids", type=parse_ids)
+    p.add_argument("--host", default="localhost:9000")
+    p.add_argument("--ref-pattern", default="{id}.csv")
+    p.add_argument("--unordered-limit", type=int, default=200, help="MB")
+    p.add_argument("--keep", action="store_true", help="keep QuestDB outputs that pass")
+    p.add_argument("--hint", help="optimizer hint to inject after every SELECT, e.g. no_index")
+    a = p.parse_args()
+
+    params = load_params(a.params)
+    queries = load_queries(a.queries)
+    trans = load_translations(a.translations)
+    (a.out / "output").mkdir(parents=True, exist_ok=True)
+    results = []
+    for qid in sorted(queries, key=id_order):
+        if a.ids and qid not in a.ids:
+            continue
+        meta = queries[qid]
+        rec = {"id": qid, "description": meta["description"]}
+        sql = trans.get(qid, "")
+        ref = a.reference / a.ref_pattern.format(id=qid)
+        if not sql.strip():
+            rec["status"] = "MISSING"
+        elif sql.lstrip().startswith("--skip"):
+            rec.update(status="SKIP", reason=sql.strip()[6:].strip())
+        elif not ref.exists():
+            rec.update(status="NOREF", reason=f"no reference file {ref.name}")
+        else:
+            got = a.out / "output" / f"{qid}.csv"
+            try:
+                text = substitute(sql, params)
+                if a.hint:
+                    text = re.sub(r"(?i)\bSELECT\b", f"SELECT /*+ {a.hint} */", text)
+                rec["seconds"] = round(export_csv(a.host, text, got), 3)
+                rec.update(compare(ref, got, meta["ordered"], a.unordered_limit))
+            except Exception as e:  # noqa: BLE001 - every failure is a result
+                rec.update(status="ERROR", reason=str(e)[:800])
+            if not a.keep and got.exists() and rec.get("status") == "PASS":
+                got.unlink()
+        results.append(rec)
+        print(json.dumps(rec), flush=True)
+
+    counts = {}
+    for r in results:
+        counts[r["status"]] = counts.get(r["status"], 0) + 1
+    summary = {"total": len(results), **counts}
+    (a.out / "results.jsonl").write_text("".join(json.dumps(r) + "\n" for r in results))
+    (a.out / "summary.json").write_text(json.dumps(summary, indent=1) + "\n")
+    print("SUMMARY " + json.dumps(summary), flush=True)
+
+
+if __name__ == "__main__":
+    main()

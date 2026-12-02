@@ -16,7 +16,8 @@ QuestDB with one query per table:
   SYMBOL         non-null count, distinct count
   VARCHAR        non-null count, total length
   UUID           non-null count
-  arrays, BINARY row count only
+  DOUBLE[]       non-null count, total length, non-null elements, element sum
+  BINARY         row count only
 
 QuestDB nulls that differ from the export by design are expected, not
 flagged: NaN becomes null; BOOLEAN, BYTE and SHORT have no null (0/false).
@@ -55,6 +56,8 @@ def kind(target: str) -> str:
         return "time"
     if target in ("BOOLEAN", "SYMBOL", "VARCHAR", "UUID"):
         return target.lower()
+    if target.endswith("[]"):
+        return "array"
     return "other"
 
 
@@ -166,6 +169,12 @@ class Acc:
             self.distinct.update(v for v in pc.unique(arr).to_pylist() if v is not None)
         elif self.k == "varchar":
             self.length += pc.sum(pc.utf8_length(arr.cast(pa.string()))).as_py() or 0
+        elif self.k == "array":
+            self.length += pc.sum(pc.list_value_length(arr)).as_py() or 0
+            flat = pc.list_flatten(arr).cast(pa.float64())
+            flat = pc.drop_null(pc.if_else(pc.is_nan(flat), pa.scalar(None, pa.float64()), flat))
+            self.true += len(flat)  # non-null elements (NaN is null in QuestDB)
+            self.sum += pc.sum(flat).as_py() or 0.0
 
     def result(self):
         r = {"count": self.nonnull}
@@ -181,6 +190,8 @@ class Acc:
             r["distinct"] = len(self.distinct)
         elif self.k == "varchar":
             r["length"] = self.length
+        elif self.k == "array":
+            r.update(length=self.length, elements=self.true, sum=self.sum)
         elif self.k == "other":
             r = {}
         return r
@@ -204,6 +215,11 @@ def qdb_exprs(col):
         return {"count": f"count({c})", "length": f"sum(length({c}))"}
     if k == "uuid":
         return {"count": f"count({c})"}
+    if k == "array":
+        # CASE cannot switch on an array; dim_length is null for a null array
+        return {"count": f"count() - sum(CASE WHEN dim_length({c}, 1) IS NULL THEN 1 ELSE 0 END)",
+                "length": f"sum(dim_length({c}, 1))", "elements": f"sum(array_count({c}))",
+                "sum": f"sum(array_sum({c}))"}
     return {}
 
 

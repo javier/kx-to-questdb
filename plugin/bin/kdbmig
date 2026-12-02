@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+"""Run the plugin's migration scripts where the data is.
+
+  kdbmig [--config FILE] run SCRIPT [ARGS...]   run scripts/SCRIPT.py
+  kdbmig [--config FILE] push LOCAL REMOTE      copy a file or dir to the runner
+  kdbmig [--config FILE] fetch REMOTE LOCAL     copy a file or dir back
+  kdbmig [--config FILE] info                   print the resolved settings
+
+Settings come from kdbmig.json (default: ./kdbmig.json, else
+$KDBMIG_CONFIG):
+  {
+    "host": "localhost:9000",            QuestDB HTTP endpoint, as the runner sees it
+    "remote": {                          optional: run on another machine
+      "ssh": ["ssh", "-i", "~/.ssh/key.pem", "ubuntu@10.0.0.5"],
+      "dir": "/data/work/kdbmig"         where the scripts are synced to
+    }
+  }
+Without "remote", scripts run here. With it, the plugin scripts are synced
+with rsync before every run and paths in ARGS are paths on the remote host.
+`--host` is added to scripts that take it unless ARGS already set it.
+Scripts with dependencies run under `uv run` (uv must be installed on the
+runner); the rest under python3.
+"""
+import json
+import os
+import shlex
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+PLUGIN = Path(__file__).resolve().parent.parent
+SCRIPTS = PLUGIN / "scripts"
+TAKES_HOST = {"load", "verify_load", "harness", "qsql", "replay", "fill_translations"}
+
+
+def config(path):
+    p = Path(path or os.environ.get("KDBMIG_CONFIG") or "kdbmig.json")
+    cfg = json.loads(p.read_text()) if p.exists() else {}
+    cfg.setdefault("host", "localhost:9000")
+    r = cfg.get("remote")
+    if r:
+        r["ssh"] = [os.path.expanduser(x) for x in (r["ssh"] if isinstance(r["ssh"], list) else shlex.split(r["ssh"]))]
+    return cfg
+
+
+def rsync_e(ssh):
+    return ["-e", " ".join(shlex.quote(x) for x in ssh[:-1])]
+
+
+def sync(cfg):
+    r = cfg["remote"]
+    subprocess.run(["rsync", "-a", "--delete", "--exclude", "__pycache__", *rsync_e(r["ssh"]),
+                    f"{SCRIPTS}/", f"{r['ssh'][-1]}:{r['dir']}/scripts/"], check=True)
+
+
+def run(cfg, script, args):
+    name = script[:-3] if script.endswith(".py") else script
+    path = SCRIPTS / f"{name}.py"
+    if not path.exists():
+        sys.exit(f"no script {name}; available: {sorted(p.stem for p in SCRIPTS.glob('*.py'))}")
+    if name in TAKES_HOST and "--host" not in args:
+        args = [*args, "--host", cfg["host"]]
+    needs_uv = "# /// script" in path.read_text()
+    r = cfg.get("remote")
+    if r:
+        sync(cfg)
+        target = f"{r['dir']}/scripts/{name}.py"
+        launcher = (f"$HOME/.local/bin/uv run -q {shlex.quote(target)}" if needs_uv
+                    else f"python3 -I {shlex.quote(target)}")
+        cmd = [*r["ssh"], launcher + " " + " ".join(shlex.quote(x) for x in args)]
+    else:
+        uv = shutil.which("uv")
+        if needs_uv and not uv:
+            sys.exit(f"{name} needs uv (https://docs.astral.sh/uv/) for its dependencies")
+        cmd = ([uv, "run", "-q", str(path)] if needs_uv else [sys.executable, "-I", str(path)]) + args
+    return subprocess.run(cmd).returncode
+
+
+def copy(cfg, src, dst, push):
+    r = cfg.get("remote")
+    if not r:
+        cmd = ["rsync", "-a", src, dst]
+    else:
+        host = r["ssh"][-1]
+        cmd = ["rsync", "-a", *rsync_e(r["ssh"]), src if push else f"{host}:{src}",
+               f"{host}:{dst}" if push else dst]
+    return subprocess.run(cmd).returncode
+
+
+def main():
+    argv = sys.argv[1:]
+    cfg_path = None
+    if argv[:1] == ["--config"]:
+        cfg_path, argv = argv[1], argv[2:]
+    if not argv:
+        sys.exit(__doc__)
+    cfg = config(cfg_path)
+    cmd, rest = argv[0], argv[1:]
+    if cmd == "run" and rest:
+        sys.exit(run(cfg, rest[0], rest[1:]))
+    if cmd in ("push", "fetch") and len(rest) == 2:
+        sys.exit(copy(cfg, rest[0], rest[1], cmd == "push"))
+    if cmd == "info":
+        print(json.dumps({"plugin": str(PLUGIN), **cfg}, indent=1))
+        return
+    sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main()

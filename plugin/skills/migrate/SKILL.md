@@ -1,0 +1,72 @@
+---
+name: migrate
+description: Plan and run a kdb+ to QuestDB migration end to end (assess the export, load and verify the data, translate q queries, validate them against kdb+ output, replace the tickerplant, convert KX Dashboards). Use when someone wants to migrate a kdb+ system, or asks where a migration stands.
+argument-hint: "[migration dir]"
+---
+
+# kdb+ to QuestDB migration
+
+A migration lives in one directory (default `./kdb-migration`, or
+`$ARGUMENTS`). Every step reads and writes files there, so work can stop and
+resume. Keep `STATUS.md` in it up to date: one line per step with its state
+and the evidence (counts, file names).
+
+```
+kdbmig.json        where scripts run and where QuestDB is (see below)
+meta/<table>.txt   output of `meta <table>` from kdb+ (optional, recommended)
+manifest.json      assess output: tables, files, column plans
+overrides.json     human decisions that change the plan (kept across runs)
+assessment.md      schema report: read by people and by the translator
+queries.jsonl      q query inventory {"id","q","ordered","description"}
+params.json        values for q variables the queries use
+reference/<id>.csv kdb+ output for each query (captured on the kdb+ side)
+translations/<id>.sql
+runs/<n>/          harness results per validation round
+REPORT.md          final validation report
+```
+
+## kdbmig.json
+
+```json
+{"host": "localhost:9000",
+ "copy_root": "/data/import",
+ "remote": {"ssh": ["ssh", "-i", "~/.ssh/key.pem", "ubuntu@10.0.0.5"], "dir": "/data/work/kdbmig"}}
+```
+
+- `host`: QuestDB HTTP endpoint as seen from where scripts run.
+- `copy_root`: the directory QuestDB serves as `cairo.sql.copy.root`
+  (`read_parquet` paths are relative to it). The export must be inside it.
+- `remote`: omit when Claude runs on the machine that has the export and
+  reaches QuestDB. With it, `kdbmig run` syncs the scripts and runs them
+  over SSH; paths given to scripts are paths on that machine. Use
+  `kdbmig push` and `kdbmig fetch` to move small files (queries,
+  translations, results) between here and there.
+
+Scripts run with `kdbmig run <script> [args]` from the migration directory
+(`kdbmig` is on PATH while the plugin is enabled; it is
+`${CLAUDE_PLUGIN_ROOT}/bin/kdbmig`).
+
+## Steps
+
+1. `/kdb-to-questdb:assess`: plan the schema from the export and `meta`.
+   Needs decisions from a person: review assessment.md with them.
+2. `/kdb-to-questdb:load`: restage, load, verify every column.
+3. `/kdb-to-questdb:translate`: q to SQL with the q-translator agent.
+4. `/kdb-to-questdb:validate`: harness against kdb+ output; fix rounds;
+   report.
+5. `/kdb-to-questdb:replay`: feed handlers over QWP instead of the
+   tickerplant, checked against history.
+6. `/kdb-to-questdb:dashboards`: KX Dashboards to Web Console notebooks.
+
+## Ground rules
+
+- The model never moves or transforms data. Every load, conversion and
+  comparison is a script; if a script is wrong, fix the script and rerun it.
+- A translation is done when the harness passes it against real kdb+
+  output. If the reference came from somewhere else (another engine, a
+  hand-written expectation), say so in the report: it must be checked
+  against q semantics first.
+- No KX binaries are needed on the QuestDB side. kdb+ outputs and `meta`
+  are captured on the customer's kdb+ system (see the assess and validate
+  steps for the q to run there).
+- Read the `kdb-to-questdb` skill for type and query mapping.

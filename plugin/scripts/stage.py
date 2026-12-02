@@ -20,6 +20,7 @@ import uuid
 from pathlib import Path
 
 import pyarrow as pa
+import pyarrow.compute as pc
 import pyarrow.csv as pacsv
 import pyarrow.parquet as pq
 
@@ -35,7 +36,7 @@ def stage_array(arr: pa.Array, kind: str) -> pa.Array:
         return arr.cast(pa.int32())
     if kind == "int64":
         return arr.cast(pa.int64())
-    if kind == "list_double":
+    if kind == "list":
         return arr.cast(pa.list_(pa.float64()))
     if kind == "uuid_string":
         return pa.array([None if b is None else str(uuid.UUID(bytes=b)) for b in arr.to_pylist()], pa.string())
@@ -92,7 +93,11 @@ def main() -> None:
             for b in batches:
                 cols = [stage_array(b.column(i), steps[nm]) if nm in steps else b.column(i)
                         for i, nm in enumerate(b.schema.names)]
-                b = pa.RecordBatch.from_arrays(cols, names=b.schema.names)
+                names = list(b.schema.names)
+                for nm in [n for n in names if steps.get(n) == "list"]:
+                    cols.append(pc.list_value_length(b.column(names.index(nm))).cast(pa.int32()))
+                    names.append(f"{nm}__len")
+                b = pa.RecordBatch.from_arrays(cols, names=names)
                 if writer is None:
                     writer = pq.ParquetWriter(tmp, b.schema)
                 writer.write_batch(b)
