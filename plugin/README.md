@@ -23,6 +23,7 @@ dashboards step.
 | Part | What it does |
 |---|---|
 | `skills/migrate` | The end to end flow, the migration directory layout, `kdbmig.json` |
+| `skills/capture` | Collect tables, meta, data, q functions and reference outputs from kdb+: over IPC, or with one generated q command on the kdb+ host |
 | `skills/assess` | Plan the schema from a kdb+ export plus `meta` output |
 | `skills/load` | Restage, load with server-side SQL, verify every column |
 | `skills/translate` | Run q-translator agents over the query inventory |
@@ -30,21 +31,20 @@ dashboards step.
 | `skills/replay` | Feed handler replay over QWP, views, comparison with history |
 | `skills/dashboards` | KX Dashboards to Web Console notebooks |
 | `skills/kdb-to-questdb` | Type and query mapping knowledge, validated on 84 + 21 queries |
-| `agents/q-translator` | Translates q to QuestDB SQL, blind to reference outputs |
+| `agents/q-translator` | Translates q to QuestDB SQL (or a Python port when SQL cannot express it), blind to reference outputs |
 | `bin/kdbmig` | Runs the scripts locally or on a remote host over SSH |
-| `scripts/` | assess, stage, load, verify_load, harness, qsql, replay, convert_dashboard, fill_translations |
+| `scripts/` | capture (with `q/kdbmig_capture.q`), assess, stage, load, verify_load, harness, qsql, qpy, replay, convert_dashboard, fill_translations |
 
 Start with `/kdb-to-questdb:migrate`.
 
 ## Inputs from the kdb+ side
 
-The plugin never runs q. The customer provides, from their kdb+ system:
-
-- each table exported as Parquet (or q CSV), one directory per table, with
-  HDB partition dates in the path (`trade/date=2026-07-01/...`);
-- `meta <table>` output for each table;
-- the q queries to migrate, and their outputs saved as CSV (see the
-  validate skill for the q to run).
+The plugin never asks anyone to write q. The capture step collects, from
+the customer's kdb+, each table's data (Parquet or q CSV), its `meta`, the
+source of the q functions and the output of each query to migrate: over IPC
+when the plugin can reach kdb+, otherwise with `kdbmig_capture.q`, which the
+user runs on the kdb+ host with one command. A customer's own Parquet export
+works too.
 
 ## Type and format handling
 

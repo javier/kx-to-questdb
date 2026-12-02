@@ -8,15 +8,10 @@ argument-hint: "[max fix rounds, default 3]"
 
 ## Reference outputs
 
-`reference/<id>.csv` is the kdb+ result of each query, saved on the
-customer's kdb+ system. For each query in queries.jsonl, with q variables set
-from params.json, run there:
-
-```q
-\P 0                          / full precision: \P (default 7 digits) applies to text output
-r:0!value "<q text>";         / unkey keyed results
-`:reference/<id>.csv 0: csv 0: r
-```
+`reference/<id>.csv` is the kdb+ result of each query. The capture step
+writes them (`/kdb-to-questdb:capture`: `capture reference` over IPC, or
+`kdbmig_capture.q -queries` on the kdb+ host), with q variables already
+defined in the process the queries run in (usually the gateway).
 
 Results that are reals (for example `sum` over a real column, which q
 returns as a real accumulated in single precision) differ in their last

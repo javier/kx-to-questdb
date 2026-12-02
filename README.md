@@ -1,39 +1,270 @@
 # kx-to-questdb
 
-An agent-assisted migration from kdb+ to QuestDB, packaged as a Claude Code
-plugin. It moves tables, translates q queries to QuestDB SQL, proves the
-translations return what kdb+ returns, replaces the tickerplant path with
-QWP ingestion, and converts KX Dashboards to QuestDB Web Console notebooks.
+Move a kdb+ system to QuestDB with an agent doing the judgement work and
+scripts doing everything that touches data. This is a Claude Code plugin.
+Point it at your kdb+ and a QuestDB instance, and it will:
 
-The design rule throughout: **the model never moves or checks data**. A
-language model does the judgement work (schema decisions with a person,
-q to SQL translation, diagnosing failures). Deterministic scripts do every
-data movement and every comparison, so every claim of "migrated" or
-"equivalent" is backed by a script's output, not by the model's opinion.
+1. collect your tables, their schemas, your q functions and the results of
+   the queries you run today, straight from kdb+;
+2. plan the QuestDB schema with you, load every table and prove each column
+   arrived intact;
+3. translate your q queries to QuestDB SQL (or to Python where SQL cannot
+   express the q), without looking at the expected answers;
+4. run every translation against QuestDB and compare it, row by row, with
+   what kdb+ returned, fixing what differs;
+5. replace the tickerplant path with QuestDB ingestion and prove the live
+   tables match history;
+6. convert KX Dashboards to QuestDB Web Console notebooks.
 
-Status: proof of concept. Everything below has been run end to end on
-QuestDB. No result, reference or test in this repository was produced with
-q (kdb+, KDB-X or PyKX), and none of them needs a KX binary: the references
-come from DuckDB queries corrected to q semantics or from Python. Before
-relying on any translation, validate it against output captured from your
-own kdb+ system (see [Limits](#limits-and-open-items)).
+**The rule throughout: the model never moves or checks data.** The agent
+decides and writes code; deterministic scripts load, convert and compare.
+Every "migrated" or "equivalent" in a report is a script's output, not the
+model's opinion.
+
+**Status: proof of concept.** Every step has been run end to end on QuestDB
+against three different schemas (see [Results](#results)). No result,
+reference or test in this repository was produced with q (kdb+, KDB-X or
+PyKX), and none of them needs a KX binary: the references come from DuckDB
+queries corrected to q semantics or from Python. Before relying on a
+translation, validate it against output captured from your own kdb+ (the
+plugin's capture step does that; see [Limits](#limits-and-open-items)).
 
 ---
 
 ## Contents
 
-1. [Results](#results)
-2. [How it works](#how-it-works)
-3. [Install](#install)
-4. [What the kdb+ side provides](#what-the-kdb-side-provides)
-5. [Running a migration](#running-a-migration)
-6. [Files and formats](#files-and-formats)
-7. [How validation works](#how-validation-works)
-8. [What we found](#what-we-found)
-9. [Tests and how to reproduce them](#tests-and-how-to-reproduce-them)
-10. [Repository layout](#repository-layout)
-11. [Limits and open items](#limits-and-open-items)
-12. [Licensing and credits](#licensing-and-credits)
+1. [Quick start](#quick-start)
+2. [A migration, step by step](#a-migration-step-by-step)
+3. [Results](#results)
+4. [How it works](#how-it-works)
+5. [Files and formats](#files-and-formats)
+6. [How validation works](#how-validation-works)
+7. [What we found](#what-we-found)
+8. [Tests and how to reproduce them](#tests-and-how-to-reproduce-them)
+9. [Repository layout](#repository-layout)
+10. [Limits and open items](#limits-and-open-items)
+11. [Licensing and credits](#licensing-and-credits)
+
+---
+
+## Quick start
+
+### What you need
+
+- **Claude Code**, where you run the migration.
+- **A QuestDB instance**, version 10.2 or newer, reachable on port 9000 (Web
+  Console, REST and QWP all use it), with `cairo.sql.copy.root` set to a
+  directory the export can be written into. With Docker, for example:
+  `-v /data/import:/import -e QDB_CAIRO_SQL_COPY_ROOT=/import`.
+- **Access to your kdb+**, one of:
+  - a kdb+ process the plugin's machine can connect to (host, port, and a
+    user if it requires one): the plugin then collects everything itself;
+  - or someone who can run one command on the kdb+ host: the plugin writes
+    the script and tells you the exact command.
+- **Python 3.10+ and [uv](https://docs.astral.sh/uv/)** where the scripts
+  run (your machine, or a host near the data reached over SSH).
+- Recommended: the `questdb` skill and the QuestDB MCP server (the latter
+  only to apply converted dashboards to a live console).
+
+### Install
+
+```
+/plugin marketplace add javier/kx-to-questdb
+/plugin install kdb-to-questdb@kx-to-questdb
+```
+
+### Connect
+
+Create a migration directory and, in it, `kdbmig.json` saying where QuestDB
+is:
+
+```json
+{"host": "localhost:9000"}
+```
+
+If the data and QuestDB are on another machine, add how to reach it (the
+plugin copies its scripts there and runs them over SSH):
+
+```json
+{"host": "localhost:9000",
+ "remote": {"ssh": ["ssh", "-i", "~/.ssh/key.pem", "ubuntu@10.0.0.5"], "dir": "/data/work/kdbmig"}}
+```
+
+For QuestDB Enterprise, TLS and tokens, see [Connecting to QuestDB](#connecting-to-questdb).
+Credentials never go in this file: set them in your shell (`QDB_TOKEN`, or
+`QDB_USERNAME` and `QDB_PASSWORD`, and `KDB_USER` and `KDB_PASSWORD` for
+kdb+).
+
+### Start
+
+In Claude Code, from the migration directory:
+
+```
+/kdb-to-questdb:migrate
+```
+
+The agent takes it from there, one step at a time, and stops for your
+decisions. You can stop at any point and resume later: everything lives in
+files in the migration directory, and `STATUS.md` says where things stand.
+
+---
+
+## A migration, step by step
+
+What each step does, what the agent asks you, and what proves it worked.
+Each step is a skill (`/kdb-to-questdb:<step>`); the commands shown are what
+the agent runs, and you can run them yourself with `kdbmig run`.
+
+### 0. Capture: get everything from kdb+
+
+**You decide** how the plugin reaches kdb+:
+
+| Path | Choose it when | What happens |
+|---|---|---|
+| A. Over IPC | the plugin's machine can connect to kdb+, and the data is up to tens of GB | the plugin connects and collects everything itself |
+| B. IPC + on-host export | kdb+ is reachable but the HDB is large | schema, functions and query results over IPC; the data exported on the kdb+ host with one command |
+| C. On the host only | no network path from here to kdb+ | one command on the kdb+ host; you copy its output directory over |
+| D. Your own export | you already export Parquet (PyKX, arrowkdb, your own job) | schema and functions captured; your Parquet is used as is |
+
+Over IPC (paths A, B, D):
+
+```
+kdbmig run capture discover  --kdb kdbhost:5010 --out .
+kdbmig run capture attach    --functions functions --queries queries.jsonl
+kdbmig run capture reference --kdb kdbhost:5010 --queries queries.jsonl --out reference
+kdbmig run capture export    --kdb kdbhost:5010 --out /data/import/export
+```
+
+On the kdb+ host (paths B, C, D), the plugin writes `kdbmig_capture.q` and
+gives you the command, for example:
+
+```
+q kdbmig_capture.q -db /path/to/hdb -out /path/to/capture -queries queries.jsonl
+```
+
+**You provide** the list of q queries to migrate, from gateway code,
+dashboards and scripts. The agent builds `queries.jsonl` from it with you;
+`attach` adds the source of every q function each query calls.
+
+**What you get:** every table's `meta` (q types and attributes), partitions
+and row counts, every q function's source, the data, and the kdb+ result of
+every query, which becomes the ground truth for validation. Capture only
+reads; the one exception is a query that itself writes (an end of day job),
+which the agent flags and runs only on a copy.
+
+### 1. Assess: plan the QuestDB schema
+
+```
+kdbmig run assess --source /data/import/export --copy-root /data/import --meta meta --out .
+```
+
+The script plans every table: the designated timestamp (a q timestamp, or a
+time-of-day column combined with the partition date), partitioning from
+rows per day, the row order of the export, and per column the QuestDB type
+and the conversion. It writes `assessment.md`.
+
+**You decide**, with the agent: which timestamp each table is keyed on, SYMBOL
+or VARCHAR for high-cardinality symbols, partitioning, which tables to skip,
+and whether your queries rely on the export's row order. Decisions go in
+`overrides.json` and are kept across reruns:
+
+```json
+{"tables": {
+  "trade": {"designated": "time", "partition_by": "DAY",
+            "columns": {"sym": {"index": "posting"}, "orderId": {"target": "VARCHAR", "conv": "copy"}}},
+  "audit": {"skip": true}}}
+```
+
+### 2. Load and verify
+
+```
+kdbmig run stage --manifest manifest.json
+kdbmig run load --manifest manifest.json --replace          # --dry-run prints the SQL
+kdbmig run verify_load --manifest manifest.json --json verify.json
+```
+
+`stage` rewrites only what QuestDB cannot read directly (q CSV, guids,
+nullable small integers, lists), into a separate directory. `load` creates
+each table and fills it server side with `INSERT INTO ... SELECT FROM
+read_parquet(...)`, in source order. **Proof:** `verify_load` reduces every
+column of the export and of QuestDB to the same statistics (exact checksums
+for integers and timestamps) and must print `VERIFY OK`.
+
+### 3. Translate
+
+`/kdb-to-questdb:translate` starts translator agents in batches. Each writes
+`translations/<id>.sql`, tries it on the loaded tables, and never sees the
+expected results. Where SQL cannot express the q (a loop that carries state
+from row to row, a job that writes a table) and the function source was
+captured, it writes a Python port, `translations/<id>.py`, instead. Without
+the source, or when the q talks to other processes, it marks the query
+`--skip` with the reason rather than guess.
+
+**You review** every Python port before validation: it is code that runs
+against your QuestDB, and a port that writes creates its own table.
+
+### 4. Validate
+
+```
+kdbmig run harness --queries queries.jsonl --translations translations --reference reference --params params.json --out runs/1
+```
+
+**Proof:** every translation runs on QuestDB and its result is compared with
+the kdb+ result, row by row, in order (rules in
+[How validation works](#how-validation-works)). Failures go back to the
+translators with the first differing row, for up to three rounds. What is
+left is classified (translation error, reference not following q, needs
+you) in `REPORT.md`.
+
+### 5. Replay: replace the tickerplant
+
+```
+kdbmig run replay --manifest manifest.json --tables trade,quote --from 2026-07-01T09:30 --to 2026-07-01T10:00 --views views.sql
+```
+
+Publishes a window of ticks to new live tables over QWP, as your feed
+handlers would, builds the materialized views that replace RDB-side state,
+and **proves** the live tables equal the loaded history row by row.
+
+| kdb+ | QuestDB |
+|---|---|
+| feed handler calling `.u.upd` | QWP sender in the feed handler |
+| tickerplant and its log | the WAL, durable on commit |
+| RDB | the same table; the latest partition is queryable as data lands |
+| HDB and end of day write-down | partitions roll by timestamp; `TTL` for retention |
+| gateway routing RDB and HDB | not needed: one table spans today and history |
+| RDB or CEP state | materialized views (`SAMPLE BY`, `EXPIRE ROWS KEEP LATEST`) |
+
+### 6. Dashboards
+
+```
+kdbmig run convert_dashboard my-dashboard.json -o dashboards --check
+kdbmig run fill_translations map.json dashboards/my-dashboard.*.apply.json --set "Filters_sym='ABC'"
+```
+
+Layout, charts, tables, variables and refresh convert mechanically; each q
+data source becomes a placeholder the translator fills; the agent applies
+the result to your Web Console. `plugin/skills/dashboards/MAPPING.md` lists
+every KX component and how it maps.
+
+### Connecting to QuestDB
+
+`host` in `kdbmig.json` is `host:port` or a QWP connect string, the one
+QuestDB's clients take. The scripts use it for REST and for QWP:
+
+| Setup | `host` |
+|---|---|
+| Open source, local | `localhost:9000` |
+| TLS with a public certificate | `wss::addr=db.example.com:9000;` |
+| TLS with a private CA | `wss::addr=db.example.com:9000;tls_roots=/path/ca.pem;` |
+| Self-signed demo instance (no certificate check: never for production) | `wss::addr=10.0.0.5:9000;tls_verify=unsafe_off;` |
+| Enterprise with failover | `wss::addr=node-a:9000,node-b:9000;` (REST uses the first node) |
+
+Set `QDB_TOKEN` (an Enterprise token for a service account that can read
+and, for loading, create and insert) or `QDB_USERNAME` and `QDB_PASSWORD` in
+your shell. With a remote runner `kdbmig` passes them to the script on
+stdin, never on the SSH command line; `kdbmig info` shows the settings with
+secrets masked.
 
 ---
 
@@ -94,18 +325,21 @@ replay comparison caught defects that all loaded the right number of rows
 ## How it works
 
 ```
- kdb+ side (customer)            this plugin                                QuestDB
+ kdb+ (customer)                 this plugin                                QuestDB
  ---------------------           ------------------------------------       -----------------
- tables -> Parquet / q CSV  -->  assess.py      plan schema       (script)
- meta <table>               -->    review decisions with a person (model)
+ tables, meta, functions,   -->  capture.py     over IPC, or      (script)
+ query results                   kdbmig_capture.q on the kdb+ host
+ export (Parquet / q CSV)   -->  assess.py      plan schema       (script)
+                                   review decisions with a person (model)
                                  stage.py       fix what read_parquet
                                                 cannot read       (script)
                                  load.py        CREATE + INSERT ... SELECT
                                                 FROM read_parquet (script) --> tables
                                  verify_load.py every column vs the
                                                 export            (script) <-- stats
- q queries                  -->  q-translator   q -> SQL, blind   (model)  <-- trial queries
- q outputs saved as CSV     -->  harness.py     row by row diff   (script) <-- query results
+ q queries + functions     -->  q-translator   q -> SQL or Python,
+                                                blind             (model)  <-- trial queries
+ captured q results         -->  harness.py     row by row diff   (script) <-- query results
                                  fix rounds     failure records
                                                 -> translator     (model)
  tickerplant feed           -->  replay.py      QWP publish, views,
@@ -124,254 +358,20 @@ replay comparison caught defects that all loaded the right number of rows
 
 ---
 
-## Install
-
-```
-/plugin marketplace add javier/kx-to-questdb
-/plugin install kdb-to-questdb@kx-to-questdb
-```
-
-Then start with `/kdb-to-questdb:migrate`.
-
-Requirements where the scripts run (your machine, or a host reached over
-SSH):
-
-- Python 3.10 or newer;
-- [uv](https://docs.astral.sh/uv/) for the scripts that need packages
-  (pyarrow, numpy, the `questdb` Python client); `load.py` needs only the
-  standard library;
-- QuestDB 10.2 or newer, port 9000 reachable (Web Console, REST, QWP), with
-  `cairo.sql.copy.root` set to a directory that contains the export
-  (`read_parquet` paths are relative to it). For example with Docker:
-  `-v /data/import:/import -e QDB_CAIRO_SQL_COPY_ROOT=/import`;
-- for a remote runner: `ssh` and `rsync`.
-
-Recommended: the `questdb` skill (QuestDB SQL syntax and the patterns that
-look valid but fail) and the QuestDB MCP server (needed only to apply
-converted dashboards to a live console).
-
----
-
-## What the kdb+ side provides
-
-The plugin never runs q. You run these on your kdb+ system. They follow
-KX's q reference but are not covered by this repository's tests: treat them
-as a starting point and check them on your system.
-
-1. **Each table exported**, one directory per table, with the HDB partition
-   in the path. Parquet is best (PyKX, arrowkdb or any exporter); q CSV
-   works too:
-
-   ```
-   export/trade/date=2026-07-01/part-0.parquet     day-partitioned HDB
-   export/book/2026.07/book.parquet                month-partitioned HDB
-   export/accounts.csv                             one in-memory table
-   ```
-
-   ```q
-   / q CSV, one file per table and date
-   `:export/trade/2026.07.01/trade.csv 0: csv 0: select from trade where date=2026.07.01
-   ```
-
-2. **`meta` of every table**, as the q console prints it or as CSV:
-
-   ```q
-   `:meta/trade.csv 0: csv 0: 0!meta trade
-   ```
-
-   Without meta, q types are inferred from the files, and attributes
-   (`p#`, `g#`) are unknown, so no index is planned.
-
-3. **The q queries to migrate** (from gateway functions, scripts, dashboards)
-   and the values of the variables they use.
-
-4. **The output of each query** saved as CSV, for validation:
-
-   ```q
-   r:0!value "select vwap:size wavg price by sym from trade where date=2026.07.01";
-   `:reference/vwap_by_sym.csv 0: csv 0: r
-   ```
-
----
-
-## Running a migration
-
-All steps work in one migration directory, so work can stop and resume.
-Each step is a skill in the plugin (`/kdb-to-questdb:<step>`) that tells the
-agent what to run and what to check; the commands below are what it runs,
-and you can run them yourself.
-
-### 0. Configure
-
-`kdbmig.json` in the migration directory:
-
-```json
-{"host": "localhost:9000"}
-```
-
-or, when the export and QuestDB are on another machine:
-
-```json
-{"host": "localhost:9000",
- "remote": {"ssh": ["ssh", "-i", "~/.ssh/key.pem", "ubuntu@10.0.0.5"], "dir": "/data/work/kdbmig"}}
-```
-
-`kdbmig run <script> [args]` runs a plugin script locally, or syncs the
-scripts to `remote.dir` and runs them there (paths are then remote paths).
-`kdbmig push` and `kdbmig fetch` copy small files between the two. `kdbmig`
-is on PATH while the plugin is enabled.
-
-**Connecting to QuestDB Enterprise, TLS and authentication.** `host` is
-either `host:port` or a QWP connect string, the same one QuestDB's clients
-take. The scripts use it for both REST (`http`/`https` on the first address)
-and QWP (`ws`/`wss`):
-
-| Setup | `host` |
-|---|---|
-| Open source, local | `localhost:9000` |
-| TLS with a public certificate | `wss::addr=db.example.com:9000;` |
-| TLS with a private CA | `wss::addr=db.example.com:9000;tls_roots=/path/ca.pem;` |
-| Self-signed demo instance (no certificate check: never for production) | `wss::addr=10.0.0.5:9000;tls_verify=unsafe_off;` |
-| Enterprise with failover | `wss::addr=node-a:9000,node-b:9000;` (REST uses the first node) |
-
-Credentials stay out of `kdbmig.json`, command lines and logs: set
-`QDB_TOKEN` (an Enterprise REST/QWP token, for a service account with read
-access to the tables plus, for loading, create and insert) or
-`QDB_USERNAME` and `QDB_PASSWORD` in the environment. With a remote runner,
-`kdbmig` passes them to the script on stdin, not on the ssh command line.
-`kdbmig info` shows the settings with secrets masked. Without a `host`
-setting the scripts read `QDB_CLIENT_CONF`, else use `localhost:9000`.
-
-### 1. Assess
-
-```
-kdbmig run assess --source /data/import/export --copy-root /data/import --meta /data/import/meta --out .
-```
-
-Writes `manifest.json` (the plan every later script reads) and
-`assessment.md` (for people and for the translator). For each table:
-rows, files and partition dates; the designated timestamp (a q timestamp,
-or a time-of-day column plus the partition date, never a column with
-nulls); PARTITION BY from rows per day; the row order of the export (by
-time, by sym then time as in an HDB parted on sym, or neither); and per
-column the q type, QuestDB type, load conversion, whether the file needs
-restaging, and notes.
-
-Decisions for a person, recorded in `overrides.json` and kept across runs:
-
-```json
-{"tables": {
-  "trade": {"designated": "time", "partition_by": "DAY",
-            "columns": {"sym": {"index": "posting"}, "orderId": {"target": "VARCHAR", "conv": "copy"}}},
-  "audit": {"skip": true}}}
-```
-
-```
-kdbmig run assess ... --overrides overrides.json
-```
-
-### 2. Load and verify
-
-```
-kdbmig run stage --manifest manifest.json
-kdbmig run load --manifest manifest.json --replace          # --dry-run prints the SQL
-kdbmig run verify_load --manifest manifest.json --json verify.json
-```
-
-`stage` rewrites only what QuestDB's `read_parquet` cannot read correctly
-(q CSV, guid bytes, nullable small integers, lists, symbol lists, unsigned
-64-bit), into a separate directory; the export is never modified. `load`
-runs `CREATE TABLE` and one `INSERT INTO t SELECT <conversions> FROM
-read_parquet('<file>')` per file, in partition then file order, so rows
-with equal timestamps keep the export's order. `verify_load` must print
-`VERIFY OK` before going further.
-
-### 3. Translate
-
-Put the queries in `queries.jsonl` and their variables in `params.json`:
-
-```json
-{"id": "vwap_by_sym", "q": "select vwap:size wavg price by sym from trade where date=2026.07.01", "ordered": true, "description": "daily VWAP"}
-```
-
-```json
-{"syms": ["AAPL", "MSFT"], "day": {"raw": "2026-07-01"}}
-```
-
-`/kdb-to-questdb:translate` starts `q-translator` agents in batches. Each
-writes `translations/<id>.sql`, tries every statement on the live tables
-with `kdbmig run qsql "<SQL>" --params params.json`, and never opens the
-reference outputs.
-
-When the q cannot be expressed in SQL but its functions' source is in
-`queries.jsonl` (field `functions`), the translator writes a Python port,
-`translations/<id>.py`, instead: a `run(db, params)` that reads with SQL
-over QWP and does in Python only what SQL cannot (a loop that carries state
-from row to row, a job that writes a table). `kdbmig run qpy
-translations/<id>.py` tries it; a port that writes to QuestDB runs only
-with `--allow-write`. Without the source, or when the q talks to other
-processes, the query becomes `--skip <reason>`. Review every port before
-validation: it is code that runs against your QuestDB.
-
-### 4. Validate
-
-```
-kdbmig run harness --queries queries.jsonl --translations translations --reference reference --params params.json --out runs/1
-```
-
-`/kdb-to-questdb:validate` runs this, gives the failure records (first
-differing row, missing columns, row counts, QuestDB errors) to translator
-agents for up to three fix rounds, then classifies what is left
-(translation error, reference that does not follow q semantics, needs the
-customer) and writes `REPORT.md`.
-
-### 5. Replay (tickerplant replacement)
-
-```
-kdbmig run replay --manifest manifest.json --tables trade,quote --from 2026-07-01T09:30 --to 2026-07-01T10:00 --views views.sql
-```
-
-Creates `rt_<table>` like each table, publishes the window's ticks over QWP
-merged by timestamp (as feed handlers would), creates the materialized
-views in `views.sql` (RDB-side state such as bars or last quote per
-symbol), and compares each live table with the loaded history row by row.
-
-| kdb+ | QuestDB |
-|---|---|
-| feed handler calling `.u.upd` | QWP sender in the feed handler |
-| tickerplant and its log | the WAL, durable on commit |
-| RDB | the same table; the latest partition is queryable as data lands |
-| HDB and end of day write-down | partitions roll by timestamp; `TTL` for retention |
-| gateway routing RDB and HDB | not needed: one table spans today and history |
-| RDB or CEP state | materialized views (`SAMPLE BY`, `EXPIRE ROWS KEEP LATEST`) |
-
-### 6. Dashboards
-
-```
-kdbmig run convert_dashboard my-dashboard.json -o dashboards --check
-kdbmig run fill_translations map.json dashboards/my-dashboard.*.apply.json --set "Filters_sym='ABC'"
-```
-
-Layout, charts, tables, variables and refresh convert mechanically; each q
-data source becomes a placeholder that the translator fills; the result is
-applied to a console with the QuestDB MCP (`apply_notebook_state`) or
-imported from the export file. `plugin/skills/dashboards/MAPPING.md` lists
-every KX component, how it maps and with what fidelity.
-
----
-
 ## Files and formats
 
 | File | Written by | Content |
 |---|---|---|
 | `kdbmig.json` | you | QuestDB endpoint, optional remote runner |
-| `meta/<table>.txt` or `.csv` | kdb+ side | `meta` output |
+| `inventory.json` | capture | tables, partitions, row counts, q functions |
+| `meta/<table>.csv` (or `.txt`) | capture | `meta` of each table: q types and attributes |
+| `functions/<name>.q` | capture | source of each q function |
 | `manifest.json` | assess | tables, files (path, partition date, rows, staged path), designated timestamp, partitioning, source order, per column: name, q type, attribute, Arrow type, QuestDB type, conversion, index, restage step, notes |
 | `overrides.json` | you | decisions that change the plan |
 | `assessment.md` | assess | the plan in readable form |
 | `queries.jsonl` | you | `{"id", "q", "ordered", "description"}` per query; `ordered: false` when q's result has no defined order |
 | `params.json` | you | q variable values: strings, numbers, lists, or `{"raw": "..."}` inserted as is; used as `{name}` in SQL |
-| `reference/<id>.csv` | kdb+ side | q output of each query |
+| `reference/<id>.csv` | capture | kdb+ result of each query |
 | `translations/<id>.sql` | translator | SQL, with leading `--` comment lines as notes (stripped before running), or `--skip <reason>` |
 | `translations/<id>.py` | translator | Python port for q that SQL cannot express: `run(db, params)` returns q's result; a write-back port also sets `RESULT_SQL`, which the harness reads after running it twice |
 | `runs/<n>/results.jsonl`, `summary.json` | harness | one record per query; counts per status |
@@ -557,9 +557,10 @@ for them.
 | `plugin/skills/` | `migrate`, `assess`, `load`, `translate`, `validate`, `replay`, `dashboards`, and `kdb-to-questdb` (type and query mapping knowledge) |
 | `plugin/agents/q-translator.md` | The translator agent |
 | `plugin/bin/kdbmig` | Runs scripts locally or over SSH |
-| `plugin/scripts/` | `assess`, `stage`, `load`, `verify_load`, `harness`, `qsql`, `qpy`, `replay`, `convert_dashboard`, `fill_translations`, and the `kdbmig/` library |
+| `plugin/scripts/` | `capture` (and `q/kdbmig_capture.q`), `assess`, `stage`, `load`, `verify_load`, `harness`, `qsql`, `qpy`, `replay`, `convert_dashboard`, `fill_translations`, and the `kdbmig/` library |
 | `.claude-plugin/marketplace.json` | Marketplace entry for installing from this repository |
 | `tests/synthetic/`, `tests/schema2/` | Fixture generators, blind translations, end to end runners |
+| `tests/unit/` | IPC decoder checked against the byte examples in KX's serialization docs |
 | `examples/taq/` | TAQ as a plugin migration: overrides, views, parameters, assessment, verify report, dashboards fixture, runners |
 | `translations/` | TAQ translation sets (`v0-blind`, `v1`, held-out with and without the skill) and the agents' notes |
 | `heldout/` | The 21 held-out q queries, metadata, and their q-semantics DuckDB references |
@@ -579,7 +580,16 @@ for them.
   (code.kx.com). Before relying on a translation, validate it with the
   harness against output captured from your own kdb+ system; that is the
   only reference the plugin treats as ground truth.
-- The q snippets for the kdb+ side are not covered by the tests here.
+- The capture step (`capture.py` over IPC, `kdbmig_capture.q` on the host)
+  is written from KX's protocol and q documentation; its IPC decoder is
+  checked against the byte examples on code.kx.com. The test suites here do
+  not include a kdb+ process, so check the first capture against your
+  system: the row counts in `inventory.json` against your own, and a few
+  references by eye. kdb+ compresses IPC messages to non-local clients; the
+  decompression follows the algorithm KX's documentation points to
+  (javakdb). TLS connections to kdb+ are not supported yet: use an SSH
+  tunnel. Queries that use q variables need them defined in the process
+  the references are captured from (usually the gateway).
 - Formats: Parquet and q CSV. Reading kdb+'s own splayed or partitioned
   binary files directly is not supported.
 - Types without a rule load as VARCHAR with a note to review (mixed lists,

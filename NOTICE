@@ -33,6 +33,18 @@ are referenced as git submodules under vendor/, unmodified.
      skills, rewritten as a mapping to QuestDB notebooks. No KX code is
      included.
 
+3. javakdb (https://github.com/KxSystems/javakdb)
+   Copyright KX Systems, Inc., Apache License 2.0.
+   KX's IPC documentation (code.kx.com/q/basics/ipc) names javakdb's
+   compress/uncompress methods as the reference for kdb+ IPC compression.
+   plugin/scripts/kdbmig/qipc.py `_uncompress` is an independent Python
+   implementation of that algorithm. No javakdb code is included.
+
+The kdb+ IPC client (plugin/scripts/kdbmig/qipc.py) and the capture script
+(plugin/scripts/q/kdbmig_capture.q) are written from KX's public
+documentation at code.kx.com; tests/unit/test_qipc.py checks the decoder
+against the byte examples published there.
+
 No other KX code, binaries or documentation are included. kdb+, q and KX
 are trademarks of KX Systems, Inc.; this project is not affiliated with or
 endorsed by KX.

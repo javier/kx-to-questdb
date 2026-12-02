@@ -56,6 +56,9 @@ Q_TO_ARROW = {
     "C": pa.string(), "p": pa.timestamp("ns"), "d": pa.date32(), "m": pa.date32(),
     "z": pa.timestamp("ns"), "n": pa.duration("ns"), "t": pa.duration("ns"),
     "u": pa.duration("ns"), "v": pa.duration("ns"),
+    # nested columns in q CSV text (kdbmig_capture.q writes them as text):
+    "H": pa.list_(pa.int64()), "I": pa.list_(pa.int64()), "J": pa.list_(pa.int64()),
+    "E": pa.list_(pa.float64()), "F": pa.list_(pa.float64()), "S": pa.list_(pa.string()),
 }
 
 

@@ -105,6 +105,20 @@ def main() -> None:
                     writer = pq.ParquetWriter(tmp, b.schema)
                 writer.write_batch(b)
                 n += b.num_rows
+            if writer is None and f["rows"] == 0:  # an empty table: keep its columns and types
+                if t["format"] == "csv":
+                    schema = pa.schema([(n, Q_TO_ARROW.get(q, pa.string())) for n, q in qtypes.items()])
+                else:
+                    schema = pq.ParquetFile(src).schema_arrow
+                cols = [stage_array(pa.array([], fld.type), steps[fld.name]) if fld.name in steps
+                        else pa.array([], fld.type) for fld in schema]
+                names = [fld.name for fld in schema]
+                for nm in [n for n in names if steps.get(n) == "list"]:
+                    cols.append(pa.array([], pa.int32()))
+                    names.append(f"{nm}__len")
+                b = pa.RecordBatch.from_arrays(cols, names=names)
+                writer = pq.ParquetWriter(tmp, b.schema)
+                writer.write_batch(b)
             if writer is None:
                 sys.exit(f"{name}: {src} is empty")
             writer.close()

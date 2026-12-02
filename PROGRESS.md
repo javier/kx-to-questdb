@@ -2,6 +2,40 @@
 
 Newest first. Times UTC.
 
+## 2026-12-02 (end of day): capture from kdb+ without writing q; README for people
+
+- New first step, `/kdb-to-questdb:capture`, with four paths the user
+  chooses from: A over IPC (everything from a running kdb+), B IPC plus an
+  on-host export for large HDBs, C on-host only (no network path), D the
+  customer's own Parquet export.
+- `capture.py`: `discover` (tables[], meta, .Q.pf/.Q.pv/.Q.cn partitions
+  and counts, every q function's source from `\f` and `value`, skipping the
+  single-letter namespaces KX reserves), `attach` (adds to each query the
+  source of the functions it calls, transitively), `reference` (runs each
+  query, saves q text CSV), `export` (pages each partition with `i within`,
+  as the .Q.ind docs advise, into Parquet in the layout assess reads).
+- `kdbmig/qipc.py`: a kdb+ IPC client written from code.kx.com (handshake
+  and capability byte, message header, serialization of atoms, vectors,
+  lists, dictionaries, tables, keyed tables, lambdas; nulls from the C API
+  page; errors as type -128). Decompression follows the algorithm KX's IPC
+  page points to (javakdb, Apache 2.0, credited in NOTICE).
+  `tests/unit/test_qipc.py` decodes and encodes every byte example on the
+  serialization page.
+- `q/kdbmig_capture.q`: the same on the kdb+ host in one command, or loaded
+  into a gateway (`.kdbmig.run`). Only reads; writes meta, functions,
+  inventory, export (q CSV at `\P 0`; nested columns as text; enumerations
+  resolved with `value`) and references. Every construct cited to
+  code.kx.com in its header.
+- stage: q CSV list columns (numeric lists as space-separated text, symbol
+  lists in q form) and empty tables (an empty Parquet file with the right
+  types instead of an error).
+- README restructured for a first reader: what it does, quick start (what
+  you need, install, connect, start), the migration step by step with what
+  you decide and what proves each step, then results and reference
+  material. Plugin README and the migrate, assess and validate skills point
+  to capture instead of q snippets to run by hand.
+- Schema 2 11/11 plus SKIP and synthetic 9/9 rerun after the stage change.
+
 ## 2026-12-02 (late night): Python ports for q that SQL cannot express
 
 - A translation can now be `translations/<id>.py`: `run(db, params)` reads

@@ -1,0 +1,397 @@
+#!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["pyarrow>=15", "numpy"]
+# ///
+"""Collect everything a migration needs from kdb+, without typing q.
+
+Over IPC, from where the plugin runs, against a running kdb+ process
+(an HDB, an RDB or a gateway):
+
+  discover   tables, their meta, partitions and row counts, every q function
+             with its source  ->  meta/<table>.csv, functions/<name>.q,
+             inventory.json
+  attach     add to each line of queries.jsonl the source of the q functions
+             it calls (transitively), as the translator needs
+  reference  run each query of queries.jsonl on kdb+ and save the result as
+             reference/<id>.csv (the harness's ground truth)
+  export     copy tables to Parquet, one directory per table and partition,
+             in the layout assess/stage/load read; for small and medium
+             databases (everything crosses one connection)
+
+Without network access to kdb+, or for large HDBs:
+
+  script     write kdbmig_capture.q, which does discover, export (q CSV) and
+             reference on the kdb+ host itself in one command
+
+Only reading q is sent (tables[], meta, .Q.pf, .Q.pv, .Q.cn, \\f, value of
+a function, select). `reference` runs the customer's own queries, so it
+costs what they cost: run it against a replica or out of hours.
+
+Credentials: KDB_USER and KDB_PASSWORD in the environment (never on the
+command line). Usage:
+  uv run capture.py discover  --kdb host:port --out DIR
+  uv run capture.py attach    --functions DIR/functions --queries queries.jsonl
+  uv run capture.py reference --kdb host:port --queries queries.jsonl --out reference
+  uv run capture.py export    --kdb host:port --out export [--tables a,b] [--chunk 1000000]
+  uv run capture.py script    --out kdbmig_capture.q
+q facts used are from code.kx.com/q: tables, meta, .Q.qp, .Q.pf, .Q.pv,
+.Q.cn, .Q.ind (paging a partition with `i within`), \\f, key on `, value
+of a lambda (source is its last item), .Q.s1, .Q.qt.
+"""
+import argparse
+import csv
+import datetime as dt
+import json
+import math
+import re
+import shutil
+import sys
+from pathlib import Path
+
+import numpy as np
+import pyarrow as pa
+import pyarrow.parquet as pq
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from kdbmig.qipc import NULL_INT, QAtom, QDict, QError, QTable, QVector, connect  # noqa: E402
+
+EPOCH_DAYS = 10957                      # 2000.01.01 - 1970.01.01 in days
+EPOCH_NS = EPOCH_DAYS * 86_400 * 10**9
+
+FN_SOURCE = "{f:get x; $[100h=type f; last value f; .Q.s1 f]}"
+FN_RESULT = "{r:value x; $[.Q.qt r; 0!r; r]}"
+
+
+def sym(s: str) -> QAtom:
+    return QAtom("s", s)
+
+
+def lit(name: str) -> str:
+    """A q table or column name as written in a q expression."""
+    if not re.fullmatch(r"[.A-Za-z][.A-Za-z0-9_]*", name):
+        raise ValueError(f"unsupported q name {name!r}")
+    return name
+
+
+# ---------------------------------------------------------------- q text
+
+def _date(days: int) -> dt.date:
+    return dt.date(2000, 1, 1) + dt.timedelta(days=int(days))
+
+
+def _hms(ns: int, frac_digits: int) -> str:
+    s, frac = divmod(ns, 10**9)
+    out = f"{s // 3600:02}:{s // 60 % 60:02}:{s % 60:02}"
+    if frac_digits:
+        out += "." + f"{frac:09d}"[:frac_digits]
+    return out
+
+
+def q_text(t: str, v) -> str:
+    """One value in q's text form, as the harness reads q CSV (full
+    precision; nulls empty; float infinities 0w/-0w)."""
+    if t in NULL_INT and v == NULL_INT[t]:
+        return ""
+    if t == "b":
+        return "1" if v else "0"
+    if t in "xhij":
+        return str(int(v))
+    if t in "ef":
+        v = float(v)
+        if math.isnan(v):
+            return ""
+        if math.isinf(v):
+            return "0w" if v > 0 else "-0w"
+        r = repr(v)
+        return r[:-2] if r.endswith(".0") else r
+    if t == "c":
+        return v if v != " " else ""
+    if t in "sC":
+        return v
+    if t == "g":
+        return "" if v == "00000000-0000-0000-0000-000000000000" else v
+    if t == "p":
+        d, ns = divmod(int(v), 86_400 * 10**9)
+        return f"{_date(d):%Y.%m.%d}D{_hms(ns, 9)}"
+    if t == "d":
+        return f"{_date(v):%Y.%m.%d}"
+    if t == "m":
+        y, mo = divmod(int(v), 12)
+        return f"{2000 + y}.{mo + 1:02}m"
+    if t == "z":
+        if math.isnan(v):
+            return ""
+        ms = round(float(v) * 86_400_000)
+        d, r = divmod(ms, 86_400_000)
+        return f"{_date(d):%Y.%m.%d}T{_hms(r * 10**6, 3)}"
+    if t == "n":
+        sign, ns = ("-", -int(v)) if v < 0 else ("", int(v))
+        d, r = divmod(ns, 86_400 * 10**9)
+        return f"{sign}{d}D{_hms(r, 9)}"
+    if t == "u":
+        return f"{int(v) // 60:02}:{int(v) % 60:02}"
+    if t == "v":
+        return _hms(int(v) * 10**9, 0)
+    if t == "t":
+        return _hms(int(v) * 10**6, 3)
+    return str(v)
+
+
+def column_text(col) -> list:
+    if isinstance(col, QVector):
+        if col.t == "c":  # a char column arrives as one string
+            return [q_text("c", ch) for ch in col.data]
+        return [q_text(col.t, v) for v in col.data]
+    out = []  # general list: strings, or nested vectors
+    for item in col:
+        if isinstance(item, QVector) and item.t == "c":
+            out.append(item.data)
+        elif isinstance(item, QVector):
+            out.append("[" + ",".join(q_text(item.t, v) for v in item.data) + "]")
+        elif isinstance(item, QAtom):
+            out.append(q_text(item.t, item.value))
+        else:
+            out.append(str(item))
+    return out
+
+
+def write_q_csv(result, path: Path) -> int:
+    if isinstance(result, QTable):
+        cols, data = result.columns, result.data
+    elif isinstance(result, QVector):
+        cols, data = ["x"], [result]
+    elif isinstance(result, QAtom):
+        cols, data = ["x"], [QVector(result.t, [result.value])]
+    else:
+        raise ValueError(f"result is a {type(result).__name__}, not a table")
+    texts = [column_text(c) for c in data]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(cols)
+        w.writerows(zip(*texts))
+    return len(texts[0]) if texts else 0
+
+
+# ---------------------------------------------------------------- Arrow
+
+def _mask(col: QVector):
+    return col.data == NULL_INT[col.t] if col.t in NULL_INT else None
+
+
+def to_arrow(col) -> pa.Array:
+    """A q column in the raw layout the plugin loads (meta gives the q type):
+    timestamps, dates, timespans and times as Arrow temporals; months,
+    minutes and seconds as their raw int32; datetimes as raw float days;
+    guids as 16 bytes; nulls as Arrow nulls."""
+    if isinstance(col, list):  # strings or nested lists
+        first = next((x for x in col if isinstance(x, QVector)), None)
+        if first is None or first.t == "c":
+            return pa.array([x.data if isinstance(x, QVector) else None for x in col], pa.string())
+        if first.t == "s":
+            return pa.array([list(x.data) for x in col], pa.list_(pa.string()))
+        if first.t in "hijx":
+            return pa.array([[None if (x.t in NULL_INT and v == NULL_INT[x.t]) else int(v) for v in x.data]
+                             for x in col], pa.list_(pa.int64()))
+        return pa.array([[float(v) for v in x.data] for x in col], pa.list_(pa.float64()))
+    t, a, m = col.t, col.data, _mask(col)
+    if t == "b":
+        return pa.array(a.astype(bool))
+    if t == "x":
+        return pa.array(a, pa.uint8())
+    if t in "hij":
+        return pa.array(a, mask=m)
+    if t in "ef":
+        return pa.array(a)
+    if t == "c":
+        return pa.array(list(a), pa.string())
+    if t == "s":
+        return pa.array(a, pa.string()).dictionary_encode()
+    if t == "g":
+        return pa.array([None if v == "00000000-0000-0000-0000-000000000000" else bytes.fromhex(v.replace("-", ""))
+                         for v in a], pa.binary(16))
+    if t == "p":
+        return pa.array(a + EPOCH_NS, pa.timestamp("ns"), mask=m)
+    if t == "d":
+        return pa.array((a + EPOCH_DAYS).astype("int32"), pa.date32(), mask=m)
+    if t == "n":
+        return pa.array(a, pa.duration("ns"), mask=m)
+    if t == "t":
+        return pa.array(a, pa.time32("ms"), mask=m)
+    if t in "muv":
+        return pa.array(a, pa.int32(), mask=m)
+    if t == "z":
+        return pa.array(a, pa.float64())
+    raise ValueError(f"no Arrow mapping for q type {t}")
+
+
+# ---------------------------------------------------------------- commands
+
+def table_vec(x) -> list:
+    return list(x.data) if isinstance(x, QVector) else []
+
+
+def discover(a):
+    out = a.out
+    inv = {"kdb": a.kdb, "tables": {}, "functions": []}
+    with connect(a.kdb) as c:
+        tables = table_vec(c.query("tables[]"))
+        parted = {t for t in tables
+                  if (r := c.call("{.Q.qp value x}", sym(t))) is not None
+                  and isinstance(r, QAtom) and r.t == "b" and r.value}
+        pf, pv = None, []
+        if parted:
+            pf = c.query(".Q.pf").value
+            pvv = c.query(".Q.pv")
+            pv = [q_text(pvv.t, v) for v in pvv.data]
+        for t in tables:
+            meta = c.call("{0!meta x}", sym(t))
+            write_q_csv(meta, out / "meta" / f"{t}.csv")
+            info = {"columns": table_vec(meta.data[0]), "partitioned": t in parted}
+            if t in parted:
+                counts = c.call("{.Q.cn value x}", sym(t))
+                info.update(partition_field=pf, partitions=dict(zip(pv, [int(n) for n in counts.data])),
+                            rows=int(np.sum(counts.data)))
+            else:
+                info["rows"] = int(c.call("{count value x}", sym(t)).value)
+            inv["tables"][t] = info
+            print(f"table {t}: {info['rows']:,} rows" + (f", {len(pv)} {pf} partitions" if t in parted else ""))
+        # single-letter namespaces are reserved for KX (code.kx.com/q/ref/dotq, dotz, doth)
+        spaces = [""] + [n for n in table_vec(c.query("key `")) if len(n) > 1]
+        fdir = out / "functions"
+        fdir.mkdir(parents=True, exist_ok=True)
+        for ns in spaces:
+            names = table_vec(c.query(f'system "f {"." + ns if ns else ""}"'))
+            for n in names:
+                full = f".{ns}.{n}" if ns else n
+                try:
+                    src = c.call(FN_SOURCE, sym(full))
+                except QError as e:
+                    print(f"function {full}: no source ({e})")
+                    continue
+                text = src.data if isinstance(src, QVector) else str(src)
+                (fdir / f"{full.lstrip('.')}.q").write_text(f"{full}:{text}\n", encoding="utf-8")
+                inv["functions"].append(full)
+    (out / "inventory.json").write_text(json.dumps(inv, indent=1) + "\n")
+    print(f"discover: {len(inv['tables'])} tables, {len(inv['functions'])} functions -> {out}")
+
+
+def attach(a):
+    """Add `functions` (q source) to each queries.jsonl line, following calls
+    between functions."""
+    src = {}
+    for f in sorted(a.functions.glob("*.q")):
+        text = f.read_text(encoding="utf-8")
+        src[text.split(":", 1)[0]] = text.rstrip("\n")
+    names = sorted(src, key=len, reverse=True)
+
+    def uses(text):
+        return {n for n in names if re.search(r"(?<![\w.])" + re.escape(n) + r"(?![\w])", text)}
+
+    lines = [json.loads(x) for x in a.queries.read_text().splitlines() if x.strip()]
+    n = 0
+    for q in lines:
+        need, todo = set(), uses(q["q"])
+        while todo:
+            f = todo.pop()
+            if f not in need:
+                need.add(f)
+                todo |= uses(src[f].split(":", 1)[1]) - need
+        if need:
+            q["functions"] = "\n\n".join(src[f] for f in sorted(need)) + "\n"
+            n += 1
+    a.queries.write_text("".join(json.dumps(q) + "\n" for q in lines))
+    print(f"attach: function source added to {n} of {len(lines)} queries")
+
+
+def reference(a):
+    lines = [json.loads(x) for x in a.queries.read_text().splitlines() if x.strip()]
+    ok = 0
+    with connect(a.kdb) as c:
+        for q in lines:
+            if a.ids and q["id"] not in a.ids:
+                continue
+            try:
+                r = c.call(FN_RESULT, q["q"])
+                n = write_q_csv(r, a.out / f"{q['id']}.csv")
+                print(f"{q['id']}: {n} rows")
+                ok += 1
+            except (QError, ValueError) as e:
+                print(f"{q['id']}: not captured ({e})")
+    print(f"reference: {ok} of {len(lines)} captured -> {a.out}")
+
+
+def export(a):
+    only = set(a.tables.split(",")) if a.tables else None
+    with connect(a.kdb) as c:
+        tables = [t for t in table_vec(c.query("tables[]")) if not only or t in only]
+        for t in tables:
+            parted = c.call("{.Q.qp value x}", sym(t))
+            if isinstance(parted, QAtom) and parted.t == "b" and parted.value:
+                pf = c.query(".Q.pf").value
+                pvv = c.query(".Q.pv")
+                counts = c.call("{.Q.cn value x}", sym(t)).data
+                for v, n in zip(pvv.data, counts):
+                    part = q_text(pvv.t, v).rstrip("m")
+                    sel = f"{lit(pf)}={q_text(pvv.t, v)}"
+                    export_rows(c, t, f"select from {lit(t)} where {sel}", int(n), a.out / t / part, a.chunk, drop=pf)
+            else:
+                n = int(c.call("{count value x}", sym(t)).value)
+                export_rows(c, t, f"0!select from {lit(t)}", n, a.out / t, a.chunk)
+    print(f"export: {len(tables)} tables -> {a.out}")
+
+
+def export_rows(c, t, select, n, dest: Path, chunk: int, drop=None):
+    """Page with `i within` (as q/ref/dotq .Q.ind advises for row intervals
+    of a partition) and write one Parquet file per page."""
+    if dest.exists():
+        shutil.rmtree(dest)
+    dest.mkdir(parents=True)
+    k = 0
+    for start in range(0, max(n, 1), chunk):
+        cond = f"i within ({start};{min(start + chunk, n) - 1})"
+        q = f"{select}, {cond}" if " where " in select else f"{select} where {cond}"
+        r = c.query(q)
+        if not isinstance(r, QTable):
+            raise ValueError(f"{t}: {q} did not return a table")
+        cols = [(name, col) for name, col in zip(r.columns, r.data) if name != drop]
+        if r.rows == 0 and n > 0:
+            continue
+        pq.write_table(pa.table({name: to_arrow(col) for name, col in cols}), dest / f"part-{k}.parquet")
+        k += 1
+    print(f"  {t}: {n:,} rows -> {dest} ({k} files)")
+
+
+def script(a):
+    shutil.copy(Path(__file__).resolve().parent / "q" / "kdbmig_capture.q", a.out)
+    print(f"wrote {a.out}; run it on the kdb+ host, see its header for the command line")
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    sub = p.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("discover")
+    s.add_argument("--kdb", required=True)
+    s.add_argument("--out", type=Path, required=True)
+    s = sub.add_parser("attach")
+    s.add_argument("--functions", type=Path, required=True)
+    s.add_argument("--queries", type=Path, required=True)
+    s = sub.add_parser("reference")
+    s.add_argument("--kdb", required=True)
+    s.add_argument("--queries", type=Path, required=True)
+    s.add_argument("--out", type=Path, required=True)
+    s.add_argument("--ids", type=lambda x: set(x.split(",")))
+    s = sub.add_parser("export")
+    s.add_argument("--kdb", required=True)
+    s.add_argument("--out", type=Path, required=True)
+    s.add_argument("--tables")
+    s.add_argument("--chunk", type=int, default=1_000_000)
+    s = sub.add_parser("script")
+    s.add_argument("--out", type=Path, required=True)
+    a = p.parse_args()
+    {"discover": discover, "attach": attach, "reference": reference, "export": export, "script": script}[a.cmd](a)
+
+
+if __name__ == "__main__":
+    main()

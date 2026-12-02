@@ -99,6 +99,10 @@ def parse_q_value(v: str, t: str):
     """Parse one q CSV text value of q type char t into a Python value
     suitable for pyarrow. Nulls become None."""
     v = v.strip()
+    if t in "HIJEF":  # numeric list as text: items separated by spaces
+        return [parse_q_value(x, t.lower()) for x in v.split()]
+    if t == "S":      # symbol list in q form: `a`b`c
+        return [] if not v else v.lstrip("`").split("`")
     if v in Q_NULL_TEXT and t not in "sC":
         return None
     if t in "sC":

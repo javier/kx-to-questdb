@@ -1,0 +1,91 @@
+---
+name: capture
+description: Collect what a kdb+ to QuestDB migration needs from the customer's kdb+ (tables and their meta, data, q function source, reference outputs of the queries), by connecting to kdb+ over IPC or by giving the user one q command to run on the kdb+ host. First step of a migration, before assess.
+argument-hint: "[host:port of kdb+, or 'offline']"
+---
+
+# Capture from kdb+
+
+The goal: the user never writes q. This step produces, in the migration
+directory:
+
+```
+inventory.json        tables, partitions, row counts, q functions
+meta/<table>.csv      meta of every table (q types and attributes)
+functions/<name>.q    source of every q function
+export/...            the data, in the layout assess reads
+reference/<id>.csv    kdb+ output of each query in queries.jsonl
+```
+
+## Choose the path with the user
+
+Ask which of these fits; recommend the first that applies.
+
+| Path | When | What runs where |
+|---|---|---|
+| A. IPC | the plugin's machine can reach a kdb+ process (an HDB, or a gateway that has the tables and functions), and the data is small or medium (tens of GB at most) | everything over one connection with `capture.py` |
+| B. IPC + on-host export | kdb+ reachable, but the HDB is large | discover, functions and references over IPC; the data exported on the kdb+ host by `kdbmig_capture.q` (one command) |
+| C. On-host only | no network path from here to kdb+ | one command on the kdb+ host runs `kdbmig_capture.q`; the user copies its output directory here |
+| D. Existing export | the customer already exports Parquet (PyKX, arrowkdb, their own job) | discover over IPC (or `kdbmig_capture.q -noexport`) for meta and functions; use their Parquet as `export/` |
+
+Credentials for IPC: ask the user to set `KDB_USER` and `KDB_PASSWORD` in
+the shell that runs Claude. Never put them on a command line or in a file.
+Use a replica or a quiet period when the user can: `reference` runs every
+query, and `export` reads every table.
+
+## Path A and B: over IPC
+
+```
+kdbmig run capture discover  --kdb host:port --out .
+kdbmig run capture attach    --functions functions --queries queries.jsonl
+kdbmig run capture reference --kdb host:port --queries queries.jsonl --out reference
+kdbmig run capture export    --kdb host:port --out <copy_root>/export   # path A only
+```
+
+- `discover` lists tables (with `tables[]`), their `meta`, partitions and
+  row counts, and every q function in the root and in user namespaces
+  (single-letter namespaces are KX's own and skipped). Show the user the
+  table list and row counts.
+- Build `queries.jsonl` with the user (see the translate skill): the q they
+  run, from gateway code, dashboards, scripts. `attach` then adds to each
+  query the source of the functions it calls, following calls between
+  functions, so the translator can port them.
+- `reference` runs each query on kdb+ and saves the result. A query whose
+  q writes (an end of day job) changes the kdb+ process it runs on: run
+  those on a copy, and tell the user before running them.
+- `export` pages through each table (`--chunk` rows per request) and writes
+  Parquet in the plugin's layout, one directory per table and partition.
+
+## Path B, C and D: on the kdb+ host
+
+Write the script and hand the user exactly one command:
+
+```
+kdbmig run capture script --out kdbmig_capture.q
+```
+
+Tell the user to copy `kdbmig_capture.q` to the kdb+ host and run, for an
+HDB directory:
+
+```
+q kdbmig_capture.q -db /path/to/hdb -out /path/to/capture -queries queries.jsonl
+```
+
+or, inside a running process whose functions the queries call (a gateway):
+
+```
+q)\l kdbmig_capture.q
+q).kdbmig.run `out`queries!("/path/to/capture";"queries.jsonl")
+```
+
+`-noexport` skips the data (path B and D). The script only reads. It writes
+q CSV (`\P 0`, full precision); CSV with quotes or line breaks inside
+values is fragile for any reader, so for tables with free text prefer path A
+or a Parquet export.
+Ask the user to copy the output directory to the migration host (under
+QuestDB's copy root for `export/`), then continue with assess.
+
+## Then
+
+`/kdb-to-questdb:assess` with `--source <copy_root>/export --meta meta`.
+Record the chosen path in STATUS.md.

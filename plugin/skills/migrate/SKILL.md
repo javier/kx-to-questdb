@@ -13,14 +13,16 @@ and the evidence (counts, file names).
 
 ```
 kdbmig.json        where scripts run and where QuestDB is (see below)
-meta/<table>.txt   output of `meta <table>` from kdb+ (optional, recommended)
+inventory.json     capture output: tables, partitions, row counts, functions
+meta/<table>.csv   meta of every table (capture writes it)
+functions/<name>.q q function source (capture writes it)
 manifest.json      assess output: tables, files, column plans
 overrides.json     human decisions that change the plan (kept across runs)
 assessment.md      schema report: read by people and by the translator
-queries.jsonl      q query inventory {"id","q","ordered","description"}
+queries.jsonl      q query inventory {"id","q","ordered","description","functions"}
 params.json        values for q variables the queries use
-reference/<id>.csv kdb+ output for each query (captured on the kdb+ side)
-translations/<id>.sql
+reference/<id>.csv kdb+ output for each query (capture writes it)
+translations/<id>.sql or <id>.py
 runs/<n>/          harness results per validation round
 REPORT.md          final validation report
 ```
@@ -54,6 +56,9 @@ Scripts run with `kdbmig run <script> [args]` from the migration directory
 
 ## Steps
 
+0. `/kdb-to-questdb:capture`: get tables, meta, data, q functions and
+   reference outputs from kdb+, over IPC or with one command on the kdb+
+   host. The user chooses the path; nobody writes q.
 1. `/kdb-to-questdb:assess`: plan the schema from the export and `meta`.
    Needs decisions from a person: review assessment.md with them.
 2. `/kdb-to-questdb:load`: restage, load, verify every column.
@@ -72,7 +77,7 @@ Scripts run with `kdbmig run <script> [args]` from the migration directory
   output. If the reference came from somewhere else (another engine, a
   hand-written expectation), say so in the report: it must be checked
   against q semantics first.
-- No KX binaries are needed on the QuestDB side. kdb+ outputs and `meta`
-  are captured on the customer's kdb+ system (see the assess and validate
-  steps for the q to run there).
+- No KX binaries are needed on the QuestDB side. Everything from kdb+ comes
+  through the capture step: over IPC to the customer's running kdb+, or from
+  `kdbmig_capture.q` run on their host.
 - Read the `kdb-to-questdb` skill for type and query mapping.

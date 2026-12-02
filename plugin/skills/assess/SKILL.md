@@ -16,17 +16,14 @@ One entry per kdb+ table, inside QuestDB's `copy_root`:
   combined with it into timestamps.
 - `<table>.parquet` or `<table>.csv` for a single file.
 
-Plus, ideally, `meta <table>` for every table in `meta/<table>.txt` (q
-console text) or `.csv` (c,t,f,a). On the kdb+ side, for each table:
-`` `:meta/trade.csv 0: csv 0: 0!meta trade ``, or paste the console output of
-`meta trade`. Without meta, q types are inferred from Arrow types or q text,
-and attributes (`p#`, `g#`) are unknown, so no index is planned.
-
-If the customer has no Parquet export yet, q CSV per table and date works
-(`save`, or `` `:path 0: csv 0: select from t where date=d ``); stage.py
-converts it with the q types from meta. Prefer Parquet for tables whose
-strings contain newlines or other free text: CSV with line breaks inside
-quoted values is fragile for many readers. kdb+-loadable CSV writes
+Plus `meta/<table>.csv` for every table. The capture step
+(`/kdb-to-questdb:capture`) produces both the export and the meta, over IPC
+or with one command on the kdb+ host. Without meta, q types are inferred
+from Arrow types or q text, and attributes (`p#`, `g#`) are unknown, so no
+index is planned. Prefer Parquet (capture over IPC, or the customer's own
+Parquet export) for tables whose strings contain newlines, quotes or other
+free text: CSV with quotes or line breaks inside values is fragile for any
+reader. kdb+-loadable CSV writes
 booleans as `1`/`0` (as KX's NYSETAQBenchmarks notes); without meta, a
 column of only 0 and 1 is read as boolean.
 
