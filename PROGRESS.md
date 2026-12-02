@@ -28,6 +28,10 @@ Newest first. Times UTC.
   refusal without either, for REST and QWP; the token reached both as a
   Bearer header. Rust TLS (QWP) rejects a self-signed certificate used as
   its own CA (`CaUsedAsEndEntity`): `tls_roots` needs a real CA.
+- `qsql.py` (the translator's check) also reads over QWP now, streaming
+  batches and formatting only the rows it prints, so the translator sees
+  `Infinity` where q has `0w`. Column types print as SQL names
+  (`TIMESTAMP_NS`, `DOUBLE[]`); EXPLAIN, empty results and errors checked.
 
 ## 2026-12-02 (evening): q semantics checked against KX's documentation
 

@@ -134,8 +134,8 @@ SSH):
 
 - Python 3.10 or newer;
 - [uv](https://docs.astral.sh/uv/) for the scripts that need packages
-  (pyarrow, numpy, the `questdb` Python client); `load.py` and `qsql.py`
-  need only the standard library;
+  (pyarrow, numpy, the `questdb` Python client); `load.py` needs only the
+  standard library;
 - QuestDB 10.2 or newer, port 9000 reachable (Web Console, REST, QWP), with
   `cairo.sql.copy.root` set to a directory that contains the export
   (`read_parquet` paths are relative to it). For example with Docker:
@@ -404,7 +404,7 @@ P = 2^31 - 1, which cannot overflow and changes when any single value
 changes); float sums, minimum and maximum; distinct symbols; total string
 length; array lengths, element counts and sums.
 
-Both `verify_load.py` and `harness.py` read QuestDB's side over QWP, not
+`verify_load.py`, `harness.py` and `qsql.py` read QuestDB's side over QWP, not
 REST: REST's JSON and CSV print an infinite double as null or an empty
 cell, which would hide the difference between a q `0w` and a null.
 
@@ -568,9 +568,6 @@ for them.
   nested lists beyond numeric ones, enumerations other than sym).
 - q code that is not query-shaped (server-side functions, CEP in the RDB,
   writes back to q) is reported for a person, not translated.
-- `qsql.py` (the translator's quick check) reads over REST, so it shows an
-  infinite double as null; the harness, which decides PASS or FAIL, reads
-  over QWP.
 - TLS was tested against open source QuestDB behind a TLS proxy: self-signed
   with `tls_verify=unsafe_off`, a private CA with `tls_roots`, and the
   refusal when neither is set, for both REST and QWP. Token delivery was
