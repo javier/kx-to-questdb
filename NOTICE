@@ -1,0 +1,38 @@
+kx-to-questdb
+Copyright 2026 the kx-to-questdb authors
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes or derives from the following works by KX Systems,
+Inc., licensed under the Apache License, Version 2.0. Neither repository
+ships a NOTICE file. Their files are not copied into this repository: they
+are referenced as git submodules under vendor/, unmodified.
+
+1. NYSETAQBenchmarks (https://github.com/KxSystems/NYSETAQBenchmarks)
+   Copyright 2026 KX Systems, Inc.
+   Derived material in this repository:
+   - translations/*.psv: QuestDB SQL translations of the benchmark's q
+     queries (artifacts/queries), written for this project.
+   - scripts/duckdb_qsemantics.py and scripts/duckdb_inline_params.py:
+     modify the benchmark's DuckDB queries at run time; contain short
+     excerpts of them as match patterns. Modified: corrected to follow q
+     semantics (see PROGRESS.md).
+   - results/*/results.jsonl: include the benchmark's query descriptions
+     (artifacts/queries/inmemory/querymeta.psv).
+   - examples/taq/: reads the benchmark's parameter files and Parquet
+     export; examples/taq/assessment.md lists the TAQ schema.
+   The NYSE TAQ data itself is not in this repository; individual values
+   appear only in harness failure records and examples.
+
+2. kx-skills (https://github.com/KxSystems/kx-skills)
+   Copyright 2026 KX Systems, Inc.
+   Derived material in this repository:
+   - plugin/skills/dashboards/MAPPING.md and
+     plugin/scripts/convert_dashboard.py: KX Dashboards component, field
+     and data source semantics taken from the kx-dashboards-knowledge
+     skills, rewritten as a mapping to QuestDB notebooks. No KX code is
+     included.
+
+No other KX code, binaries or documentation are included. kdb+, q and KX
+are trademarks of KX Systems, Inc.; this project is not affiliated with or
+endorsed by KX.

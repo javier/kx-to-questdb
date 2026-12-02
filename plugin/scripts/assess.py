@@ -202,6 +202,8 @@ def plan_table(name, files, source, copy_root, meta, args, overrides):
         attr = m["a"] if m else ""
         lo, hi = to_int_stats(arr)
         stats = {"nulls": arr.null_count, "min": lo, "max": hi, "rows": len(arr)}
+        if pa.types.is_floating(arr.type):
+            stats["inf"] = pc.sum(pc.is_inf(arr).cast(pa.int64())).as_py() or 0
         if pa.types.is_string(arr.type) or pa.types.is_large_string(arr.type) or pa.types.is_dictionary(arr.type):
             plain = arr.cast(arr.type.value_type) if pa.types.is_dictionary(arr.type) else arr
             stats["distinct"] = pc.count_distinct(plain).as_py()
@@ -271,10 +273,8 @@ def plan_table(name, files, source, copy_root, meta, args, overrides):
     stage_cols = [c["name"] for c in columns if c.get("stage")]
     if fmt == "csv" or stage_cols:
         for e in entries:
-            e["staged"] = str(Path(args.stage_dir_rel) / name / Path(e["path"]).with_suffix(".parquet").name
-                              if not e["date"] else
-                              Path(args.stage_dir_rel) / name / f"date={e['date']}" /
-                              Path(e["path"]).with_suffix(".parquet").name)
+            # mirror the source path: file names repeat across partitions
+            e["staged"] = str(Path(args.stage_dir_rel) / Path(e["path"]).with_suffix(".parquet"))
         notes.append("restaged to Parquet before load: "
                      + ("q CSV source" if fmt == "csv" else f"columns {stage_cols}"))
     return {

@@ -59,5 +59,7 @@ as signed, nulls in types QuestDB cannot hold null, and QuestDB
 lists read wrong, an empty list reads as `[null]`) by restaging those
 columns first. verify_load proves the result column by column.
 
-Tested on the NYSE TAQ benchmark data and on a synthetic export covering
-every type above (`tests/synthetic`).
+Tested on the NYSE TAQ benchmark data and on two synthetic exports built
+to differ from it and from each other (`tests/synthetic`, `tests/schema2`).
+The repository README explains the whole method, the validation rules and
+the QuestDB behaviours the scripts work around.

@@ -154,6 +154,10 @@ def plan_column(name: str, t: pa.DataType, q: str, attr: str, stats: dict,
         return done("INT", "copy" if pa.types.is_int32(t) else "cast")
     if q == "j":
         return done("LONG", "copy" if pa.types.is_int64(t) else "cast")
+    if q in ("e", "f") and stats.get("inf"):
+        notes.append(f"{stats['inf']} infinite values (q 0w/-0w): stored and aggregated as infinity, but "
+                     "IS NULL is true for them and output prints them empty; check queries that use 0w "
+                     "as a sentinel")
     if q == "e":
         return done("FLOAT", "copy" if pa.types.is_float32(t) else "cast")
     if q == "f":
@@ -168,7 +172,9 @@ def plan_column(name: str, t: pa.DataType, q: str, attr: str, stats: dict,
         return done("UUID", "uuid")
     if q in ("s", "c"):
         distinct, rows = stats.get("distinct"), stats.get("rows") or 0
-        if q == "s" and distinct is not None and distinct > 100_000 and distinct > 0.2 * rows:
+        # ids, not categories: mostly unique values, or too many to intern
+        if q == "s" and distinct is not None and (
+                (distinct >= 1_000 and distinct > 0.5 * rows) or (distinct > 100_000 and distinct > 0.2 * rows)):
             notes.append(f"{distinct} distinct values in {rows} sampled rows: VARCHAR, not SYMBOL")
             return done("VARCHAR", "copy")
         index = "posting" if q == "s" and attr in ("p", "g", "u") else None
@@ -187,6 +193,11 @@ def plan_column(name: str, t: pa.DataType, q: str, attr: str, stats: dict,
             return done("DOUBLE[]", "list")
     if q == "X" and (pa.types.is_binary(t) or pa.types.is_large_binary(t)):
         return done("BINARY", "copy")
+    if q == "S" and (pa.types.is_list(t) or pa.types.is_large_list(t)):
+        stage = "sym_list"
+        notes.append("symbol list: QuestDB has no string arrays; stored as VARCHAR in q form "
+                     "(`a`b; empty list is ''), so `x in tags` becomes a LIKE or string match")
+        return done("VARCHAR", "copy")
 
     notes.append(f"no rule for q type {q!r} with Arrow {t}: loaded as VARCHAR, review")
     stage = "to_string"

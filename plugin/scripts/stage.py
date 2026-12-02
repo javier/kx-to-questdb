@@ -40,6 +40,9 @@ def stage_array(arr: pa.Array, kind: str) -> pa.Array:
         return arr.cast(pa.list_(pa.float64()))
     if kind == "uuid_string":
         return pa.array([None if b is None else str(uuid.UUID(bytes=b)) for b in arr.to_pylist()], pa.string())
+    if kind == "sym_list":
+        return pa.array([None if v is None else "".join("`" + s for s in v) for v in arr.to_pylist()],
+                        pa.string())
     if kind == "to_string":
         try:
             return arr.cast(pa.string())

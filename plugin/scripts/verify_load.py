@@ -101,7 +101,9 @@ def convert(arr, col, date):
         elif conv == "q_epoch_months":
             return months_to_ms(arr) if unit == 1_000_000 else pc.multiply(months_to_ms(arr), 1_000_000 // unit)
         elif conv == "q_datetime":
-            us = pc.add(pc.cast(pc.round(pc.multiply(arr, 86_400_000_000.0)), pa.int64()), Q_EPOCH_NS // 1000)
+            # QuestDB round() is half up; match it
+            r = pc.round(pc.multiply(arr, 86_400_000_000.0), round_mode="half_up")
+            us = pc.add(pc.cast(r, pa.int64()), Q_EPOCH_NS // 1000)
             ns = pc.multiply(us, 1000)
         elif pa.types.is_timestamp(arr.type):
             ns = pc.multiply(to_int64(arr), {"s": 10**9, "ms": 10**6, "us": 10**3, "ns": 1}[arr.type.unit])
@@ -140,6 +142,7 @@ class Acc:
     def add(self, arr):
         t = self.col["target"]
         if self.k == "num" and pa.types.is_floating(arr.type):
+            # NaN loads as NULL; +/-Infinity is stored and aggregated (printed empty)
             arr = pc.if_else(pc.is_nan(arr), pa.scalar(None, arr.type), arr)
         nn = len(arr) - arr.null_count
         if t in NOT_NULLABLE:
@@ -228,6 +231,9 @@ def f32(x: float) -> float:
 
 
 def close(a, b) -> bool:
+    # QuestDB's JSON output prints an infinite double as null
+    if isinstance(a, float) and math.isinf(a) and b is None:
+        return True
     if a is None or b is None:
         return a == b or (a in (None, 0) and b in (None, 0))
     if isinstance(a, float) or isinstance(b, float):

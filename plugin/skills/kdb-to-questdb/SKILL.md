@@ -92,6 +92,13 @@ skill covers only what is specific to coming from kdb+.
   - time64 and duration read as raw LONG, time32 as INT, in the stored unit;
   - timestamp[ms] reads as DATE, timestamp[us] as TIMESTAMP;
   - uint8 reads as INT.
+- Infinite doubles (q `0w`, `-0w`) load and are stored, but QuestDB 10.2 is
+  inconsistent about them (probed 2026-12-02): comparisons see infinity
+  (`x > 1e300` is true), `count(x)` counts it and `sum`/`max`/`avg` return
+  infinity, as in q; yet `x IS NULL` is true in WHERE and in a projection
+  while `CASE WHEN x IS NULL` treats it as not null, and JSON and CSV output
+  print it empty. q code using `0w` as a "no limit" sentinel needs checking
+  query by query, and the harness sees an empty cell where q writes `0w`.
 - In SQL, `INT * INT` stays 32-bit and overflows silently (a q time in ms
   times 1,000,000). Widen to LONG before scaling.
 - Never pick a designated timestamp that has nulls: QuestDB rejects those

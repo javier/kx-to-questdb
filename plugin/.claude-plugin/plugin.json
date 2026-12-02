@@ -2,5 +2,6 @@
   "name": "kdb-to-questdb",
   "displayName": "kdb+ to QuestDB migration",
   "description": "Agent-assisted migration from kdb+ to QuestDB: schema assessment from kdb+ exports and meta, deterministic load and column-level verification, blind q to SQL translation with a validation harness against kdb+ output, tickerplant replacement over QWP, and KX Dashboards conversion.",
+  "license": "Apache-2.0",
   "keywords": ["kdb", "q", "questdb", "migration", "time-series"]
 }

@@ -47,7 +47,7 @@ def expr(col: dict, date) -> str:
     if conv == "q_epoch_ns":
         return f"CAST({src} + {Q_EPOCH_NS} AS TIMESTAMP_NS)"
     if conv == "q_epoch_days":
-        return f"CAST(({src} + {Q_EPOCH_DAYS}) * 86400000 AS DATE)"
+        return f"CAST((CAST({src} AS LONG) + {Q_EPOCH_DAYS}) * 86400000 AS DATE)"
     if conv == "q_epoch_months":
         return f"CAST(dateadd('M', {src}, CAST('2000-01-01' AS DATE)) AS DATE)"
     if conv == "q_datetime":

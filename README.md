@@ -1,78 +1,563 @@
 # kx-to-questdb
 
-PoC of an agent-assisted migration from kdb+ to QuestDB: a translation
-skill, deterministic scripts that move and verify data, a shadow-query
-validation harness, a tickerplant replacement over QWP, and a KX Dashboards
-converter. No kdb+ binary is used anywhere (see Licensing).
+An agent-assisted migration from kdb+ to QuestDB, packaged as a Claude Code
+plugin. It moves tables, translates q queries to QuestDB SQL, proves the
+translations return what kdb+ returns, replaces the tickerplant path with
+QWP ingestion, and converts KX Dashboards to QuestDB Web Console notebooks.
 
-## Results so far (NYSE TAQ `tiny`, 2026-07-01: 759,435 trades, 9,168,839 quotes)
+The design rule throughout: **the model never moves or checks data**. A
+language model does the judgement work (schema decisions with a person,
+q to SQL translation, diagnosing failures). Deterministic scripts do every
+data movement and every comparison, so every claim of "migrated" or
+"equivalent" is backed by a script's output, not by the model's opinion.
+
+No KX binary (kdb+, KDB-X, PyKX) is installed or run anywhere in this
+project. See [Licensing](#licensing-and-credits).
+
+Status: proof of concept. Everything below has been run end to end; the
+main open item is validation against output from a real kdb+ process (see
+[Limits](#limits-and-open-items)).
+
+---
+
+## Contents
+
+1. [Results](#results)
+2. [How it works](#how-it-works)
+3. [Install](#install)
+4. [What the kdb+ side provides](#what-the-kdb-side-provides)
+5. [Running a migration](#running-a-migration)
+6. [Files and formats](#files-and-formats)
+7. [How validation works](#how-validation-works)
+8. [What we found](#what-we-found)
+9. [Tests and how to reproduce them](#tests-and-how-to-reproduce-them)
+10. [Repository layout](#repository-layout)
+11. [Limits and open items](#limits-and-open-items)
+12. [Licensing and credits](#licensing-and-credits)
+
+---
+
+## Results
+
+Three different schemas, all run through the same generic scripts.
+
+**NYSE TAQ** (KX's public benchmark, `tiny` size, one day: 759,435 trades,
+9,168,839 quotes, 84 q queries):
 
 | What | Result |
 |---|---|
-| Blind translation of KX's 84 TAQ benchmark q queries (agent could not see any other engine's translation or the reference outputs) | 67/84 against KX's DuckDB outputs; 83/84 against the reference corrected to q semantics. The one real error: a float32 `sum` |
-| After that one fix (`translations/v1.psv`) | 84/84 |
-| Held-out set: 21 new q queries written for this PoC (`heldout/`) | 21/21 with the skill and 21/21 without |
-| KX's own DuckDB reference outputs | 16 of 84 depart from the q queries (pivot names, NaN from 0/0, missing or unstable ORDER BY); corrected copies in `scripts/duckdb_qsemantics.py` |
-| Tick replay through QWP (09:30 to 10:00, one Python sender) | 1,220,923 ticks at about 51,500 ticks/s, identical to history row by row and in order |
-| Index variants (posting, `/*+ no_index */`, covering) | 84/84 identical results in all three; index wins on selective single-symbol queries, a full scan wins on wide multi-symbol aggregations (`results/index-experiment-table.md`) |
-| KX Dashboards fixture | converted to two notebooks; 10 of 11 cell queries translated and run on the data |
+| Load through the generic pipeline | every column verified against the Parquet export |
+| Blind translation of the 84 q queries (the agent saw no other engine's translation and no reference output) | 67/84 against KX's DuckDB outputs; **83/84** against the reference corrected to q semantics. The one real error: a float32 `sum` |
+| After that one fix (`translations/v1.psv`) | **84/84** |
+| Held-out set: 21 new q queries written for this project (`heldout/`) | 21/21 with the skill, 21/21 without |
+| KX's own DuckDB reference outputs | **16 of 84 depart from the q queries** (pivot column names, NaN from 0/0, missing or unstable ORDER BY); corrected in `scripts/duckdb_qsemantics.py` |
+| Tick replay over QWP, 09:30 to 10:00 | 1,220,923 ticks in 7.4 s from one Python sender; live tables identical to history row by row, in order; materialized views populated |
+| Index variants (posting, `/*+ no_index */`, covering) | 84/84 identical results in all three (`results/index-experiment-table.md`) |
+| KX Dashboards fixture | two notebooks; 10 of 11 cell queries translated and run |
+
+**Synthetic export 1** (`tests/synthetic`): every scalar q type, SQL keyword
+column names (`order`, `group`, `value`), nulls everywhere, guid, unsigned
+byte, raw q months, q time/minute/second, integer and float lists, an HDB
+parted on sym over three dates, a reference table, a q CSV export without
+`meta`. Load verified; blind translation **9/9**; replay identical.
+
+**Synthetic export 2** (`tests/schema2`), built to be unlike TAQ and unlike
+export 1: an order book in **month** partitions with price and size arrays
+(some empty), stored in receive order, not time order; fills written with
+**raw q epochs** (timestamps as ns since 2000, dates and months as integers,
+datetimes as float days), unique order ids, a symbol-list column; a q CSV
+with commas, quotes, newlines and Unicode inside strings, `0w` and null
+dates, columns named `limit`, `date`, `user`, `index`; durations that are
+negative or longer than a day; an empty table. Load verified; blind
+translation **9/9 plus the one correct SKIP** (a call to a q function whose
+body is not available, which the translator refused to guess); replay
+identical.
 
 What the numbers say: a capable model that checks its own work translates
-these q queries well with or without the skill. The value is in the
-verification loop. The harness found the one real translation error, and
-it found that the reference everyone would reach for (KX's DuckDB
-translations, which the benchmark repo requires to match q output) is wrong for 16 of the
-84 queries. A migration that trusts an unverified reference
-would "fix" correct translations into wrong ones.
+q well, with or without the skill. The value is in the verification loop.
+The harness found the one real translation error on TAQ, and it found that
+the reference anyone would reach for (KX's DuckDB translations, which the
+benchmark requires to match q output) is wrong for 16 of 84 queries: a
+migration that trusts an unverified reference would "fix" correct
+translations into wrong ones. On the load side, the column verifier and the
+replay comparison caught defects that all loaded the right number of rows
+(see [What we found](#what-we-found)).
 
-## The plugin
+---
 
-Everything a migration needs is a Claude Code plugin in `plugin/` (see
-`plugin/README.md`):
+## How it works
+
+```
+ kdb+ side (customer)            this plugin                                QuestDB
+ ---------------------           ------------------------------------       -----------------
+ tables -> Parquet / q CSV  -->  assess.py      plan schema       (script)
+ meta <table>               -->    review decisions with a person (model)
+                                 stage.py       fix what read_parquet
+                                                cannot read       (script)
+                                 load.py        CREATE + INSERT ... SELECT
+                                                FROM read_parquet (script) --> tables
+                                 verify_load.py every column vs the
+                                                export            (script) <-- stats
+ q queries                  -->  q-translator   q -> SQL, blind   (model)  <-- trial queries
+ q outputs saved as CSV     -->  harness.py     row by row diff   (script) <-- query results
+                                 fix rounds     failure records
+                                                -> translator     (model)
+ tickerplant feed           -->  replay.py      QWP publish, views,
+                                                live vs history   (script) --> live tables
+ KX Dashboards JSON         -->  convert_dashboard.py, fill_translations.py --> notebooks
+```
+
+| Step | Who | Gate to pass |
+|---|---|---|
+| Assess | script plans, model and person decide | person agrees with `assessment.md` |
+| Load | scripts | `VERIFY OK`: every column matches the export |
+| Translate | q-translator agent | every query has a SQL file or an explicit skip |
+| Validate | harness script, translator for fixes | `PASS` per query against kdb+ output |
+| Replay | script | `RESULT OK`: live tables identical to history |
+| Dashboards | scripts + translator | each data source runs; notebooks render |
+
+---
+
+## Install
 
 ```
 /plugin marketplace add javier/kx-to-questdb
 /plugin install kdb-to-questdb@kx-to-questdb
 ```
 
-Then `/kdb-to-questdb:migrate`. The model does the judgement work (schema
-decisions with the user, q to SQL translation, diagnosis); scripts do every
-data movement and every check, for any kdb+ schema:
+Then start with `/kdb-to-questdb:migrate`.
 
-1. **Assess** (`assess.py`): a kdb+ export (Parquet or q CSV, HDB date
-   partitions) plus `meta` output becomes a manifest: q type to QuestDB
-   type per column, designated timestamp, partitioning, index, the export's
-   row order, and which files need restaging.
-2. **Load** (`stage.py`, `load.py`, `verify_load.py`): restage what
-   `read_parquet` cannot read correctly, load with server-side SQL in export
-   order, then verify every column against the export with exact checksums.
-3. **Translate**: `q-translator` agents write one SQL file per q query,
-   checking each on the live tables, blind to the kdb+ outputs.
-4. **Validate** (`harness.py`): every translation against the kdb+ output,
-   row by row; failure records drive fix rounds; a report classifies what
-   is left.
-5. **Replay** (`replay.py`): ticks published over QWP as feed handlers
-   would, materialized views for RDB-side state, live tables compared with
-   history row by row.
-6. **Dashboards** (`convert_dashboard.py`, `fill_translations.py`): KX
-   Dashboards to Web Console notebooks.
+Requirements where the scripts run (your machine, or a host reached over
+SSH):
 
-## Layout
+- Python 3.10 or newer;
+- [uv](https://docs.astral.sh/uv/) for the scripts that need packages
+  (pyarrow, numpy, the `questdb` Python client); `load.py`, `harness.py`
+  and `qsql.py` need only the standard library;
+- QuestDB 10.2 or newer, port 9000 reachable (Web Console, REST, QWP), with
+  `cairo.sql.copy.root` set to a directory that contains the export
+  (`read_parquet` paths are relative to it). For example with Docker:
+  `-v /data/import:/import -e QDB_CAIRO_SQL_COPY_ROOT=/import`;
+- for a remote runner: `ssh` and `rsync`.
+
+Recommended: the `questdb` skill (QuestDB SQL syntax and the patterns that
+look valid but fail) and the QuestDB MCP server (needed only to apply
+converted dashboards to a live console).
+
+---
+
+## What the kdb+ side provides
+
+The plugin never runs q. The customer runs these on their kdb+ system (the
+q here has not been run by this project, since no KX binary is used; treat
+it as a starting point).
+
+1. **Each table exported**, one directory per table, with the HDB partition
+   in the path. Parquet is best (PyKX, arrowkdb or any exporter); q CSV
+   works too:
+
+   ```
+   export/trade/date=2026-07-01/part-0.parquet     day-partitioned HDB
+   export/book/2026.07/book.parquet                month-partitioned HDB
+   export/accounts.csv                             one in-memory table
+   ```
+
+   ```q
+   / q CSV, one file per table and date
+   `:export/trade/2026.07.01/trade.csv 0: csv 0: select from trade where date=2026.07.01
+   ```
+
+2. **`meta` of every table**, as the q console prints it or as CSV:
+
+   ```q
+   `:meta/trade.csv 0: csv 0: 0!meta trade
+   ```
+
+   Without meta, q types are inferred from the files, and attributes
+   (`p#`, `g#`) are unknown, so no index is planned.
+
+3. **The q queries to migrate** (from gateway functions, scripts, dashboards)
+   and the values of the variables they use.
+
+4. **The output of each query** saved as CSV, for validation:
+
+   ```q
+   r:0!value "select vwap:size wavg price by sym from trade where date=2026.07.01";
+   `:reference/vwap_by_sym.csv 0: csv 0: r
+   ```
+
+---
+
+## Running a migration
+
+All steps work in one migration directory, so work can stop and resume.
+Each step is a skill in the plugin (`/kdb-to-questdb:<step>`) that tells the
+agent what to run and what to check; the commands below are what it runs,
+and you can run them yourself.
+
+### 0. Configure
+
+`kdbmig.json` in the migration directory:
+
+```json
+{"host": "localhost:9000"}
+```
+
+or, when the export and QuestDB are on another machine:
+
+```json
+{"host": "localhost:9000",
+ "remote": {"ssh": ["ssh", "-i", "~/.ssh/key.pem", "ubuntu@10.0.0.5"], "dir": "/data/work/kdbmig"}}
+```
+
+`kdbmig run <script> [args]` runs a plugin script locally, or syncs the
+scripts to `remote.dir` and runs them there (paths are then remote paths).
+`kdbmig push` and `kdbmig fetch` copy small files between the two. `kdbmig`
+is on PATH while the plugin is enabled.
+
+### 1. Assess
+
+```
+kdbmig run assess --source /data/import/export --copy-root /data/import --meta /data/import/meta --out .
+```
+
+Writes `manifest.json` (the plan every later script reads) and
+`assessment.md` (for people and for the translator). For each table:
+rows, files and partition dates; the designated timestamp (a q timestamp,
+or a time-of-day column plus the partition date, never a column with
+nulls); PARTITION BY from rows per day; the row order of the export (by
+time, by sym then time as `.Q.dpft` writes an HDB, or neither); and per
+column the q type, QuestDB type, load conversion, whether the file needs
+restaging, and notes.
+
+Decisions for a person, recorded in `overrides.json` and kept across runs:
+
+```json
+{"tables": {
+  "trade": {"designated": "time", "partition_by": "DAY",
+            "columns": {"sym": {"index": "posting"}, "orderId": {"target": "VARCHAR", "conv": "copy"}}},
+  "audit": {"skip": true}}}
+```
+
+```
+kdbmig run assess ... --overrides overrides.json
+```
+
+### 2. Load and verify
+
+```
+kdbmig run stage --manifest manifest.json
+kdbmig run load --manifest manifest.json --replace          # --dry-run prints the SQL
+kdbmig run verify_load --manifest manifest.json --json verify.json
+```
+
+`stage` rewrites only what QuestDB's `read_parquet` cannot read correctly
+(q CSV, guid bytes, nullable small integers, lists, symbol lists, unsigned
+64-bit), into a separate directory; the export is never modified. `load`
+runs `CREATE TABLE` and one `INSERT INTO t SELECT <conversions> FROM
+read_parquet('<file>')` per file, in partition then file order, so rows
+with equal timestamps keep the export's order. `verify_load` must print
+`VERIFY OK` before going further.
+
+### 3. Translate
+
+Put the queries in `queries.jsonl` and their variables in `params.json`:
+
+```json
+{"id": "vwap_by_sym", "q": "select vwap:size wavg price by sym from trade where date=2026.07.01", "ordered": true, "description": "daily VWAP"}
+```
+
+```json
+{"syms": ["AAPL", "MSFT"], "day": {"raw": "2026-07-01"}}
+```
+
+`/kdb-to-questdb:translate` starts `q-translator` agents in batches. Each
+writes `translations/<id>.sql`, tries every statement on the live tables
+with `kdbmig run qsql "<SQL>" --params params.json`, and never opens the
+reference outputs. A query that cannot be expressed in SQL (a q function
+whose body is not available, a write to the q process) becomes
+`--skip <reason>`.
+
+### 4. Validate
+
+```
+kdbmig run harness --queries queries.jsonl --translations translations --reference reference --params params.json --out runs/1
+```
+
+`/kdb-to-questdb:validate` runs this, gives the failure records (first
+differing row, missing columns, row counts, QuestDB errors) to translator
+agents for up to three fix rounds, then classifies what is left
+(translation error, reference that does not follow q semantics, needs the
+customer) and writes `REPORT.md`.
+
+### 5. Replay (tickerplant replacement)
+
+```
+kdbmig run replay --manifest manifest.json --tables trade,quote --from 2026-07-01T09:30 --to 2026-07-01T10:00 --views views.sql
+```
+
+Creates `rt_<table>` like each table, publishes the window's ticks over QWP
+merged by timestamp (as feed handlers would), creates the materialized
+views in `views.sql` (RDB-side state such as bars or last quote per
+symbol), and compares each live table with the loaded history row by row.
+
+| kdb+ | QuestDB |
+|---|---|
+| feed handler calling `.u.upd` | QWP sender in the feed handler |
+| tickerplant and its log | the WAL, durable on commit |
+| RDB | the same table; the latest partition is queryable as data lands |
+| HDB and end of day write-down | partitions roll by timestamp; `TTL` for retention |
+| gateway routing RDB and HDB | not needed: one table spans today and history |
+| RDB or CEP state | materialized views (`SAMPLE BY`, `EXPIRE ROWS KEEP LATEST`) |
+
+### 6. Dashboards
+
+```
+kdbmig run convert_dashboard my-dashboard.json -o dashboards --check
+kdbmig run fill_translations map.json dashboards/my-dashboard.*.apply.json --set "Filters_sym='ABC'"
+```
+
+Layout, charts, tables, variables and refresh convert mechanically; each q
+data source becomes a placeholder that the translator fills; the result is
+applied to a console with the QuestDB MCP (`apply_notebook_state`) or
+imported from the export file. `plugin/skills/dashboards/MAPPING.md` lists
+every KX component, how it maps and with what fidelity.
+
+---
+
+## Files and formats
+
+| File | Written by | Content |
+|---|---|---|
+| `kdbmig.json` | you | QuestDB endpoint, optional remote runner |
+| `meta/<table>.txt` or `.csv` | kdb+ side | `meta` output |
+| `manifest.json` | assess | tables, files (path, partition date, rows, staged path), designated timestamp, partitioning, source order, per column: name, q type, attribute, Arrow type, QuestDB type, conversion, index, restage step, notes |
+| `overrides.json` | you | decisions that change the plan |
+| `assessment.md` | assess | the plan in readable form |
+| `queries.jsonl` | you | `{"id", "q", "ordered", "description"}` per query; `ordered: false` when q's result has no defined order |
+| `params.json` | you | q variable values: strings, numbers, lists, or `{"raw": "..."}` inserted as is; used as `{name}` in SQL |
+| `reference/<id>.csv` | kdb+ side | q output of each query |
+| `translations/<id>.sql` | translator | SQL, with leading `--` comment lines as notes (stripped before running), or `--skip <reason>` |
+| `runs/<n>/results.jsonl`, `summary.json` | harness | one record per query; counts per status |
+| `verify.json` | verify_load | per table and column, any statistic that differs |
+| `views.sql` | you | materialized views for replay, `{prefix}` for the live table prefix |
+
+Load conversions in the manifest (`conv`): `copy`, `cast`, `date_plus`
+(time of day times its unit, plus the partition date), `scale` (to
+nanoseconds), `q_epoch_ns`, `q_epoch_days`, `q_epoch_months`, `q_datetime`
+(raw q integers and floats counted from 2000.01.01), `u8_from_i8` (q bytes
+are unsigned), `uuid`, `list` (restores empty arrays).
+
+Type mapping in short (full table in `plugin/skills/kdb-to-questdb/SKILL.md`):
+
+| q | QuestDB |
+|---|---|
+| boolean | BOOLEAN (no null in either) |
+| guid | UUID |
+| byte | SHORT (q bytes are unsigned) |
+| short | SHORT, or INT when it has nulls (QuestDB SHORT has no null) |
+| int, long | INT, LONG |
+| real, float | FLOAT, DOUBLE |
+| char | SYMBOL |
+| symbol | SYMBOL; VARCHAR when mostly unique (ids) |
+| string | VARCHAR |
+| timestamp | TIMESTAMP_NS |
+| date, month | DATE |
+| datetime | TIMESTAMP |
+| timespan, time, minute, second | TIMESTAMP_NS when a time of day with a partition date; else LONG ns (timespan) or INT in its unit |
+| numeric lists | DOUBLE[] |
+| symbol lists | VARCHAR in q form (`` `a`b ``) |
+| `p#`, `g#`, `u#` on a symbol | posting index |
+
+---
+
+## How validation works
+
+**Load** (`verify_load.py`). The export is reduced to statistics after the
+same conversions the load applies, and compared with the same statistics
+computed in QuestDB: row count; per column the non-null count; for integers
+and temporals an exact checksum (sum of x / P and of x % P with
+P = 2^31 - 1, which cannot overflow and changes when any single value
+changes); float sums, minimum and maximum; distinct symbols; total string
+length; array lengths, element counts and sums.
+
+**Queries** (`harness.py`, rules from KX's `compareOutput.q` plus
+normalisation):
+
+- same row count; same column names in any order;
+- cells compared in row order, unless the query is unordered (then as
+  multisets); an ordered mismatch that matches as a multiset is reported as
+  `ORDER`, not `FAIL`;
+- floats equal within 5e-5 absolute or 1e-6 relative;
+- temporals in q form (`2026.07.01D09:30:00.000000001`, `2026.07.01`,
+  `2026.07m`, `0D09:30:00.000000001`, `09:30:00.000`, `09:30`) and ISO form
+  compare as (date, time of day); a value without a date (q time, timespan,
+  minute) matches the same time of day on any date, because q returns
+  `time` as a timespan where QuestDB holds date plus time; a dateless span
+  also matches a plain integer of the same nanoseconds (durations kept as
+  LONG);
+- booleans `true`/`false` equal `1`/`0`; q nulls, `nan` and empty cells are
+  null; `0w` is infinity; a newline inside a value compares equal to `\n`.
+
+Statuses: `PASS`, `ORDER`, `FAIL` (with the first differing row from both
+sides), `ERROR` (QuestDB rejected the SQL), `MISSING`, `SKIP`, `NOREF`.
+
+**Replay** compares each live table with history for the window, in order,
+with the same comparison.
+
+---
+
+## What we found
+
+### In QuestDB 10.2 (worked around in the scripts; probed 2026-12-02)
+
+| Behaviour | Effect if not handled |
+|---|---|
+| `read_parquet` reads nulls in bool, int8, int16 as false/0 | q nulls silently become values |
+| `read_parquet` rejects 16-byte fixed binary (guids) | load fails |
+| `read_parquet` reads `list<int64>` with wrong values, no error | corrupted arrays |
+| `read_parquet` reads an empty list as `[null]` | `[]` becomes a one-element array |
+| `read_parquet` reads time64/duration as raw LONG, time32 as INT | units must be applied by the load |
+| `INT * INT` in SQL stays 32-bit and overflows silently | q `time` (ms) scaled to ns was wrong on first load |
+| an infinite double (`0w`) is stored and aggregates as infinity, but `x IS NULL` is true in WHERE and projections while `CASE WHEN x IS NULL` says not null, and JSON/CSV print it empty | sentinel logic and output differ from q |
+| the CSV export writes a newline inside a value as `\n` | naive diffs fail |
+
+### In our own first versions (each caught by the checks)
+
+Row counts were right in every case below; only the column verifier, the
+harness or the replay comparison showed the problem.
+
+- the INT overflow above, in two conversions (q time and raw q dates);
+- empty lists loaded as `[null]` (found by replay, then added to the
+  verifier, which had not checked arrays);
+- files with the same name in two partitions staged to the same path (the
+  row count gate caught that one);
+- a verifier based on min, max and float sums missed a +1 on one long and a
+  one hour shift on one timestamp; it now uses exact checksums;
+- unique order ids planned as SYMBOL in a small table.
+
+### In the reference everyone would use
+
+KX's DuckDB translations of their own TAQ benchmark depart from the q
+queries in 16 of 84 cases: `.pvt.pivot` names columns by the bare value,
+DuckDB gives NaN for 0/0 where q gives a null that `avg` skips, several
+queries have no ORDER BY or an unstable one, one sorts by value where q
+keeps table order. KX's `compareOutput.q` misses the NaN cases because a q
+null compares less than any number. Details and evidence in `PROGRESS.md`.
+
+### About order
+
+QuestDB returns rows in designated timestamp order, ties in insertion
+order. A plain q select returns table order, which for an HDB written by
+`.Q.dpft` is sym then time within each date. Loading in export order and
+adding `ORDER BY sym, time` where q returns table order reproduces q
+exactly. If an export is sorted neither way (the order book in schema 2),
+q's order cannot be rebuilt; assess says so, and the translator asks which
+order consumers rely on. Also, an export's order is not always the order
+of the kdb+ tables the queries run on (KX's TAQ Parquet is sym-sorted, the
+benchmark's q tables are time-sorted), so the assess step asks.
+
+---
+
+## Tests and how to reproduce them
+
+### Synthetic suites (any QuestDB 10.2 with a writable copy root)
+
+```
+bash tests/synthetic/run.sh /path/to/copy_root [host:9000]
+bash tests/schema2/run.sh   /path/to/copy_root [host:9000]
+```
+
+Each generates its export (a few MB), then runs assess, stage, load,
+verify_load, the harness with the committed blind translations, and
+replay, and exits 0 only if every step passes (`SYNTHETIC OK`,
+`SCHEMA2 OK`).
+
+The references in these suites are computed by the generators in plain
+Python following q semantics, and written in q's CSV text formats. No KX
+code is used. They are our reading of q, not output of a q process, so
+they test the pipeline and the translator against our understanding of q;
+a misunderstanding shared by the generator and the translator would not be
+caught (both come from the same model). Real kdb+ output closes that gap.
+
+### TAQ benchmark
+
+On an Ubuntu host with Docker: `scripts/setup-playground.sh` (QuestDB,
+uv, NYSETAQBenchmarks at a pinned commit), KX's data download and
+`taqToParquet` for the `tiny` size, then:
+
+| Step | Command |
+|---|---|
+| DuckDB reference (KX's runner) | `scripts/phase0-reference.sh`, `scripts/phase0-pivots.sh` |
+| Reference corrected to q semantics | `scripts/phase0-qsem.sh` |
+| Held-out references | `scripts/heldout-reference.sh` |
+| Generic load, verify, both harness sets | `examples/taq/load-generic.sh` |
+| timeBuckets dictionary | `examples/taq/load_timebuckets.py` |
+| One translation set | `examples/taq/run-harness.sh v1` |
+| Index experiment | `scripts/index-experiment.sh v1` |
+| Replay with views | `replay.py ... --views examples/taq/views.sql` |
+
+Long jobs write a `.done` or `.failed` marker; `scripts/waitfor.sh` waits
+for them.
+
+---
+
+## Repository layout
 
 | Path | Contents |
 |---|---|
-| `plugin/` | The Claude Code plugin: skills, q-translator agent, `kdbmig` runner, scripts |
-| `.claude-plugin/marketplace.json` | Marketplace entry for installing the plugin from this repo |
-| `tests/synthetic/` | Non-TAQ fixture covering every q type, blind translations, end to end test |
-| `examples/taq/` | TAQ benchmark as a plugin migration: overrides, views, params, dashboards fixture, runners |
-| `translations/`, `heldout/`, `results/` | TAQ translation sets, held-out queries and harness results |
-| `scripts/` | TAQ benchmark tooling: reference builders, DuckDB q-semantics corrections, index experiment |
-| `PROGRESS.md` | Chronological log with evidence for every claim |
-| `vendor/` | `NYSETAQBenchmarks` and `kx-skills` (Apache 2.0, KX) as read-only submodules |
+| `plugin/` | The Claude Code plugin |
+| `plugin/skills/` | `migrate`, `assess`, `load`, `translate`, `validate`, `replay`, `dashboards`, and `kdb-to-questdb` (type and query mapping knowledge) |
+| `plugin/agents/q-translator.md` | The translator agent |
+| `plugin/bin/kdbmig` | Runs scripts locally or over SSH |
+| `plugin/scripts/` | `assess`, `stage`, `load`, `verify_load`, `harness`, `qsql`, `replay`, `convert_dashboard`, `fill_translations`, and the `kdbmig/` library |
+| `.claude-plugin/marketplace.json` | Marketplace entry for installing from this repository |
+| `tests/synthetic/`, `tests/schema2/` | Fixture generators, blind translations, end to end runners |
+| `examples/taq/` | TAQ as a plugin migration: overrides, views, parameters, assessment, verify report, dashboards fixture, runners |
+| `translations/` | TAQ translation sets (`v0-blind`, `v1`, held-out with and without the skill) and the agents' notes |
+| `heldout/` | The 21 held-out q queries, metadata, and their q-semantics DuckDB references |
+| `results/` | Harness results per run; index experiment table |
+| `scripts/` | TAQ benchmark tooling: playground setup, reference builders, DuckDB q-semantics corrections, index experiment, helpers |
+| `PROGRESS.md` | Chronological log with the evidence for every claim |
+| `vendor/` | `NYSETAQBenchmarks` and `kx-skills` (KX, Apache 2.0) as read-only git submodules |
 
-## Licensing
+---
 
-KX repositories used here are Apache 2.0 (`NYSETAQBenchmarks`, `kx-skills`,
-`taq`) and are credited as such. No result here was produced with a KX binary: every reference result comes from
-DuckDB queries checked against q semantics, and no kdb+ versus QuestDB
-performance numbers exist or will be published from this work.
+## Limits and open items
+
+- **No real kdb+ output yet.** TAQ references are KX's DuckDB queries
+  corrected to q semantics; synthetic references are our Python reading of
+  q. Running the reference capture on a real kdb+ system is the next proof. Open question it
+  would settle: whether q's `sum` over reals matches the double result.
+- The q snippets for the customer side have not been run here.
+- Formats: Parquet and q CSV. Reading kdb+'s own splayed or partitioned
+  binary files directly is not supported.
+- Types without a rule load as VARCHAR with a note to review (mixed lists,
+  nested lists beyond numeric ones, enumerations other than sym).
+- q code that is not query-shaped (server-side functions, CEP in the RDB,
+  writes back to q) is reported for a person, not translated.
+- The harness cannot tell a q `0w` from a null on the QuestDB side, because
+  QuestDB's CSV export prints infinity as empty.
+- Dashboards: no equivalent for actions, write-back forms, notifications,
+  popups; streaming becomes 1 second polling; several component types fall
+  back to tables.
+- Performance: QuestDB timings exist only QuestDB against QuestDB (index
+  variants). No kdb+ performance comparison has been made or will be
+  published from this work.
+
+---
+
+## Licensing and credits
+
+Apache License 2.0 (`LICENSE`); attributions in `NOTICE`.
+
+This project uses two KX repositories under Apache 2.0, referenced as git
+submodules, not copied: **NYSETAQBenchmarks** (queries, parameters, data
+pipeline and DuckDB runner used for the TAQ tests; our translations of its
+q queries and our corrections of its DuckDB queries are derived works) and
+**kx-skills** (KX Dashboards semantics used for the dashboard mapping). No
+KX code, binary or documentation is included. kdb+, q and KX are trademarks
+of KX Systems, Inc.; this project is not affiliated with or endorsed by KX.
+
+No result here was produced with a KX binary, which is why every reference here comes from DuckDB queries checked
+against q semantics or from Python.

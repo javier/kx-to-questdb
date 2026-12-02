@@ -2,6 +2,29 @@
 
 Newest first. Times UTC.
 
+## 2026-12-02 (later): second schema, licence, README
+
+- `tests/schema2`: an export built to differ from TAQ and from the first
+  fixture (month-partitioned order book with arrays, unsorted; raw q epochs;
+  unique ids; symbol lists; q CSV with commas, quotes, newline, Unicode, 0w,
+  null dates, keyword names; dateless durations; empty table). Assess,
+  load, verify, replay all pass; fresh blind translator 9/9 plus the
+  correct SKIP of a q function call.
+- Defects it exposed, all fixed: staged file paths collided when two
+  partitions had files with the same name (row count gate caught it);
+  `(days + 10957) * 86400000` INT overflow in the raw q date conversion;
+  q datetime rounding mismatch in the verifier; unique ids planned as
+  SYMBOL in small tables; symbol lists had no rule; QuestDB CSV export
+  escapes newlines in values.
+- QuestDB inconsistency on infinite doubles: stored, compared and
+  aggregated as infinity (count counts it), but `x IS NULL` is true in
+  WHERE and projections while `CASE WHEN x IS NULL` says not null, and
+  JSON/CSV print it empty. Documented in the skill; assess flags 0w columns.
+- Replay sorts each table stably by designated timestamp before merging
+  (exports need not be time-sorted).
+- Apache 2.0 LICENSE and NOTICE (KX repositories credited; neither ships a
+  NOTICE). README rewritten to be self-contained.
+
 ## 2026-12-02: plugin, generic scripts for any schema
 
 - The work is now a Claude Code plugin (`plugin/`, marketplace entry in

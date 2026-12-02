@@ -99,6 +99,10 @@ def ticks(name, live, t, order, root, lo, hi, shift):
         tbl, ts = tbl.filter(mask), ts.filter(mask)
         if tbl.num_rows == 0:
             continue
+        # the merge needs each stream in time order; Arrow's sort is stable,
+        # so rows with equal timestamps keep export order, as in the bulk load
+        order = pc.sort_indices(ts)
+        tbl, ts = tbl.take(order), ts.take(order)
         data = {c["name"]: to_python(tbl.column(c["name"]), c, date)
                 for c in cols if c["name"] != dcol["name"]}
         kinds = {c["name"]: c["target"] for c in cols}

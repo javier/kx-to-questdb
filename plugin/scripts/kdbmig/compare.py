@@ -50,10 +50,17 @@ def norm(v: str):
         f = float(v)
         return "" if math.isnan(f) else f
     except ValueError:
-        return v
+        # QuestDB /exp writes a newline inside a value as \n; q keeps it raw
+        return v.replace("\r\n", "\\n").replace("\n", "\\n")
 
 
 def eq(a, b) -> bool:
+    # QuestDB's CSV export prints an infinite double as an empty cell, so a q
+    # 0w can only be matched against ''. Known blind spot: a real null where
+    # q has 0w also passes.
+    if (a == "" and isinstance(b, float) and math.isinf(b)) or (
+            b == "" and isinstance(a, float) and math.isinf(a)):
+        return True
     if isinstance(a, float) and isinstance(b, float):
         if math.isinf(a) or math.isinf(b):
             return a == b
