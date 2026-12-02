@@ -89,7 +89,7 @@ def main() -> None:
     fx_rows = {}
     for date in DATES:
         rows = []
-        for sym in SYMS:
+        for sym in sorted(SYMS):  # .Q.dpft sorts a parted HDB partition by sym
             t = 8 * 3600 * NS
             px = 1.0 + SYMS.index(sym) * 0.25
             for _ in range(a.rows // len(SYMS)):

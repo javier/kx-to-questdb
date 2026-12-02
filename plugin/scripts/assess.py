@@ -145,6 +145,19 @@ def is_sorted(arr) -> bool:
     return pc.min(d).as_py() is None or pc.min(d).as_py() >= 0
 
 
+def sorted_by(tbl: pa.Table, keys: list) -> bool:
+    """True if the rows are already in (keys...) ascending order."""
+    cols = {}
+    for k in keys:
+        c = tbl.column(k)
+        if pa.types.is_dictionary(c.type):
+            c = c.cast(c.type.value_type)
+        cols[k] = c
+    t = pa.table(cols)
+    idx = pc.sort_indices(t, sort_keys=[(k, "ascending") for k in keys])
+    return pc.all(pc.equal(idx, pa.array(range(len(t)), pa.uint64()))).as_py()
+
+
 def plan_table(name, files, source, copy_root, meta, args, overrides):
     rel = lambda p: str(p.relative_to(copy_root))  # noqa: E731
     fmt = files[0].suffix[1:]
@@ -206,6 +219,8 @@ def plan_table(name, files, source, copy_root, meta, args, overrides):
     designated = tov.get("designated", "auto")
     if designated == "auto":
         def pick(cands):
+            # QuestDB rejects rows with a null designated timestamp: never pick one
+            cands = [c for c in cands if not sample.column(c["name"]).null_count]
             for n in TS_NAMES:
                 for c in cands:
                     if c["name"].lower() == n:
@@ -220,16 +235,24 @@ def plan_table(name, files, source, copy_root, meta, args, overrides):
             sys.exit(f"table {name}: designated column {designated} is {dcol['target']}")
         if sample.column(designated).null_count:
             notes.append(f"designated {designated} has nulls in the sample: QuestDB rejects those rows")
-        # source order: QuestDB returns rows in designated order, ties in arrival order
-        if not is_sorted(sample.column(designated)):
-            parted = [c["name"] for c in columns if c["attr"] == "p"]
-            notes.append("export is NOT sorted by " + designated
-                         + (f" (parted on {parted[0]}: a plain q select returns {parted[0]}-major order; "
-                            f"translations need ORDER BY {parted[0]}, {designated})" if parted else "")
-                         + "; QuestDB returns rows by " + designated)
-            order = f"{parted[0]},{designated}" if parted else "unsorted"
-        else:
+        # source order: QuestDB returns rows in designated order, ties in arrival
+        # order, so q's table order is reproducible only if it is (key, ts) order
+        if is_sorted(sample.column(designated)):
             order = designated
+        else:
+            parted = [c["name"] for c in columns if c["attr"] == "p"]
+            cands = parted or [c["name"] for c in columns if c["target"] == "SYMBOL"]
+            key = next((k for k in cands if sorted_by(sample, [k, designated])), None)
+            if key:
+                order = f"{key},{designated}"
+                notes.append(f"export is sorted by {key}, then {designated} (an HDB parted on {key}): "
+                             f"a plain q select returns {key}-major order; translations that keep "
+                             f"table order need ORDER BY {key}, {designated}")
+            else:
+                order = "unsorted"
+                notes.append(f"export is sorted neither by {designated} nor by a symbol column then "
+                             f"{designated}: q's table order for plain selects cannot be rebuilt with "
+                             f"ORDER BY; decide per query which order the consumers rely on")
     else:
         order = "table"
 

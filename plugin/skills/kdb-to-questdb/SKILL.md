@@ -5,9 +5,11 @@ description: Migrate kdb+/q systems to QuestDB. Use when translating q or qsql q
 
 # kdb+ to QuestDB
 
-Status: work in progress. Sections marked "validated" are backed by the
-shadow harness over the NYSE TAQ benchmark (84 queries); the rest is
-reasoned from documentation and must be checked against real output.
+Status: sections marked "validated" are backed by the shadow harness over
+the NYSE TAQ benchmark (84 queries plus 21 held-out) and a synthetic
+non-TAQ export covering every q type (9 queries); the rest is reasoned from
+documentation and must be checked against real output. No reference so far
+came from a real kdb+ process.
 
 Load the `questdb` skill too: it holds QuestDB SQL syntax and its traps. This
 skill covers only what is specific to coming from kdb+.
@@ -58,8 +60,14 @@ skill covers only what is specific to coming from kdb+.
 - Row order: QuestDB returns rows by designated timestamp, ties in arrival
   order. Loading in kdb's table order reproduces a time-sorted kdb table
   exactly (validated on 759,435 trades, query 3). kdb HDBs are often sorted
-  `sym, time` (`p#sym`): there, a plain q select returns sym-major order and
-  the translation needs `ORDER BY sym, time`.
+  `sym, time` (`p#sym`, as `.Q.dpft` writes them): there, a plain q select
+  returns sym-major order and the translation needs `ORDER BY sym, time`
+  (validated on the synthetic fixture). An HDB select over several dates
+  returns date-major order, then the partition's own order. If an export is
+  in neither order, q's table order cannot be rebuilt with ORDER BY: decide
+  per query what the consumer relies on.
+- An HDB's `date` is a virtual column. When a q query returns it, derive it
+  from the designated timestamp; filter dates with TICK (`ts IN '2026-07-02'`).
 - Attributes: `g#sym` / `p#sym` map to a posting index on the SYMBOL column
   (`sym SYMBOL INDEX TYPE POSTING`). Covering columns (`INCLUDE (...)`) are a
   per-workload decision: they only engage with a symbol filter, some
@@ -74,6 +82,23 @@ skill covers only what is specific to coming from kdb+.
   and slowed three queries. Keep the index, and add `/*+ no_index */` to
   wide multi-symbol aggregations after timing both. Never let the index
   choice change results: run the harness with each variant.
+- `read_parquet` in QuestDB 10.2 (probed 2026-12-02; the plugin's stage
+  and load scripts handle all of these):
+  - nulls in bool, int8 and int16 read as false/0;
+  - 16-byte fixed binary (guid) is not supported: write it as text, cast to UUID;
+  - `list<int64>` reads wrong values without an error;
+  - an empty list reads as `[null]`: restore it from a length column with
+    `CASE WHEN len = 0 THEN ARRAY[]::double[] ELSE a END`;
+  - time64 and duration read as raw LONG, time32 as INT, in the stored unit;
+  - timestamp[ms] reads as DATE, timestamp[us] as TIMESTAMP;
+  - uint8 reads as INT.
+- In SQL, `INT * INT` stays 32-bit and overflows silently (a q time in ms
+  times 1,000,000). Widen to LONG before scaling.
+- Never pick a designated timestamp that has nulls: QuestDB rejects those
+  rows. Keep such tables (reference data) as plain tables.
+- Verify a load column by column against the export (exact checksums for
+  integers and temporals), not by row counts or spot checks: both bugs
+  above loaded the right number of rows.
 - Lookup dictionaries (`ex -> name`, bucket name -> time of day) become small
   tables. A sorted dictionary used with `bin` becomes a table with a
   designated timestamp so the lookup is an `ASOF JOIN`.

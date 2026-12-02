@@ -1,0 +1,7 @@
+{
+  "_comment": "TAQ has no meta output (no q binary is run), so attributes are unknown: index sym as the HDB's g#/p# would, and keep daily partitions like the HDB.",
+  "tables": {
+    "trade": {"partition_by": "DAY", "columns": {"sym": {"index": "posting"}}},
+    "quote": {"partition_by": "DAY", "columns": {"sym": {"index": "posting"}}}
+  }
+}

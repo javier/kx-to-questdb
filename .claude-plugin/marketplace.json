@@ -1,0 +1,11 @@
+{
+  "name": "kx-to-questdb",
+  "owner": {"name": "QuestDB"},
+  "plugins": [
+    {
+      "name": "kdb-to-questdb",
+      "source": "./plugin",
+      "description": "Agent-assisted kdb+ to QuestDB migration: assess, load and verify, translate q, validate against kdb+ output, replay, dashboards."
+    }
+  ]
+}
