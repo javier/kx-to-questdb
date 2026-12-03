@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
-# requires-python = ">=3.10"
-# dependencies = ["questdb>=4", "pyarrow>=15", "numpy", "pandas"]
+# requires-python = ">=3.12"
+# dependencies = ["questdb==6.1.0", "pyarrow==26.0.1", "numpy==2.5.5", "pandas==3.1.1"]
 # ///
 """Shadow-query validation harness: run QuestDB translations of q queries and
 compare each result with the reference output (kdb+ output saved as CSV, or

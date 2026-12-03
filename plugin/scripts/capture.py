@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
-# requires-python = ">=3.10"
-# dependencies = ["pyarrow>=15", "numpy"]
+# requires-python = ">=3.12"
+# dependencies = ["pyarrow==26.0.1", "numpy==2.5.5"]
 # ///
 """Collect everything a migration needs from kdb+, without typing q.
 

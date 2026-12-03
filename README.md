@@ -74,8 +74,12 @@ plugin's capture step does that; see [Limits](#limits-and-open-items)).
     user if it requires one): the plugin then collects everything itself;
   - or someone who can run one command on the kdb+ host: the plugin writes
     the script and tells you the exact command.
-- **Python 3.10+ and [uv](https://docs.astral.sh/uv/)** where the scripts
-  run (your machine, or a host near the data reached over SSH).
+- **[uv](https://docs.astral.sh/uv/)** where the scripts run (your machine,
+  or a host near the data reached over SSH). Each script declares Python
+  3.12+ and the exact versions of its dependencies (the ones the tests pass
+  with: questdb 6.1.0, pyarrow 26.0.1, numpy 2.5.5, pandas 3.1.1); uv
+  installs them, and a matching Python if the machine has none. To move to
+  newer versions, change the pins in the script headers and run the tests.
 - Recommended: the `questdb` skill and the QuestDB MCP server (the latter
   only to apply converted dashboards to a live console).
 
@@ -800,12 +804,12 @@ own kdb+ system close that gap.
 ### Unit tests (no QuestDB or kdb+ needed)
 
 ```
-uv run --with numpy python3 tests/unit/test_qipc.py
-uv run --with numpy python3 tests/unit/test_qipc_compressed.py
-uv run --with numpy python3 tests/unit/test_qipc_tls.py
-uv run --with pyarrow --with numpy python3 tests/unit/test_journal.py
+uv run --with numpy==2.5.5 python3 tests/unit/test_qipc.py
+uv run --with numpy==2.5.5 python3 tests/unit/test_qipc_compressed.py
+uv run --with numpy==2.5.5 python3 tests/unit/test_qipc_tls.py
+uv run --with pyarrow==26.0.1 --with numpy==2.5.5 python3 tests/unit/test_journal.py
 python3 tests/unit/test_workload.py
-uv run --with pyarrow python3 tests/unit/test_permissions.py
+uv run --with pyarrow==26.0.1 python3 tests/unit/test_permissions.py
 ```
 
 The first decodes and encodes every byte example on KX's serialization

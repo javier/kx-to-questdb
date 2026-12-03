@@ -15,8 +15,8 @@ UV="${UV:-uv}"
 rm -rf "$W"
 mkdir -p "$W"
 
-"$UV" run -q --with numpy --with pyarrow python3 "$T/fake_tp.py" history "$W"
-"$UV" run -q --with numpy python3 "$T/fake_tp.py" expected "$W/expected.json"
+"$UV" run -q --with numpy==2.5.5 --with pyarrow==26.0.1 python3 "$T/fake_tp.py" history "$W"
+"$UV" run -q --with numpy==2.5.5 python3 "$T/fake_tp.py" expected "$W/expected.json"
 printf '%s\n' '{"tables": {"brt_trade": {"partition_by": "DAY"}, "brt_quote": {"partition_by": "DAY"}}}' \
   > "$W/overrides.json"
 "$UV" run -q "$S/assess.py" --source "$W/export" --copy-root "$CR" --meta "$W/meta" \
@@ -25,7 +25,7 @@ printf '%s\n' '{"tables": {"brt_trade": {"partition_by": "DAY"}, "brt_quote": {"
 python3 -I "$S/load.py" --manifest "$W/mig/manifest.json" --replace --host "$HOST"
 "$UV" run -q "$S/verify_load.py" --manifest "$W/mig/manifest.json" --host "$HOST"
 
-"$UV" run -q --with numpy python3 "$T/fake_tp.py" serve "$W/port" &
+"$UV" run -q --with numpy==2.5.5 python3 "$T/fake_tp.py" serve "$W/port" &
 FAKE=$!
 trap 'kill $FAKE 2>/dev/null' EXIT
 for _ in $(seq 1 100); do [ -s "$W/port" ] && break; sleep 0.1; done
@@ -38,7 +38,7 @@ for _ in $(seq 1 100); do [ -s "$W/port" ] && break; sleep 0.1; done
 for t in brt_trade brt_quote; do
   curl -sS -o /dev/null -G --data-urlencode "query=ALTER TABLE $t DROP PARTITION LIST '2026-07-02'" "http://$HOST/exec"
 done
-"$UV" run -q --with numpy --with pyarrow python3 "$T/fake_tp.py" refill "$W/refill"
+"$UV" run -q --with numpy==2.5.5 --with pyarrow==26.0.1 python3 "$T/fake_tp.py" refill "$W/refill"
 "$UV" run -q "$S/assess.py" --source "$W/refill/export" --copy-root "$CR" --meta "$W/meta" \
   --overrides "$W/overrides.json" --out "$W/refill/mig"
 "$UV" run -q "$S/stage.py" --manifest "$W/refill/mig/manifest.json" --force
@@ -48,7 +48,7 @@ python3 -I "$S/load.py" --manifest "$W/refill/mig/manifest.json" --append --host
 # an unclean stop leaves a gap: the next start must say so
 kill $FAKE
 rm -f "$W/port"
-"$UV" run -q --with numpy python3 "$T/fake_tp.py" serve "$W/port" --quiet &
+"$UV" run -q --with numpy==2.5.5 python3 "$T/fake_tp.py" serve "$W/port" --quiet &
 FAKE=$!
 for _ in $(seq 1 100); do [ -s "$W/port" ] && break; sleep 0.1; done
 python3 -I -c "import json; p='$W/state.json'; s=json.load(open(p)); s.update(clean_stop=False, date='2026-07-02'); json.dump(s, open(p, 'w'))"

@@ -1,6 +1,6 @@
 # /// script
-# requires-python = ">=3.10"
-# dependencies = ["questdb>=6.1", "pyarrow", "numpy"]
+# requires-python = ">=3.12"
+# dependencies = ["questdb==6.1.0", "pyarrow==26.0.1", "numpy==2.5.5"]
 # ///
 """permissions.py end to end on QuestDB Enterprise: plan, apply,
 entitlements and verify on two small tables, then two faults verify must

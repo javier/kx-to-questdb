@@ -1,7 +1,7 @@
 """Decoder and encoder checks against the byte examples published in KX's
 serialization documentation (code.kx.com/q/kb/serialization).
 
-Run: uv run --with numpy python3 tests/unit/test_qipc.py
+Run: uv run --with numpy==2.5.5 python3 tests/unit/test_qipc.py
 """
 import sys
 from pathlib import Path

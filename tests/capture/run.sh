@@ -16,7 +16,7 @@ W="$CR/capture_test"
 UV="${UV:-uv}"
 rm -rf "$W"
 mkdir -p "$W"
-"$UV" run -q --with numpy python3 "$T/fake_kdb.py" "$W/port" &
+"$UV" run -q --with numpy==2.5.5 python3 "$T/fake_kdb.py" "$W/port" &
 FAKE=$!
 trap 'kill $FAKE 2>/dev/null' EXIT
 for _ in $(seq 1 100); do [ -s "$W/port" ] && break; sleep 0.1; done
@@ -39,7 +39,7 @@ echo "$OUT" | grep -q "3 pages fetched, 30 kept" || { echo "resume fetched the w
 # one day only (a refill after an outage of the bridge)
 "$UV" run -q "$S/capture.py" export --kdb "$KDB" --out "$W/export_day" --tables cap_trade --partitions 2026.07.02
 
-"$UV" run -q --with pyarrow python3 -I - "$W" <<'EOF'
+"$UV" run -q --with pyarrow==26.0.1 python3 -I - "$W" <<'EOF'
 import json, sys
 from pathlib import Path
 w = Path(sys.argv[1])

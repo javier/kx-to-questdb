@@ -2,7 +2,7 @@
 reading entitlements (groups expanded, other tables and unknown names left
 out).
 
-Run: uv run --with pyarrow python3 tests/unit/test_permissions.py
+Run: uv run --with pyarrow==26.0.1 python3 tests/unit/test_permissions.py
 """
 import json
 import sys

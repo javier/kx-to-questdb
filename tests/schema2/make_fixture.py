@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
-# requires-python = ">=3.10"
-# dependencies = ["pyarrow>=15"]
+# requires-python = ">=3.12"
+# dependencies = ["pyarrow==26.0.1"]
 # ///
 """Second synthetic kdb+ export, deliberately unlike TAQ and unlike the
 first fixture (tests/synthetic):

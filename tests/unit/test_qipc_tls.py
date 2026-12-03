@@ -8,7 +8,7 @@ servers with SSL_VERIFY_CLIENT=YES; KX_-prefixed names first.
 Certificates are made with the openssl command as in KX's makeCerts.sh
 example on that page, plus one server certificate with an IP address SAN.
 
-Run: uv run --with numpy python3 tests/unit/test_qipc_tls.py
+Run: uv run --with numpy==2.5.5 python3 tests/unit/test_qipc_tls.py
 """
 import json
 import os

@@ -9,7 +9,7 @@ received by a Connection from a local socket that replays them as
 responses. javakdb_fixtures/GenCompressed.java
 regenerates the file.
 
-Run: uv run --with numpy python3 tests/unit/test_qipc_compressed.py
+Run: uv run --with numpy==2.5.5 python3 tests/unit/test_qipc_compressed.py
 """
 import hashlib
 import json

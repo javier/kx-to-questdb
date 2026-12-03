@@ -11,8 +11,9 @@ deterministic script.
 /plugin install kdb-to-questdb@kx-to-questdb
 ```
 
-Requirements where the scripts run: Python 3.10+, [uv](https://docs.astral.sh/uv/)
-(for scripts with dependencies: pyarrow, the QuestDB Python client), and
+Requirements where the scripts run: [uv](https://docs.astral.sh/uv/) (the
+scripts declare Python 3.12+ and pinned dependencies: questdb 6.1.0, pyarrow
+26.0.1, numpy 2.5.5, pandas 3.1.1; uv installs them and the Python), and
 QuestDB 10.2+ with `cairo.sql.copy.root` pointing at a directory that holds
 the export. For a remote runner: ssh and rsync. Recommended: the `questdb`
 skill (QuestDB SQL syntax and traps), and the QuestDB MCP server for the

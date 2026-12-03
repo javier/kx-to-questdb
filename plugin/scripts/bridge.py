@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
-# requires-python = ">=3.10"
-# dependencies = ["questdb>=4", "pyarrow>=15", "numpy"]
+# requires-python = ">=3.12"
+# dependencies = ["questdb==6.1.0", "pyarrow==26.0.1", "numpy==2.5.5"]
 # ///
 """Run QuestDB in parallel with kdb+: subscribe to the tickerplant as an RDB
 does and write every update to the migrated QuestDB tables over QWP.

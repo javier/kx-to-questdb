@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
-# requires-python = ">=3.10"
-# dependencies = ["questdb>=4", "pyarrow>=15", "numpy"]
+# requires-python = ">=3.12"
+# dependencies = ["questdb==6.1.0", "pyarrow==26.0.1", "numpy==2.5.5"]
 # ///
 """Shadow comparison for the parallel run: on a schedule, run the validated
 queries on kdb+ and on QuestDB over the same settled time window and record

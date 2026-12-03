@@ -1,7 +1,7 @@
 """Migration journal checks: records, kdbmig's collection of script output,
 user and agent decisions, and the rendered log. No QuestDB needed.
 
-Run: uv run --with pyarrow --with numpy python3 tests/unit/test_journal.py
+Run: uv run --with pyarrow==26.0.1 --with numpy==2.5.5 python3 tests/unit/test_journal.py
 """
 import json
 import os

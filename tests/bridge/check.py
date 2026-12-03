@@ -1,6 +1,6 @@
 # /// script
-# requires-python = ">=3.10"
-# dependencies = ["questdb>=6.1", "pyarrow", "numpy"]
+# requires-python = ">=3.12"
+# dependencies = ["questdb==6.1.0", "pyarrow==26.0.1", "numpy==2.5.5"]
 # ///
 """The bridge's result: QuestDB holds exactly the published rows of both
 live days (timestamps = .u.d + time of day, across the end of day), and the

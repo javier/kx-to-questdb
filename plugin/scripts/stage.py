@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
-# requires-python = ">=3.10"
-# dependencies = ["pyarrow>=15"]
+# requires-python = ">=3.12"
+# dependencies = ["pyarrow==26.0.1"]
 # ///
 """Restage export files that QuestDB's read_parquet cannot load as they are.
 
