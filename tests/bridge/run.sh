@@ -17,10 +17,12 @@ mkdir -p "$W"
 
 "$UV" run -q --with numpy==2.5.5 --with pyarrow==26.0.1 python3 "$T/fake_tp.py" history "$W"
 "$UV" run -q --with numpy==2.5.5 python3 "$T/fake_tp.py" expected "$W/expected.json"
-printf '%s\n' '{"tables": {"brt_trade": {"partition_by": "DAY"}, "brt_quote": {"partition_by": "DAY"}}}' \
+printf '%s\n' '{"tables": {}}' \
   > "$W/overrides.json"
 "$UV" run -q "$S/assess.py" --source "$W/export" --copy-root "$CR" --meta "$W/meta" \
-  --overrides "$W/overrides.json" --out "$W/mig"
+  --overrides "$W/overrides.json" --live brt_trade,brt_quote --out "$W/mig"
+# --live: tables this small would be PARTITION BY YEAR; fed by the bridge they must be DAY
+python3 -I -c "import json,sys; t=json.load(open('$W/mig/manifest.json'))['tables']; sys.exit(0 if all(t[x]['partition_by']=='DAY' and t[x]['live'] for x in ('brt_trade','brt_quote')) else 'live tables must be PARTITION BY DAY')"
 "$UV" run -q "$S/stage.py" --manifest "$W/mig/manifest.json" --force
 python3 -I "$S/load.py" --manifest "$W/mig/manifest.json" --replace --host "$HOST"
 "$UV" run -q "$S/verify_load.py" --manifest "$W/mig/manifest.json" --host "$HOST"
@@ -40,7 +42,7 @@ for t in brt_trade brt_quote; do
 done
 "$UV" run -q --with numpy==2.5.5 --with pyarrow==26.0.1 python3 "$T/fake_tp.py" refill "$W/refill"
 "$UV" run -q "$S/assess.py" --source "$W/refill/export" --copy-root "$CR" --meta "$W/meta" \
-  --overrides "$W/overrides.json" --out "$W/refill/mig"
+  --overrides "$W/overrides.json" --live brt_trade,brt_quote --out "$W/refill/mig"
 "$UV" run -q "$S/stage.py" --manifest "$W/refill/mig/manifest.json" --force
 python3 -I "$S/load.py" --manifest "$W/refill/mig/manifest.json" --append --host "$HOST"
 "$UV" run -q "$T/check.py" "$W" "$HOST"

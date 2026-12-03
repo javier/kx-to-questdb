@@ -33,7 +33,7 @@ From the migration directory (create it and kdbmig.json first, see the
 migrate skill):
 
 ```
-kdbmig run assess --source <export dir> --copy-root <copy_root> --meta <meta dir> --out . [--overrides overrides.json] [--date YYYY-MM-DD]
+kdbmig run assess --source <export dir> --copy-root <copy_root> --meta <meta dir> --out . [--overrides overrides.json] [--date YYYY-MM-DD] [--live trade,quote]
 ```
 
 `--date` sets the date for tables that have time of day columns but no
@@ -65,7 +65,13 @@ script's choice as the default:
 - Columns loaded as a wider type because QuestDB cannot hold the q null
   (short with nulls becomes INT; booleans and bytes have no null).
 - PARTITION BY choice (rows per day rule from the QuestDB skill); a customer
-  may prefer DAY to mirror the HDB for retention.
+  may prefer DAY to mirror the HDB for retention. Before this, ask which
+  tables a tickerplant publishes (the bridge will write them during the
+  parallel run) and pass them as `--live trade,quote` (or `"live": true` in
+  overrides.json): those get DAY at most, whatever the volume, because a
+  refill after a bridge outage drops and reloads one day partition, and a
+  tickerplant's rows have no unique key that DEDUP could use to merge an
+  overlap instead.
 - Columns in meta but not in the export (the HDB `date` is virtual and is
   expected), and any "no rule" notes.
 - Restaging (guid, nullable small ints, integer lists, q CSV): doubles the

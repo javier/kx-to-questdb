@@ -294,6 +294,10 @@ def plan_table(name, files, source, copy_root, meta, args, overrides):
         order = "table"
 
     partition_by = tov.get("partition_by")
+    live = bool(tov.get("live", name in args.live))
+    if live and designated and partition_by and partition_by not in ("DAY", "HOUR"):
+        notes.append(f"WARNING: fed live by the bridge but PARTITION BY {partition_by} (overrides.json): "
+                     f"a refill after an outage drops and reloads one day, which needs DAY or HOUR")
     if designated and synthetic and not partition_by:
         partition_by = "YEAR"
     if designated and not partition_by:
@@ -305,7 +309,13 @@ def plan_table(name, files, source, copy_root, meta, args, overrides):
         else:
             per_day = total / ndays
         partition_by = next(p for lim, p in PARTITION_RULES if per_day >= lim)
-        notes.append(f"about {per_day:,.0f} rows per day: PARTITION BY {partition_by}")
+        if live and partition_by not in ("DAY", "HOUR"):
+            notes.append(f"about {per_day:,.0f} rows per day would mean PARTITION BY {partition_by}, but the "
+                         f"table is fed live by the bridge: PARTITION BY DAY, so a refill can drop and reload "
+                         f"one day (a tickerplant's rows have no unique key for DEDUP to merge an overlap)")
+            partition_by = "DAY"
+        else:
+            notes.append(f"about {per_day:,.0f} rows per day: PARTITION BY {partition_by}")
 
     stage_cols = [c["name"] for c in columns if c.get("stage")]
     if fmt == "csv" or stage_cols:
@@ -320,6 +330,7 @@ def plan_table(name, files, source, copy_root, meta, args, overrides):
         "rows": total,
         "designated": designated,
         "partition_by": partition_by if designated else None,
+        "live": live,
         "source_order": order,
         "dedup_keys": tov.get("dedup_keys"),
         "skip": tov.get("skip", False),
@@ -338,7 +349,8 @@ def report(manifest: dict) -> str:
         if dates:
             out.append(f"- partition dates: {dates[0]} to {dates[-1]} ({len(dates)})")
         out.append(f"- designated timestamp: {t['designated'] or 'none (plain table)'}"
-                   + (f", PARTITION BY {t['partition_by']}" if t['designated'] else ""))
+                   + (f", PARTITION BY {t['partition_by']}" if t['designated'] else "")
+                   + (" (fed live by the bridge)" if t.get("live") else ""))
         out.append(f"- source row order: {t['source_order']}")
         if t["skip"]:
             out.append("- SKIPPED by override")
@@ -365,6 +377,8 @@ def main() -> None:
     p.add_argument("--meta", type=Path)
     p.add_argument("--overrides", type=Path)
     p.add_argument("--date", help="partition date for tables without one (YYYY-MM-DD)")
+    p.add_argument("--live", type=lambda s: set(s.split(",")), default=set(),
+                   help="tables a tickerplant feeds, which the bridge will write (comma-separated)")
     p.add_argument("--stage-dir", type=Path, help="default: <copy-root>/kdbmig_stage")
     p.add_argument("--sample-rows", type=int, default=2_000_000)
     a = p.parse_args()

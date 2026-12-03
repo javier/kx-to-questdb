@@ -236,13 +236,19 @@ which the agent flags and runs only on a copy.
 ### 1. Assess: plan the QuestDB schema
 
 ```
-kdbmig run assess --source /data/import/export --copy-root /data/import --meta meta --out .
+kdbmig run assess --source /data/import/export --copy-root /data/import --meta meta --out . --live trade,quote
 ```
 
 The script plans every table: the designated timestamp (a q timestamp, or a
 time-of-day column combined with the partition date), partitioning from
 rows per day, the row order of the export, and per column the QuestDB type
 and the conversion. It writes `assessment.md`.
+
+`--live` names the tables a tickerplant publishes, which the bridge will
+write during the parallel run. They are partitioned by DAY at most,
+whatever their volume: a refill after a bridge outage drops and reloads one
+day, and tickerplant rows have no unique key that deduplication could use
+instead.
 
 Every table gets a designated timestamp, as QuestDB recommends (a table
 without one has no WAL, no partitions and no deduplication). Reference and

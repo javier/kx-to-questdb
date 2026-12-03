@@ -127,6 +127,12 @@ class Bridge:
             self.state["tables"].setdefault(t, {"messages": 0, "rows": 0, "last_ts": None})
             if extra:
                 print(f"{t}: columns not in the manifest, not written: {extra}", flush=True)
+            if self.plans[t].get("partition_by") not in ("DAY", "HOUR"):
+                msg = (f"{t} is PARTITION BY {self.plans[t].get('partition_by')}: a refill after an outage "
+                       f"drops and reloads one day, which needs DAY or HOUR (assess --live {t})")
+                print("WARNING", msg, flush=True)
+                journal.record("bridge", "table cannot be refilled by day", subject=f"table:{t}", note=msg,
+                               status="warning")
         self.state["date"] = self.date
         print(f"bridge: subscribed to {list(self.tables)} on {self.a.tp}, date {self.date}", flush=True)
         journal.record("bridge", "subscribe to the tickerplant", subject="migration:bridge",
