@@ -162,8 +162,8 @@ log: large arguments are summarised as `<type count>`.
 
 | Path | Choose it when | What happens |
 |---|---|---|
-| A. Over IPC | the plugin's machine can connect to kdb+, and the data is up to tens of GB | the plugin connects and collects everything itself |
-| B. IPC + on-host export | kdb+ is reachable but the HDB is large | schema, functions and query results over IPC; the data exported on the kdb+ host with one command |
+| A. Over IPC | the plugin's machine can connect to kdb+, and the network can carry the data | the plugin connects and collects everything itself |
+| B. IPC + on-host export | kdb+ is reachable, but moving the HDB over the network is too slow | schema, functions and query results over IPC; the data exported on the kdb+ host with one command |
 | C. On the host only | no network path from here to kdb+ | one command on the kdb+ host; you copy its output directory over |
 | D. Your own export | you already export Parquet (PyKX, arrowkdb, your own job) | schema and functions captured; your Parquet is used as is |
 
@@ -173,8 +173,18 @@ Over IPC (paths A, B, D):
 kdbmig run capture discover  --kdb kdbhost:5010 --out .
 kdbmig run capture attach    --functions functions --queries queries.jsonl
 kdbmig run capture reference --kdb kdbhost:5010 --queries queries.jsonl --out reference
-kdbmig run capture export    --kdb kdbhost:5010 --out /data/import/export
+kdbmig run capture export    --kdb kdbhost:5010 --out /data/import/export --workers 4
 ```
+
+**Large exports.** The export resumes: if it stops (a network drop, a
+restart), run the same command again and only the pages not yet on disk are
+fetched; each page is written whole or not at all. A part whose row count
+changed in kdb+ since it was written starts over, and `--restart` redoes
+everything. `--workers N` exports partitions over N connections at once;
+each is a query running on your kdb+, so agree N with its owner and prefer
+a replica. The on-host script resumes the same way (a part is done once its
+marker is written after its CSV), and several q processes can share a large
+HDB with `-tables`.
 
 If kdb+ runs with TLS (`-E 1` or `-E 2`), use `--kdb tcps://kdbhost:5010`.
 The plugin reads the same settings a q client does (KX's
@@ -648,8 +658,10 @@ partition is empty (so `meta` cannot type its string column, as the `meta`
 page warns); a splayed table keyed on a q time of day; an in-memory table
 with strings, an empty nested item and old dates; and a function that
 calls a namespaced one. Capture discovers it, attaches function source,
-captures five references and exports 15 pages per partition; then assess,
-stage, load, verify_load and the harness run on what capture wrote
+captures five references and exports 15 pages per partition over three
+connections; two pages are then deleted and one damaged, as an interrupted
+export would leave them, and a rerun must fetch exactly those three; then
+assess, stage, load, verify_load and the harness run on what capture wrote
 (`CAPTURE OK`), and the final schema is exported with `export_schema`.
 
 ```

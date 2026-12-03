@@ -40,6 +40,9 @@ client certificate. Usage:
   uv run capture.py attach    --functions DIR/functions --queries queries.jsonl
   uv run capture.py reference --kdb host:port --queries queries.jsonl --out reference
   uv run capture.py export    --kdb host:port --out export [--tables a,b] [--chunk 1000000]
+                              [--workers N] [--restart]
+`export` resumes: rerun it after an interruption and it fetches only the
+pages not yet on disk. --workers exports partitions over N connections.
   uv run capture.py script    --out kdbmig_capture.q
   uv run capture.py script    --kind listen --out kdbmig_listen.q   (see the discover skill)
 q facts used are from code.kx.com/q: tables, meta, .Q.qp, .Q.pf, .Q.pv,
@@ -54,6 +57,8 @@ import math
 import re
 import shutil
 import sys
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -367,7 +372,11 @@ def reference(a):
 
 
 def export(a):
+    """One job per table, or per partition of a partitioned table. Jobs run
+    on --workers connections; each page is written atomically and kept on a
+    rerun, so an interrupted export resumes where it stopped."""
     only = set(a.tables.split(",")) if a.tables else None
+    jobs, tables = [], []
     with connect(a.kdb) as c:
         tables = [t for t in table_vec(c.query("tables[]")) if not only or t in only]
         for t in tables:
@@ -381,13 +390,32 @@ def export(a):
                 for v, n in zip(pvv.data, counts):
                     part = q_text(pvv.t, v).rstrip("m")
                     sel = f"{lit(pf)}={q_text(pvv.t, v)}"
-                    export_rows(c, t, f"select from {lit(t)} where {sel}", int(n), a.out / t / part, a.chunk,
-                                drop=pf, qtypes=qtypes)
+                    jobs.append((t, f"select from {lit(t)} where {sel}", int(n), a.out / t / part, pf, qtypes))
             else:
                 n = int(c.call("{count value x}", sym(t)).value)
-                export_rows(c, t, f"0!select from {lit(t)}", n, a.out / t, a.chunk, qtypes=qtypes)
-            align_empty_files(t, a.out / t)
-    print(f"export: {len(tables)} tables -> {a.out}")
+                jobs.append((t, f"0!select from {lit(t)}", n, a.out / t, None, qtypes))
+
+    local = threading.local()
+    conns, lock = [], threading.Lock()
+
+    def run(job):
+        if not hasattr(local, "c"):
+            local.c = connect(a.kdb)
+            with lock:
+                conns.append(local.c)
+        t, select, n, dest, drop, qtypes = job
+        return export_rows(local.c, t, select, n, dest, a.chunk, drop=drop, qtypes=qtypes, restart=a.restart)
+
+    try:
+        with ThreadPoolExecutor(max_workers=max(1, a.workers)) as pool:
+            done = list(pool.map(run, jobs))
+    finally:
+        for c in conns:
+            c.close()
+    for t in tables:
+        align_empty_files(t, a.out / t)
+    fetched, kept = sum(d[0] for d in done), sum(d[1] for d in done)
+    print(f"export: {len(tables)} tables, {len(jobs)} parts, {fetched} pages fetched, {kept} kept -> {a.out}")
 
 
 def align_empty_files(t, tdir: Path):
@@ -409,31 +437,60 @@ def align_empty_files(t, tdir: Path):
                                 "since meta gives none for list columns of an empty latest partition")
 
 
-def export_rows(c, t, select, n, dest: Path, chunk: int, drop=None, qtypes=None):
+STATE = "_kdbmig_export.json"
+
+
+def page_file(dest: Path, k: int) -> Path:
+    # zero-padded so file name order is page order (row order matters: ties keep arrival order)
+    return dest / f"part-{k:06d}.parquet"
+
+
+def export_rows(c, t, select, n, dest: Path, chunk: int, drop=None, qtypes=None, restart=False):
     """Page with `i within` (as q/ref/dotq .Q.ind advises for row intervals
-    of a partition) and write one Parquet file per page."""
-    if dest.exists():
+    of a partition) and write one Parquet file per page. A page already on
+    disk with the expected row count is kept, unless the source's row count
+    or the page size changed since it was written (then the part starts
+    over). Returns (pages fetched, pages kept)."""
+    state = {"select": select, "rows": n, "chunk": chunk}
+    sf = dest / STATE
+    if dest.exists() and (restart or not sf.exists() or json.loads(sf.read_text()) != state):
         shutil.rmtree(dest)
-    dest.mkdir(parents=True)
-    k = 0
-    for start in range(0, max(n, 1), chunk):
+    dest.mkdir(parents=True, exist_ok=True)
+    sf.write_text(json.dumps(state) + "\n")
+    starts = list(range(0, n, chunk)) or [0]
+    fetched = kept = 0
+    for k, start in enumerate(starts):
+        f = page_file(dest, k)
+        want = max(0, min(start + chunk, n) - start)
+        if f.exists():
+            try:
+                if pq.ParquetFile(f).metadata.num_rows == want:
+                    kept += 1
+                    continue
+            except Exception:  # noqa: BLE001 - a damaged page is fetched again
+                pass
         cond = f"i within ({start};{min(start + chunk, n) - 1})"
         q = f"{select}, {cond}" if " where " in select else f"{select} where {cond}"
         r = c.query(q)
         if not isinstance(r, QTable):
             raise ValueError(f"{t}: {q} did not return a table")
+        if r.rows != want:
+            raise ValueError(f"{t}: {q} returned {r.rows} rows, expected {want}: the source changed during "
+                             f"the export; rerun to start this part over")
         cols = [(name, col) for name, col in zip(r.columns, r.data) if name != drop]
-        if r.rows == 0 and n > 0:
-            continue
-        # zero-padded so file name order is page order (row order matters: ties keep arrival order)
-        pq.write_table(pa.table({name: to_arrow(col, (qtypes or {}).get(name)) for name, col in cols}),
-                       dest / f"part-{k:06d}.parquet")
-        k += 1
-    print(f"  {t}: {n:,} rows -> {dest} ({k} files)")
+        tmp = f.with_suffix(".tmp")
+        pq.write_table(pa.table({name: to_arrow(col, (qtypes or {}).get(name)) for name, col in cols}), tmp)
+        tmp.replace(f)  # a page is either complete or absent
+        fetched += 1
+    for stray in dest.glob("part-*.parquet"):  # pages beyond the current count
+        if int(stray.stem.split("-")[1]) >= len(starts):
+            stray.unlink()
+    print(f"  {t}: {n:,} rows -> {dest} ({len(starts)} files: {fetched} fetched, {kept} kept)", flush=True)
     journal.record("capture", "export to Parquet", subject=f"table:{t}", input=select,
-                   output={"dir": str(dest), "files": k, "rows": n},
+                   output={"dir": str(dest), "files": len(starts), "rows": n, "fetched": fetched, "kept": kept},
                    note=f"partition column {drop} not stored in the files (it is the directory name)" if drop else None,
                    status="exported")
+    return fetched, kept
 
 
 def script(a):
@@ -469,6 +526,9 @@ def main():
     s.add_argument("--out", type=Path, required=True)
     s.add_argument("--tables")
     s.add_argument("--chunk", type=int, default=1_000_000)
+    s.add_argument("--workers", type=int, default=1,
+                   help="parallel connections to kdb+ (each one is load on it: agree the number with its owner)")
+    s.add_argument("--restart", action="store_true", help="export everything again instead of resuming")
     s = sub.add_parser("script")
     s.add_argument("--out", type=Path, required=True)
     s.add_argument("--kind", choices=["capture", "listen"], default="capture",

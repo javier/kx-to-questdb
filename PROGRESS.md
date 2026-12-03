@@ -2,6 +2,23 @@
 
 Newest first. Times UTC.
 
+## 2026-12-03: resumable, parallel exports
+
+- `capture export` builds one job per table or partition and runs them on
+  `--workers` connections (default 1). Each page is written to a temporary
+  file and renamed when complete; each part records its row count, page
+  size and select. A rerun keeps pages on disk with the expected row count
+  and fetches the rest; a part whose source row count or page size changed
+  starts over; a page returning a different row count than counted stops
+  the export (the source changed); `--restart` redoes everything.
+- The capture suite exports over three connections, deletes two pages and
+  damages a third, and requires the rerun to fetch exactly three and keep
+  30; the resumed export then verifies column by column and passes 5/5.
+- `kdbmig_capture.q`: a `<table>.done` marker is written after each part's
+  CSV and a rerun skips parts with one (`key` of a file symbol is empty
+  when the file does not exist, q/ref/key); `-tables` limits the export so
+  several q processes can share a large HDB.
+
 ## 2026-12-03: workload discovery, clients, final schema export
 
 - `q/kdbmig_listen.q` (discover skill): wraps `.z.pg`, `.z.ps`, `.z.po`,

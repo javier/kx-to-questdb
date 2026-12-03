@@ -26,7 +26,13 @@ cp "$T/queries.jsonl" "$W/queries.jsonl"
 "$UV" run -q "$S/capture.py" discover --kdb "$KDB" --out "$W"
 "$UV" run -q "$S/capture.py" attach --functions "$W/functions" --queries "$W/queries.jsonl"
 "$UV" run -q "$S/capture.py" reference --kdb "$KDB" --queries "$W/queries.jsonl" --out "$W/reference"
-"$UV" run -q "$S/capture.py" export --kdb "$KDB" --out "$W/export" --chunk 100
+"$UV" run -q "$S/capture.py" export --kdb "$KDB" --out "$W/export" --chunk 100 --workers 3
+# resume: lose two pages and damage a third, as an interrupted export would; a rerun fetches only those
+rm "$W/export/cap_trade/2026.07.01/part-000003.parquet" "$W/export/cap_trade/2026.07.02/part-000014.parquet"
+printf 'not parquet' > "$W/export/cap_trade/2026.07.02/part-000007.parquet"
+OUT="$("$UV" run -q "$S/capture.py" export --kdb "$KDB" --out "$W/export" --chunk 100 --workers 3)"
+echo "$OUT"
+echo "$OUT" | grep -q "3 pages fetched, 30 kept" || { echo "resume fetched the wrong pages"; exit 1; }
 
 "$UV" run -q --with pyarrow python3 -I - "$W" <<'EOF'
 import json, sys

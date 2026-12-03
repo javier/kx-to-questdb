@@ -4,7 +4,9 @@
 / or setting of the database is changed.
 / .
 / Over an HDB directory:
-/   q kdbmig_capture.q -db /path/to/hdb -out /path/to/capture [-queries queries.jsonl] [-noexport]
+/   q kdbmig_capture.q -db /path/to/hdb -out /path/to/capture [-queries queries.jsonl] [-noexport] [-tables a,b]
+/ Rerun the same command after an interruption: parts already written are
+/ kept. To export in parallel, run one process per group of tables (-tables).
 / Inside a running process (a gateway whose functions the queries call):
 /   q)\l kdbmig_capture.q
 /   q).kdbmig.run `out`queries!("/path/to/capture";"queries.jsonl")
@@ -19,7 +21,8 @@
 / Copy the -out directory to the migration host and continue with the plugin.
 / .
 / q used, from code.kx.com/q: \P (precision), .Q.opt, tables, meta, .Q.qp,
-/ .Q.pf, .Q.pv, .Q.cn, \f, key, get, value (a lambda's source is its last
+/ .Q.pf, .Q.pv, .Q.cn, \f, key (of a namespace; of a file symbol, empty when
+/ the file does not exist), inter, vs, get, value (a lambda's source is its last
 / item), .Q.s1, .Q.qt, functional select ?[t;c;b;a], #, csv 0: (Prepare Text)
 / and 0: (Save Text, which creates missing directories), read0, .j.k, .j.j,
 / @ (Trap At).
@@ -69,16 +72,28 @@
   .kdbmig.file[out;"inventory.json"] 0: enlist .j.j info;
   -1 "meta: ",string[count ts]," tables, ",string[count fs]," functions";}
 
-.kdbmig.export:{[out]
-  ts:tables[]; pt:.kdbmig.parted ts;
+/ a part (a partition, or a whole table) is done once its CSV is written:
+/ its <table>.done marker is written last, so a rerun skips it (key of a
+/ file symbol is empty when the file does not exist, q/ref/key)
+.kdbmig.done:{[out;f] not () ~ key .kdbmig.file[out;f]};
+
+.kdbmig.export:{[out;only]
+  ts:tables[]; if[count only; ts:ts inter only]; pt:.kdbmig.parted ts;
   {[out;t]
     {[out;t;p]
+      d:"export/",string[t],"/",.kdbmig.pstr[p],"/",string t;
+      if[.kdbmig.done[out;d,".done"]; -1 "export ",string[t]," ",string[p],": done before, kept"; :()];
       r:?[t;enlist(=;.Q.pf;p);0b;()];
       r:(cols[r] except .Q.pf)#r;
-      .kdbmig.csv[out;"export/",string[t],"/",.kdbmig.pstr[p],"/",string[t],".csv";r];
+      .kdbmig.csv[out;d,".csv";r];
+      .kdbmig.file[out;d,".done"] 0: enlist string count r;
       -1 "export ",string[t]," ",string[p],": ",string count r;
       }[out;t] each .Q.pv}[out] each pt;
-  {[out;t] .kdbmig.csv[out;"export/",string[t],".csv";value t];
+  {[out;t]
+    d:"export/",string t;
+    if[.kdbmig.done[out;d,".done"]; -1 "export ",string[t],": done before, kept"; :()];
+    .kdbmig.csv[out;d,".csv";value t];
+    .kdbmig.file[out;d,".done"] 0: enlist string count value t;
     -1 "export ",string[t],": ",string count value t;}[out] each ts except pt;}
 
 .kdbmig.reference:{[out;qfile]
@@ -93,7 +108,7 @@
 .kdbmig.run:{[o]
   out:o`out;
   .kdbmig.meta out;
-  if[not `noexport in key o; .kdbmig.export out];
+  if[not `noexport in key o; .kdbmig.export[out;$[`tables in key o; `$"," vs o`tables; `$()]]];
   if[`queries in key o; .kdbmig.reference[out;o`queries]];
   -1 "kdbmig capture written to ",out;}
 

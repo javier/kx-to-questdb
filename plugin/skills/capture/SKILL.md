@@ -23,7 +23,7 @@ Ask which of these fits; recommend the first that applies.
 
 | Path | When | What runs where |
 |---|---|---|
-| A. IPC | the plugin's machine can reach a kdb+ process (an HDB, or a gateway that has the tables and functions), and the data is small or medium (tens of GB at most) | everything over one connection with `capture.py` |
+| A. IPC | the plugin's machine can reach a kdb+ process (an HDB, or a gateway that has the tables and functions), and the network can carry the data | everything with `capture.py`: resumable, partitions in parallel with `--workers` |
 | B. IPC + on-host export | kdb+ reachable, but the HDB is large | discover, functions and references over IPC; the data exported on the kdb+ host by `kdbmig_capture.q` (one command) |
 | C. On-host only | no network path from here to kdb+ | one command on the kdb+ host runs `kdbmig_capture.q`; the user copies its output directory here |
 | D. Existing export | the customer already exports Parquet (PyKX, arrowkdb, their own job) | discover over IPC (or `kdbmig_capture.q -noexport`) for meta and functions; use their Parquet as `export/` |
@@ -66,6 +66,11 @@ kdbmig run capture export    --kdb host:port --out <copy_root>/export   # path A
   those on a copy, and tell the user before running them.
 - `export` pages through each table (`--chunk` rows per request) and writes
   Parquet in the plugin's layout, one directory per table and partition.
+  It resumes: after an interruption, run the same command again and it
+  fetches only the pages not on disk (a part whose row count changed in
+  kdb+ starts over; `--restart` redoes everything). `--workers N` exports
+  partitions over N connections; agree N with the kdb+ owner, since each
+  connection is a query running on their process, and prefer a replica.
 
 ## Path B, C and D: on the kdb+ host
 
@@ -89,7 +94,10 @@ q)\l kdbmig_capture.q
 q).kdbmig.run `out`queries!("/path/to/capture";"queries.jsonl")
 ```
 
-`-noexport` skips the data (path B and D). The script only reads. It writes
+`-noexport` skips the data (path B and D). If the run stops, the same
+command again keeps the parts already written (each part's `.done` marker
+is written after its CSV). For a large HDB, several q processes can share
+the export: give each `-tables` with its own tables. The script only reads. It writes
 q CSV (`\P 0`, full precision); CSV with quotes or line breaks inside
 values is fragile for any reader, so for tables with free text prefer path A
 or a Parquet export.
