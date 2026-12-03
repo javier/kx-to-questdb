@@ -22,7 +22,8 @@ Every "migrated" or "equivalent" in a report is a script's output, not the
 model's opinion.
 
 **Status: proof of concept.** Every step has been run end to end on QuestDB
-against three different schemas (see [Results](#results)). No result,
+against three different schemas (see [Results](#results)), and capture
+against a stand-in kdb+ that answers as KX's documentation defines. No result,
 reference or test in this repository was produced with q (kdb+, KDB-X or
 PyKX), and none of them needs a KX binary: the references come from DuckDB
 queries corrected to q semantics or from Python. Before relying on a
@@ -541,12 +542,26 @@ benchmark's q tables are time-sorted), so the assess step asks.
 ```
 bash tests/synthetic/run.sh /path/to/copy_root [host:9000]
 bash tests/schema2/run.sh   /path/to/copy_root [host:9000]
+bash tests/capture/run.sh   /path/to/copy_root [host:9000]
 ```
 
-Each generates its export (a few MB), then runs assess, stage, load,
-verify_load, the harness with the committed blind translations, and
-replay, and exits 0 only if every step passes (`SYNTHETIC OK`,
+The first two generate their export (a few MB), then run assess, stage,
+load, verify_load, the harness with the committed blind translations, and
+replay, and exit 0 only if every step passes (`SYNTHETIC OK`,
 `SCHEMA2 OK`).
+
+The third starts from capture. `tests/capture/fake_kdb.py` stands in for
+kdb+: it serves a small HDB over IPC and answers exactly the q that
+`capture.py` sends, as KX's documentation defines each expression
+(anything else gets a kdb+ error). The HDB has a date-partitioned table
+with `p#sym` and nearly every q type, nulls included, whose latest
+partition is empty (so `meta` cannot type its string column, as the `meta`
+page warns); a splayed table keyed on a q time of day; an in-memory table
+with strings, an empty nested item and old dates; and a function that
+calls a namespaced one. Capture discovers it, attaches function source,
+captures five references and exports 15 pages per partition; then assess,
+stage, load, verify_load and the harness run on what capture wrote
+(`CAPTURE OK`).
 
 The references in these suites are computed by the generators in plain
 Python following q semantics, and written in q's CSV text formats. No KX
@@ -621,6 +636,7 @@ for them.
 | `plugin/scripts/` | `capture` (and `q/kdbmig_capture.q`), `assess`, `stage`, `load`, `verify_load`, `harness`, `qsql`, `qpy`, `replay`, `convert_dashboard`, `fill_translations`, and the `kdbmig/` library |
 | `.claude-plugin/marketplace.json` | Marketplace entry for installing from this repository |
 | `tests/synthetic/`, `tests/schema2/` | Fixture generators, blind translations, end to end runners |
+| `tests/capture/` | Stand-in kdb+ over IPC and the end to end run from capture |
 | `tests/unit/` | IPC decoder checked against the byte examples in KX's serialization docs, decompression against messages compressed by javakdb, TLS against a local server that speaks the kdb+ handshake, and the migration journal |
 | `examples/taq/` | TAQ as a plugin migration: overrides, views, parameters, assessment, verify report, dashboards fixture, runners |
 | `translations/` | TAQ translation sets (`v0-blind`, `v1`, held-out with and without the skill) and the agents' notes |
@@ -642,11 +658,23 @@ for them.
   harness against output captured from your own kdb+ system; that is the
   only reference the plugin treats as ground truth.
 - The capture step (`capture.py` over IPC, `kdbmig_capture.q` on the host)
-  is written from KX's protocol and q documentation; its IPC decoder is
-  checked against the byte examples on code.kx.com. The test suites here do
-  not include a kdb+ process, so check the first capture against your
-  system: the row counts in `inventory.json` against your own, and a few
-  references by eye. kdb+ compresses IPC messages to non-local clients; the
+  is written from KX's protocol and q documentation; its IPC decoder and
+  encoder are checked against the byte examples on code.kx.com, and
+  `capture.py` runs end to end against a stand-in kdb+ that answers as the
+  documentation defines (`tests/capture`). No test here runs a kdb+
+  process, so check the first capture against your system: the row counts
+  in `inventory.json` against your own, and a few references by eye.
+  `kdbmig_capture.q` (the on-host path) has no automated test here.
+- HDB layouts: date-partitioned, splayed and in-memory tables are covered
+  by the capture test, including an empty latest partition. Segmented
+  HDBs (`par.txt`) should work, since queries over segments are
+  transparent in q and capture only uses `.Q.pv`, `.Q.cn` and
+  `select ... where date=`, but no segmented HDB has been tested. Columns
+  enumerated against other sym files arrive as symbols over IPC (KX's IPC
+  page: enumerations are converted to values before sending), and the
+  on-host script resolves them with `value`; untested with several sym
+  files. Partitioning by month, year or int is read from `.Q.pf`; only
+  date partitions are tested. kdb+ compresses IPC messages to non-local clients; the
   decompression follows the algorithm KX's documentation points to
   (javakdb) and is checked against messages javakdb compressed. TLS
   (`tcps://`) follows KX's TLS page and is tested against a local TLS

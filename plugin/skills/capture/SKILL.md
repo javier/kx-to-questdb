@@ -96,6 +96,18 @@ or a Parquet export.
 Ask the user to copy the output directory to the migration host (under
 QuestDB's copy root for `export/`), then continue with assess.
 
+## Check the capture
+
+Compare `inventory.json` with what the user knows: tables, row counts per
+partition, functions. Tell them which layouts were seen: date-partitioned,
+splayed, in-memory, and anything not yet tested here (a segmented HDB with
+`par.txt`, several sym files, month or int partitions): the plugin follows
+KX's documentation for those but has not been run on one, so check those
+tables' counts and a few references by eye. Empty partitions are exported
+as empty files with the table's schema; `meta` cannot type list columns
+when the latest partition is empty, and assess then reads the types from
+the data.
+
 ## Then
 
 `/kdb-to-questdb:assess` with `--source <copy_root>/export --meta meta`.

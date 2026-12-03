@@ -1,0 +1,5 @@
+{"id": "n_by_sym", "q": "select n:count i by sym from cap_trade where date=2026.07.01", "description": "keyed count over one partition"}
+{"id": "vwap_pair", "q": "vwap[`AAPL`MSFT;2026.07.02]", "description": "a q function calling a namespaced one: attach adds both"}
+{"id": "ref_names", "q": "select sym, name, lot, listed from cap_ref", "description": "in-memory table: strings with a comma and quotes, null long, old dates"}
+{"id": "ibm_day", "q": "select time, price, size, qty, lot, flag, cond from cap_trade where date=2026.07.02, sym=`IBM", "description": "one sym's rows: null int and short, booleans, chars, in table order"}
+{"id": "splay_a", "q": "select time, px from cap_splay where sym=`A", "description": "splayed table (.Q.qp 0b) keyed on a q time of day"}

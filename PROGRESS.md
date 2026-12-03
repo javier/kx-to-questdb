@@ -2,6 +2,34 @@
 
 Newest first. Times UTC.
 
+## 2026-12-03: capture tested end to end; HDB layouts
+
+- `tests/capture/fake_kdb.py`: a stand-in kdb+ serving a small HDB over IPC
+  and answering exactly the q `capture.py` sends, each as KX's
+  documentation defines it (anything else is a kdb+ error). The HDB: a
+  date-partitioned table with `p#sym` and nearly every q type, nulls
+  included, whose latest partition is empty; a splayed table keyed on a q
+  time of day; an in-memory table with strings, an empty nested item and
+  old dates; a function calling a namespaced one. `tests/capture/run.sh`
+  runs capture (discover, attach, reference, export at 15 pages a
+  partition), then assess, stage, load, verify_load and the harness on
+  capture's own output: CAPTURE OK, 5/5.
+- The IPC encoder now covers every type the decoder reads; every
+  documented serialization example re-encodes to its published bytes, and
+  every javakdb fixture to javakdb's uncompressed bytes.
+- Fixes: export files are `part-000000.parquet` and assess sorts numbers in
+  file names numerically (a partition with more than 10 pages loaded
+  `part-10` before `part-2`, breaking row order); an empty nested item may
+  be the empty general list `()`; export reads `meta` for column types and
+  gives empty files the schema of the table's files with rows, since
+  `meta` reads only the first item of each column (q/ref/meta) of the
+  latest partition (q/ref/dotq `.Q.bv`), so an empty latest partition
+  leaves list columns untyped; assess's order check reads q `time` columns.
+- Segmented HDBs, several sym files and month or int partitions follow the
+  documentation (queries over segments are transparent; enumerations are
+  converted to values over IPC) but are untested: listed in the README.
+- Synthetic 9/9, schema2 11/11 plus SKIP and all unit tests rerun.
+
 ## 2026-12-03: migration journal
 
 - `journal.jsonl` in the migration directory records everything a

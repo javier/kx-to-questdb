@@ -251,20 +251,53 @@ def decode(msg: bytes):
 
 # ------------------------------------------------------------------ encoding
 
+def _guid_bytes(g: str) -> bytes:
+    return bytes.fromhex(g.replace("-", ""))
+
+
 def _enc(x) -> bytes:
+    """Serialize x as q/kb/serialization lays it out (little endian)."""
     if isinstance(x, str):            # q string: char vector
         b = x.encode("utf-8")
         return struct.pack("<bBi", 10, 0, len(b)) + b
-    if isinstance(x, QAtom) and x.t == "s":
-        return struct.pack("<b", -11) + x.value.encode("utf-8") + b"\x00"
     if isinstance(x, QAtom):
-        c, dt, size = ATOMS[CHAR_TYPE[x.t]]
-        return struct.pack("<b", -CHAR_TYPE[x.t]) + np.array([x.value], dtype="<" + dt).tobytes()
+        t = CHAR_TYPE[x.t]
+        if x.t == "s":
+            return struct.pack("<b", -t) + x.value.encode("utf-8") + b"\x00"
+        if x.t == "g":
+            return struct.pack("<b", -t) + _guid_bytes(x.value)
+        if x.t == "c":
+            return struct.pack("<b", -t) + x.value.encode("latin-1")
+        c, dt, size = ATOMS[t]
+        return struct.pack("<b", -t) + np.array([x.value], dtype="<" + dt).tobytes()
+    if isinstance(x, QVector):
+        t = CHAR_TYPE[x.t]
+        head = struct.pack("<bBi", t, x.attr, len(x.data))
+        if x.t == "s":
+            return head + b"".join(s.encode("utf-8") + b"\x00" for s in x.data)
+        if x.t == "g":
+            return head + b"".join(_guid_bytes(g) for g in x.data)
+        if x.t == "c":
+            b = x.data.encode("utf-8") if isinstance(x.data, str) else bytes(x.data)
+            return struct.pack("<bBi", t, x.attr, len(b)) + b
+        c, dt, size = ATOMS[t]
+        return head + np.asarray(x.data, dtype="<" + dt).tobytes()
+    if isinstance(x, QTable):
+        cols = QVector("s", list(x.columns))
+        return struct.pack("<bB", 98, x.attr) + struct.pack("<b", 99) + _enc(cols) + _enc(list(x.data))
+    if isinstance(x, QDict):
+        return struct.pack("<b", 127 if x.sorted else 99) + _enc(x.keys) + _enc(x.values)
     if isinstance(x, QLambda):
         return struct.pack("<b", 100) + x.context.encode() + b"\x00" + _enc(x.source)
     if isinstance(x, (list, tuple)):
         return struct.pack("<bBi", 0, 0, len(x)) + b"".join(_enc(i) for i in x)
     raise TypeError(f"cannot send {type(x).__name__} to kdb+")
+
+
+def encode_error(text: str, msg_type: int = 2) -> bytes:
+    """An error message as kdb+ sends it (type -128 and the text)."""
+    body = struct.pack("<b", -128) + text.encode("utf-8") + b"\x00"
+    return struct.pack("<BBBBi", 1, msg_type, 0, 0, 8 + len(body)) + body
 
 
 def encode(x, msg_type: int = 1) -> bytes:

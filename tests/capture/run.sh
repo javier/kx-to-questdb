@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# End to end test from capture: a stand-in kdb+ (fake_kdb.py, no q) serves a
+# small HDB over IPC; capture discovers, attaches function source, captures
+# references and exports; then assess, stage, load, verify_load and the
+# harness run on what capture wrote. Run where QuestDB's copy root is
+# writable; tables are cap_trade and cap_ref.
+# Usage: bash tests/capture/run.sh COPY_ROOT [HOST]
+# Exit 0 only if every step passes.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+S="$ROOT/plugin/scripts"
+T="$ROOT/tests/capture"
+CR="$1"
+HOST="${2:-localhost:9000}"
+W="$CR/capture_test"
+UV="${UV:-uv}"
+rm -rf "$W"
+mkdir -p "$W"
+"$UV" run -q --with numpy python3 "$T/fake_kdb.py" "$W/port" &
+FAKE=$!
+trap 'kill $FAKE 2>/dev/null' EXIT
+for _ in $(seq 1 100); do [ -s "$W/port" ] && break; sleep 0.1; done
+KDB="127.0.0.1:$(cat "$W/port")"
+cp "$T/queries.jsonl" "$W/queries.jsonl"
+
+"$UV" run -q "$S/capture.py" discover --kdb "$KDB" --out "$W"
+"$UV" run -q "$S/capture.py" attach --functions "$W/functions" --queries "$W/queries.jsonl"
+"$UV" run -q "$S/capture.py" reference --kdb "$KDB" --queries "$W/queries.jsonl" --out "$W/reference"
+"$UV" run -q "$S/capture.py" export --kdb "$KDB" --out "$W/export" --chunk 100
+
+"$UV" run -q --with pyarrow python3 -I - "$W" <<'EOF'
+import json, sys
+from pathlib import Path
+w = Path(sys.argv[1])
+inv = json.loads((w / "inventory.json").read_text())
+import pyarrow.parquet as pq
+t, r, s = inv["tables"]["cap_trade"], inv["tables"]["cap_ref"], inv["tables"]["cap_splay"]
+assert t["rows"] == 3000 and t["partitioned"] and t["partition_field"] == "date", t
+assert t["partitions"] == {"2026.07.01": 1500, "2026.07.02": 1500, "2026.07.03": 0}, t["partitions"]
+assert r["rows"] == 3 and not r["partitioned"] and s["rows"] == 6 and not s["partitioned"], (r, s)
+assert sorted(inv["functions"]) == [".risk.adj", "vwap"], inv["functions"]
+q = {x["id"]: x for x in map(json.loads, (w / "queries.jsonl").read_text().splitlines())}
+assert ".risk.adj:" in q["vwap_pair"]["functions"] and "vwap:" in q["vwap_pair"]["functions"], q["vwap_pair"]
+assert "functions" not in q["ref_names"]
+assert len(list((w / "reference").glob("*.csv"))) == 5
+pages = sorted(p.name for p in (w / "export" / "cap_trade" / "2026.07.01").glob("*.parquet"))
+assert len(pages) == 15 and pages[0] == "part-000000.parquet" and pages[-1] == "part-000014.parquet", pages
+# the empty latest partition has the same schema as the others, though meta types no list column there
+files = sorted((w / "export" / "cap_trade").rglob("*.parquet"))
+schemas = {str(pq.ParquetFile(f).schema_arrow) for f in files}
+assert len(schemas) == 1, schemas
+assert pq.ParquetFile(w / "export" / "cap_trade" / "2026.07.03" / "part-000000.parquet").metadata.num_rows == 0
+print("capture outputs as expected")
+EOF
+
+"$UV" run -q "$S/assess.py" --source "$W/export" --copy-root "$CR" --meta "$W/meta" \
+  --date 2026-07-01 --out "$W/mig"
+"$UV" run -q "$S/stage.py" --manifest "$W/mig/manifest.json" --force
+python3 -I "$S/load.py" --manifest "$W/mig/manifest.json" --replace --host "$HOST"
+"$UV" run -q "$S/verify_load.py" --manifest "$W/mig/manifest.json" --host "$HOST"
+"$UV" run -q "$S/harness.py" --queries "$W/queries.jsonl" --translations "$T/translations" \
+  --reference "$W/reference" --out "$W/runs/test" --host "$HOST"
+python3 -I -c "import json,sys; s=json.load(open('$W/runs/test/summary.json')); sys.exit(0 if s.get('PASS')==s['total'] else 1)"
+echo "CAPTURE OK"

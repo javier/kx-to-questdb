@@ -65,6 +65,10 @@ def main():
     assert enc == b("-8!{x+y}"), enc.hex()
     enc = encode(QLambda("d", "{x+y}"), msg_type=0)
     assert enc == b("-8!.d.test"), enc.hex()
+    # every documented example: decode, then encode again, gives the published bytes
+    for k in DOC:
+        enc = encode(decode(b(k)), msg_type=0)
+        assert enc == b(k), (k, enc.hex(), DOC[k])
     print("qipc: all documented examples decode and encode as published")
 
 

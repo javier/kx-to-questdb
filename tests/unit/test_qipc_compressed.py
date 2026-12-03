@@ -21,7 +21,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "plugin" / "scripts"))
-from kdbmig.qipc import Connection, QDict, QTable, QVector, _uncompress, decode  # noqa: E402
+from kdbmig.qipc import Connection, QDict, QTable, QVector, _uncompress, decode, encode  # noqa: E402
 
 SYMS = ["AAPL", "MSFT", "IBM", "GOOG", "AMZN", "ORCL", "INTC"]
 
@@ -116,6 +116,9 @@ def main():
         else:
             assert hashlib.sha256(msg).hexdigest() == case["plain_sha256"], case["name"]
         check_value(case["name"], decode(msg))
+        # the encoder reproduces javakdb's uncompressed message byte for byte
+        enc = encode(decode(msg), msg_type=2)
+        assert hashlib.sha256(enc).hexdigest() == case["plain_sha256"], ("encode", case["name"])
     replay(fixture["cases"])
     print(f"qipc: {compressed} javakdb-compressed messages decompress to javakdb's plain bytes; "
           f"{len(fixture['cases'])} values decode as generated, directly and through a Connection "

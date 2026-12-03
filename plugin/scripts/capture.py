@@ -187,21 +187,37 @@ def _mask(col: QVector):
     return col.data == NULL_INT[col.t] if col.t in NULL_INT else None
 
 
-def to_arrow(col) -> pa.Array:
+NESTED_ARROW = {"C": pa.string(), "S": pa.list_(pa.string()), "E": pa.list_(pa.float64()),
+                "F": pa.list_(pa.float64())}
+NESTED_ARROW.update({t: pa.list_(pa.int64()) for t in "HIJX"})
+
+
+def to_arrow(col, qtype: str = None) -> pa.Array:
     """A q column in the raw layout the plugin loads (meta gives the q type):
     timestamps, dates, timespans and times as Arrow temporals; months,
     minutes and seconds as their raw int32; datetimes as raw float days;
-    guids as 16 bytes; nulls as Arrow nulls."""
+    guids as 16 bytes; nulls as Arrow nulls. qtype (meta's t) decides the
+    type of a list column whose page holds no typed item (an empty page)."""
     if isinstance(col, list):  # strings or nested lists
         first = next((x for x in col if isinstance(x, QVector)), None)
+        if first is None and qtype in NESTED_ARROW:
+            return pa.array([None if x is None else ([] if qtype != "C" else "") for x in col],
+                            NESTED_ARROW[qtype])
+
+        def items(x):
+            # an empty item can be a typed empty vector or the empty general list () (type 0)
+            if isinstance(x, QVector):
+                return x
+            return QVector(first.t if first else "c", [] if first is None or first.t in "sc" else np.array([]))
         if first is None or first.t == "c":
-            return pa.array([x.data if isinstance(x, QVector) else None for x in col], pa.string())
+            return pa.array([x.data if isinstance(x, QVector) else ("" if x == [] else None) for x in col],
+                            pa.string())
         if first.t == "s":
-            return pa.array([list(x.data) for x in col], pa.list_(pa.string()))
+            return pa.array([list(items(x).data) for x in col], pa.list_(pa.string()))
         if first.t in "hijx":
-            return pa.array([[None if (x.t in NULL_INT and v == NULL_INT[x.t]) else int(v) for v in x.data]
-                             for x in col], pa.list_(pa.int64()))
-        return pa.array([[float(v) for v in x.data] for x in col], pa.list_(pa.float64()))
+            return pa.array([[None if (first.t in NULL_INT and v == NULL_INT[first.t]) else int(v)
+                              for v in items(x).data] for x in col], pa.list_(pa.int64()))
+        return pa.array([[float(v) for v in items(x).data] for x in col], pa.list_(pa.float64()))
     t, a, m = col.t, col.data, _mask(col)
     if t == "b":
         return pa.array(a.astype(bool))
@@ -352,6 +368,8 @@ def export(a):
     with connect(a.kdb) as c:
         tables = [t for t in table_vec(c.query("tables[]")) if not only or t in only]
         for t in tables:
+            meta = c.call("{0!meta x}", sym(t))
+            qtypes = dict(zip(table_vec(meta.data[0]), table_vec(meta.data[1])))
             parted = c.call("{.Q.qp value x}", sym(t))
             if isinstance(parted, QAtom) and parted.t == "b" and parted.value:
                 pf = c.query(".Q.pf").value
@@ -360,14 +378,35 @@ def export(a):
                 for v, n in zip(pvv.data, counts):
                     part = q_text(pvv.t, v).rstrip("m")
                     sel = f"{lit(pf)}={q_text(pvv.t, v)}"
-                    export_rows(c, t, f"select from {lit(t)} where {sel}", int(n), a.out / t / part, a.chunk, drop=pf)
+                    export_rows(c, t, f"select from {lit(t)} where {sel}", int(n), a.out / t / part, a.chunk,
+                                drop=pf, qtypes=qtypes)
             else:
                 n = int(c.call("{count value x}", sym(t)).value)
-                export_rows(c, t, f"0!select from {lit(t)}", n, a.out / t, a.chunk)
+                export_rows(c, t, f"0!select from {lit(t)}", n, a.out / t, a.chunk, qtypes=qtypes)
+            align_empty_files(t, a.out / t)
     print(f"export: {len(tables)} tables -> {a.out}")
 
 
-def export_rows(c, t, select, n, dest: Path, chunk: int, drop=None):
+def align_empty_files(t, tdir: Path):
+    """Give empty files the schema of the table's files with rows. meta reads
+    only the first item of each column (q/ref/meta) and a partitioned table's
+    prototype is its latest partition (q/ref/dotq .Q.bv), so a list column
+    can have no type in meta, and an empty page cannot show one either."""
+    files = sorted(tdir.rglob("*.parquet"))
+    full = next((f for f in files if pq.ParquetFile(f).metadata.num_rows), None)
+    if full is None:
+        return
+    schema = pq.ParquetFile(full).schema_arrow
+    for f in files:
+        pf = pq.ParquetFile(f)
+        if pf.metadata.num_rows == 0 and not pf.schema_arrow.equals(schema):
+            pq.write_table(schema.empty_table(), f)
+            journal.record("capture", "align empty file schema", subject=f"table:{t}", output=str(f),
+                           note="empty partition: column types taken from the table's files with rows, "
+                                "since meta gives none for list columns of an empty latest partition")
+
+
+def export_rows(c, t, select, n, dest: Path, chunk: int, drop=None, qtypes=None):
     """Page with `i within` (as q/ref/dotq .Q.ind advises for row intervals
     of a partition) and write one Parquet file per page."""
     if dest.exists():
@@ -383,7 +422,9 @@ def export_rows(c, t, select, n, dest: Path, chunk: int, drop=None):
         cols = [(name, col) for name, col in zip(r.columns, r.data) if name != drop]
         if r.rows == 0 and n > 0:
             continue
-        pq.write_table(pa.table({name: to_arrow(col) for name, col in cols}), dest / f"part-{k}.parquet")
+        # zero-padded so file name order is page order (row order matters: ties keep arrival order)
+        pq.write_table(pa.table({name: to_arrow(col, (qtypes or {}).get(name)) for name, col in cols}),
+                       dest / f"part-{k:06d}.parquet")
         k += 1
     print(f"  {t}: {n:,} rows -> {dest} ({k} files)")
     journal.record("capture", "export to Parquet", subject=f"table:{t}", input=select,

@@ -83,8 +83,14 @@ def discover(source: Path) -> dict:
         fmts = {f.suffix for f in files}
         if len(fmts) > 1:
             sys.exit(f"table {name}: mixed file formats {fmts}")
-        files.sort(key=lambda p: (file_date(str(p.relative_to(source))) or "", str(p)))
+        files.sort(key=lambda p: (file_date(str(p.relative_to(source))) or "", natural(str(p))))
     return tables
+
+
+def natural(s: str) -> list:
+    """Sort key with numbers compared as numbers: part-2 before part-10, so
+    files load in the order they were written (row order decides ties)."""
+    return [(0, int(x), "") if x.isdigit() else (1, 0, x) for x in re.split(r"(\d+)", s) if x]
 
 
 def read_meta(meta_dir, table):
@@ -143,7 +149,11 @@ def sample_csv(path: Path, n: int, qtypes: dict):
 def is_sorted(arr) -> bool:
     if len(arr) < 2:
         return True
-    a = arr.cast(pa.int64()) if not pa.types.is_integer(arr.type) else arr
+    t = arr.type
+    if pa.types.is_date32(t) or pa.types.is_time32(t):  # these cast to int32 only
+        a = arr.cast(pa.int32()).cast(pa.int64())
+    else:
+        a = arr.cast(pa.int64()) if not pa.types.is_integer(t) else arr
     a = a.combine_chunks() if isinstance(a, pa.ChunkedArray) else a
     d = pc.subtract(a.slice(1), a.slice(0, len(a) - 1))
     return pc.min(d).as_py() is None or pc.min(d).as_py() >= 0
