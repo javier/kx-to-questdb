@@ -1,0 +1,2 @@
+{"id": "day_counts", "q": "select n:count i by sym from cap_trade where date={shadow_date}", "description": "count per sym over the window's day"}
+{"id": "to_noon", "q": "select n:count i, px:sum price by sym from cap_trade where date={shadow_date}, time<{shadow_to}", "description": "count and sum up to the window's end"}

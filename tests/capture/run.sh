@@ -79,6 +79,19 @@ python3 -I "$S/load.py" --manifest "$W/mig/manifest.json" --replace --host "$HOS
 "$UV" run -q "$S/harness.py" --queries "$W/queries.jsonl" --translations "$T/translations" \
   --reference "$W/reference" --out "$W/runs/test" --host "$HOST"
 python3 -I -c "import json,sys; s=json.load(open('$W/runs/test/summary.json')); sys.exit(0 if s.get('PASS')==s['total'] else 1)"
+# shadow comparison over a fixed window: no drift; then a row QuestDB has and kdb+ does not: drift, exit 1
+"$UV" run -q "$S/shadow.py" --kdb "$KDB" --queries "$T/shadow.jsonl" --translations "$T/shadow_translations" \
+  --out "$W/shadow" --to 2026-07-02T12:00 --host "$HOST"
+curl -sS -o /dev/null -G --data-urlencode \
+  "query=INSERT INTO cap_trade (time, sym, price) VALUES ('2026-07-02T10:00:00.000000Z', 'IBM', 1.0)" "http://$HOST/exec"
+curl -sS -o /dev/null -G --data-urlencode "query=SELECT wait_wal_table('cap_trade')" "http://$HOST/exec"
+if OUT="$("$UV" run -q "$S/shadow.py" --kdb "$KDB" --queries "$T/shadow.jsonl" \
+    --translations "$T/shadow_translations" --out "$W/shadow" --to 2026-07-02T12:00 --host "$HOST")"; then
+  echo "$OUT"; echo "shadow missed the drift"; exit 1
+fi
+echo "$OUT"
+[ "$(echo "$OUT" | grep -c '^DRIFT')" = 2 ] || { echo "expected both queries to drift"; exit 1; }
+[ "$(wc -l < "$W/shadow/history.jsonl")" -eq 2 ] || { echo "history.jsonl should have two runs"; exit 1; }
 "$UV" run -q "$S/export_schema.py" --out "$W/schema.sql" --host "$HOST"
 python3 -I -c "import sys; t=open('$W/schema.sql').read(); sys.exit(0 if all(x in t for x in (\"CREATE TABLE 'cap_trade'\", \"CREATE TABLE 'cap_ref'\", 'SHOW CREATE DATABASE INCLUDE ALL')) else 1)"
 echo "CAPTURE OK"

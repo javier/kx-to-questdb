@@ -2,6 +2,22 @@
 
 Newest first. Times UTC.
 
+## 2026-12-03: parallel run, part 2: scheduled shadow comparison
+
+- `shadow.py` runs chosen queries on kdb+ (usually the gateway) and their
+  translations on QuestDB over the same settled window: it ends `--lag`
+  before now and starts at midnight UTC or `--window` earlier. Queries use
+  `{shadow_date}`, `{shadow_from}`, `{shadow_to}` and the time-of-day
+  forms `{shadow_from_time}`, `{shadow_to_time}` (tickerplant tables keep
+  the time of day in `time`, q/architecture/tickq), written as q literals
+  in the q and SQL literals in the translation. Results are compared with
+  the harness's rules; each run writes both sides and `results.jsonl`,
+  appends to `history.jsonl`, journals the drift, and exits 1 when it
+  drifted. `--every` repeats; cron can call single runs.
+- The capture suite runs it twice over a fixed window: no drift, then,
+  with one row inserted in QuestDB only, both queries reported and exit
+  code 1.
+
 ## 2026-12-03: parallel run, part 1: the tickerplant bridge
 
 - `bridge.py` subscribes to a tickerplant as KX documents it (u.q,

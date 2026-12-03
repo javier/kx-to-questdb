@@ -290,6 +290,22 @@ translators with the first differing row, for up to three rounds. What is
 left is classified (translation error, reference not following q, needs
 you) in `REPORT.md`.
 
+**During the parallel run** (the bridge in step 5 feeding QuestDB live), a
+scheduled shadow comparison keeps checking:
+
+```
+kdbmig run shadow --kdb gateway:5010 --queries shadow.jsonl --translations translations --out shadow --every 15m
+```
+
+Each run fixes a settled window (ending a couple of minutes before now, so
+ticks in flight are left out), runs each query on kdb+ and its translation
+on QuestDB over that same window, and compares them with the harness's
+rules. Queries name the window with placeholders (`{shadow_date}`,
+`{shadow_to}`, `{shadow_to_time}` for time-of-day columns), written as q
+literals on the kdb+ side and SQL literals on the QuestDB side. Drift is
+written per run, appended to `shadow/history.jsonl` and journaled; the exit
+code says whether the last run drifted, for cron or a monitor.
+
 ### 5. Replay: replace the tickerplant
 
 ```
@@ -718,7 +734,10 @@ captures five references and exports 15 pages per partition over three
 connections; two pages are then deleted and one damaged, as an interrupted
 export would leave them, and a rerun must fetch exactly those three; then
 assess, stage, load, verify_load and the harness run on what capture wrote
-(`CAPTURE OK`), and the final schema is exported with `export_schema`.
+(`CAPTURE OK`). The shadow comparison then runs twice over a fixed window:
+it must find no drift, and after one row is inserted in QuestDB only, it
+must report both queries (and exit 1). Last, the final schema is exported
+with `export_schema`.
 
 ```
 bash tests/bridge/run.sh /path/to/copy_root [host:9000]
@@ -840,7 +859,7 @@ for them.
 | `plugin/skills/` | `migrate`, `assess`, `load`, `translate`, `validate`, `replay`, `dashboards`, and `kdb-to-questdb` (type and query mapping knowledge) |
 | `plugin/agents/q-translator.md` | The translator agent |
 | `plugin/bin/kdbmig` | Runs scripts locally or over SSH |
-| `plugin/scripts/` | `capture` (and `q/kdbmig_capture.q`), `workload` (and `q/kdbmig_listen.q`), `assess`, `stage`, `load`, `verify_load`, `harness`, `qsql`, `qpy`, `replay`, `bridge`, `convert_dashboard`, `fill_translations`, `permissions`, `export_schema`, and the `kdbmig/` library (`subscribe.py` replaces a tickerplant subscriber) |
+| `plugin/scripts/` | `capture` (and `q/kdbmig_capture.q`), `workload` (and `q/kdbmig_listen.q`), `assess`, `stage`, `load`, `verify_load`, `harness`, `qsql`, `qpy`, `replay`, `bridge`, `shadow`, `convert_dashboard`, `fill_translations`, `permissions`, `export_schema`, and the `kdbmig/` library (`subscribe.py` replaces a tickerplant subscriber) |
 | `.claude-plugin/marketplace.json` | Marketplace entry for installing from this repository |
 | `tests/synthetic/`, `tests/schema2/` | Fixture generators, blind translations, end to end runners |
 | `tests/capture/` | Stand-in kdb+ over IPC and the end to end run from capture |

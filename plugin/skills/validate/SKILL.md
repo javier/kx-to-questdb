@@ -70,6 +70,37 @@ failure record and, now, the reference file. Classify it:
 - needs the customer: q behaviour that depends on their environment, server
   functions, or data quirks.
 
+## During the parallel run: shadow comparison
+
+Once the bridge feeds QuestDB live (replay skill), compare the two systems
+on live data on a schedule. Pick queries users run on today's data, and
+write their window with placeholders, filled per run as q literals in the q
+and as SQL literals in the translation:
+
+| placeholder | in q | in SQL |
+|---|---|---|
+| `{shadow_date}` | `2026.07.02` | `'2026-07-02'` |
+| `{shadow_from}`, `{shadow_to}` | `2026.07.02D12:00:00.000000000` | `'2026-07-02T12:00:00.000000Z'` |
+| `{shadow_from_time}`, `{shadow_to_time}` | `0D12:00:00.000000000` | the full timestamp |
+
+Use the `_time` forms in q for tables that keep the time of day in `time`
+(tickerplant, RDB and HDB tables). The window ends `--lag` before now, so
+ticks in flight are not compared; it starts at midnight UTC (`--window
+day`) or a span before its end.
+
+```
+kdbmig run shadow --kdb gateway:5010 --queries shadow.jsonl --translations translations --out shadow --every 15m
+```
+
+Run it against the gateway (it sees RDB and HDB), as a service or from
+cron without `--every`. Each run writes both sides' results and
+`results.jsonl` under `shadow/<run>/`, adds a line to
+`shadow/history.jsonl`, and journals every query that drifted; the exit
+code is 1 when the last run drifted. Drift on every query at once usually
+means the bridge was down (its state file and warning say since when);
+drift on one query is a translation to look at with the failure record.
+If kdb+ runs in local time, give `--kdb-utc-offset`.
+
 ## Report
 
 Write `REPORT.md`: counts per status for the first and last round, per query

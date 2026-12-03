@@ -201,6 +201,19 @@ def canned():
             data.append(QVector(v.t, v.data[m]))
     r["select time, price, size, qty, lot, flag, cond from cap_trade where date=2026.07.02, sym=`IBM"] = QTable(cols, data)
 
+    # shadow comparison, window 2026-07-02 up to 12:00 (the q placeholders filled by shadow.py)
+    r["select n:count i by sym from cap_trade where date=2026.07.02"] = QTable(
+        ["sym", "n"], [QVector("s", SYMS), QVector("j", np.array([PER_SYM] * len(SYMS), np.int64))])
+    noon = days(d2) * NS_DAY + 12 * 3600 * 10**9
+    ns, ps = [], []
+    for s in SYMS:
+        m = np.array([x == s for x in c["sym"].data]) & (c["time"].data < noon)
+        ns.append(int(m.sum()))
+        ps.append(float(np.sum(c["price"].data[m])))
+    r["select n:count i, px:sum price by sym from cap_trade where date=2026.07.02, "
+      "time<2026.07.02D12:00:00.000000000"] = QTable(
+        ["sym", "n", "px"], [QVector("s", SYMS), QVector("j", np.array(ns, np.int64)), QVector("f", np.array(ps))])
+
     a = [i for i, s in enumerate(SPLAY["sym"].data) if s == "A"]
     r["select time, px from cap_splay where sym=`A"] = QTable(
         ["time", "px"], [QVector("t", SPLAY["time"].data[a]), QVector("f", SPLAY["px"].data[a])])
