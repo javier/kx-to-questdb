@@ -1,0 +1,3 @@
+rows	ipc_MB	decode_s	to_arrow_s	write_s	total_s	rows/s	ipc_MB/s	parquet_MB
+100000	6.1	0.036	0.010	0.042	0.088	1,135,901	68.9	3.5
+1000000	60.7	0.356	0.105	0.259	0.720	1,387,935	84.2	26.0

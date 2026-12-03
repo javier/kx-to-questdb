@@ -21,6 +21,9 @@ are referenced as git submodules under vendor/, unmodified.
      (artifacts/queries/inmemory/querymeta.psv).
    - examples/taq/: reads the benchmark's parameter files and Parquet
      export; examples/taq/assessment.md lists the TAQ schema.
+   - results/scale/: scale-run.sh uses the benchmark's download script;
+     stream_convert.py imports its taqToParquet converter functions and
+     runs them unchanged on chunks of each file (no code copied).
    The NYSE TAQ data itself is not in this repository; individual values
    appear only in harness failure records and examples.
 

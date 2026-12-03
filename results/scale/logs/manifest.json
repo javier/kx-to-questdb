@@ -1,0 +1,903 @@
+{
+ "version": 1,
+ "source": "/data/taq/small/src",
+ "copy_root": "/data/taq",
+ "stage_dir": "small/stage",
+ "created": "2026-12-03T14:29:22+00:00",
+ "tables": {
+  "sm_exnames": {
+   "format": "parquet",
+   "files": [
+    {
+     "path": "small/src/sm_exnames.parquet",
+     "date": null,
+     "rows": 19
+    }
+   ],
+   "rows": 19,
+   "designated": null,
+   "partition_by": null,
+   "source_order": "table",
+   "dedup_keys": null,
+   "skip": false,
+   "columns": [
+    {
+     "name": "ex",
+     "q": "c",
+     "attr": "",
+     "arrow": "string",
+     "target": "SYMBOL",
+     "conv": "cast",
+     "index": null
+    },
+    {
+     "name": "name",
+     "q": "s",
+     "attr": "",
+     "arrow": "string",
+     "target": "SYMBOL",
+     "conv": "cast",
+     "index": null
+    }
+   ],
+   "notes": []
+  },
+  "sm_master": {
+   "format": "parquet",
+   "files": [
+    {
+     "path": "small/src/sm_master/date=2026-07-01/part-0.parquet",
+     "date": "2026-07-01",
+     "rows": 411,
+     "staged": "small/stage/small/src/sm_master/date=2026-07-01/part-0.parquet"
+    }
+   ],
+   "rows": 411,
+   "designated": null,
+   "partition_by": null,
+   "source_order": "table",
+   "dedup_keys": null,
+   "skip": false,
+   "columns": [
+    {
+     "name": "sym",
+     "q": "s",
+     "attr": "",
+     "arrow": "string",
+     "target": "SYMBOL",
+     "conv": "cast",
+     "index": null
+    },
+    {
+     "name": "description",
+     "q": "s",
+     "attr": "",
+     "arrow": "string",
+     "target": "SYMBOL",
+     "conv": "cast",
+     "index": null
+    },
+    {
+     "name": "cusip",
+     "q": "s",
+     "attr": "",
+     "arrow": "dictionary<values=string, indices=int32, ordered=0>",
+     "arrow_value": "string",
+     "target": "SYMBOL",
+     "conv": "cast",
+     "index": null
+    },
+    {
+     "name": "securityType",
+     "q": "s",
+     "attr": "",
+     "arrow": "dictionary<values=string, indices=int32, ordered=0>",
+     "arrow_value": "string",
+     "target": "SYMBOL",
+     "conv": "cast",
+     "index": null
+    },
+    {
+     "name": "SIPSymbol",
+     "q": "s",
+     "attr": "",
+     "arrow": "dictionary<values=string, indices=int32, ordered=0>",
+     "arrow_value": "string",
+     "target": "SYMBOL",
+     "conv": "cast",
+     "index": null
+    },
+    {
+     "name": "oldSym",
+     "q": "s",
+     "attr": "",
+     "arrow": "dictionary<values=string, indices=int32, ordered=0>",
+     "arrow_value": "string",
+     "target": "SYMBOL",
+     "conv": "cast",
+     "index": null
+    },
+    {
+     "name": "testSymFlag",
+     "q": "b",
+     "attr": "",
+     "arrow": "bool",
+     "target": "BOOLEAN",
+     "conv": "copy"
+    },
+    {
+     "name": "ex",
+     "q": "c",
+     "attr": "",
+     "arrow": "dictionary<values=string, indices=int32, ordered=0>",
+     "arrow_value": "string",
+     "target": "SYMBOL",
+     "conv": "cast",
+     "index": null
+    },
+    {
+     "name": "tap",
+     "q": "c",
+     "attr": "",
+     "arrow": "dictionary<values=string, indices=int32, ordered=0>",
+     "arrow_value": "string",
+     "target": "SYMBOL",
+     "conv": "cast",
+     "index": null
+    },
+    {
+     "name": "unit",
+     "q": "h",
+     "attr": "",
+     "arrow": "uint16",
+     "target": "SHORT",
+     "conv": "cast"
+    },
+    {
+     "name": "roundLot",
+     "q": "h",
+     "attr": "",
+     "arrow": "uint16",
+     "target": "SHORT",
+     "conv": "cast"
+    },
+    {
+     "name": "NYSEIndustryCode",
+     "q": "s",
+     "attr": "",
+     "arrow": "dictionary<values=string, indices=int32, ordered=0>",
+     "arrow_value": "string",
+     "target": "SYMBOL",
+     "conv": "cast",
+     "index": null
+    },
+    {
+     "name": "sharesOutstanding",
+     "q": "f",
+     "attr": "",
+     "arrow": "double",
+     "target": "DOUBLE",
+     "conv": "copy"
+    },
+    {
+     "name": "haltDelayReason",
+     "q": "s",
+     "attr": "",
+     "arrow": "dictionary<values=string, indices=int32, ordered=0>",
+     "arrow_value": "string",
+     "target": "SYMBOL",
+     "conv": "cast",
+     "index": null
+    },
+    {
+     "name": "specialistClearingAgent",
+     "q": "s",
+     "attr": "",
+     "arrow": "dictionary<values=string, indices=int32, ordered=0>",
+     "arrow_value": "string",
+     "target": "SYMBOL",
+     "conv": "cast",
+     "index": null
+    },
+    {
+     "name": "specialistClearingNumber",
+     "q": "s",
+     "attr": "",
+     "arrow": "dictionary<values=string, indices=int32, ordered=0>",
+     "arrow_value": "string",
+     "target": "SYMBOL",
+     "conv": "cast",
+     "index": null
+    },
+    {
+     "name": "specialistPostNumber",
+     "q": "h",
+     "attr": "",
+     "arrow": "int16",
+     "target": "INT",
+     "conv": "copy",
+     "stage": "int32",
+     "notes": [
+      "363 nulls: SHORT is not nullable, loaded as INT"
+     ]
+    },
+    {
+     "name": "specialistPanel",
+     "q": "c",
+     "attr": "",
+     "arrow": "dictionary<values=string, indices=int32, ordered=0>",
+     "arrow_value": "string",
+     "target": "SYMBOL",
+     "conv": "cast",
+     "index": null
+    },
+    {
+     "name": "tradedOnNYSEMKT",
+     "q": "b",
+     "attr": "",
+     "arrow": "bool",
+     "target": "BOOLEAN",
+     "conv": "copy"
+    },
+    {
+     "name": "tradedOnNASDAQBX",
+     "q": "b",
+     "attr": "",
+     "arrow": "bool",
+     "target": "BOOLEAN",
+     "conv": "copy"
+    },
+    {
+     "name": "tradedOnNSX",
+     "q": "b",
+     "attr": "",
+     "arrow": "bool",
+     "target": "BOOLEAN",
+     "conv": "copy"
+    },
+    {
+     "name": "tradedOnFINRA",
+     "q": "b",
+     "attr": "",
+     "arrow": "bool",
+     "target": "BOOLEAN",
+     "conv": "copy"
+    },
+    {
+     "name": "tradedOnISE",
+     "q": "b",
+     "attr": "",
+     "arrow": "bool",
+     "target": "BOOLEAN",
+     "conv": "copy"
+    },
+    {
+     "name": "tradedOnEdgeA",
+     "q": "b",
+     "attr": "",
+     "arrow": "bool",
+     "target": "BOOLEAN",
+     "conv": "copy"
+    },
+    {
+     "name": "tradedOnEdgeX",
+     "q": "b",
+     "attr": "",
+     "arrow": "bool",
+     "target": "BOOLEAN",
+     "conv": "copy"
+    },
+    {
+     "name": "tradedOnNYSETexas",
+     "q": "b",
+     "attr": "",
+     "arrow": "bool",
+     "target": "BOOLEAN",
+     "conv": "copy"
+    },
+    {
+     "name": "tradedOnNYSE",
+     "q": "b",
+     "attr": "",
+     "arrow": "bool",
+     "target": "BOOLEAN",
+     "conv": "copy"
+    },
+    {
+     "name": "tradedOnArca",
+     "q": "b",
+     "attr": "",
+     "arrow": "bool",
+     "target": "BOOLEAN",
+     "conv": "copy"
+    },
+    {
+     "name": "tradedOnNasdaq",
+     "q": "b",
+     "attr": "",
+     "arrow": "bool",
+     "target": "BOOLEAN",
+     "conv": "copy"
+    },
+    {
+     "name": "tradedOnCBOE",
+     "q": "b",
+     "attr": "",
+     "arrow": "bool",
+     "target": "BOOLEAN",
+     "conv": "copy"
+    },
+    {
+     "name": "tradedOnPSX",
+     "q": "b",
+     "attr": "",
+     "arrow": "bool",
+     "target": "BOOLEAN",
+     "conv": "copy"
+    },
+    {
+     "name": "tradedOnBATSY",
+     "q": "b",
+     "attr": "",
+     "arrow": "bool",
+     "target": "BOOLEAN",
+     "conv": "copy"
+    },
+    {
+     "name": "tradedOnBATS",
+     "q": "b",
+     "attr": "",
+     "arrow": "bool",
+     "target": "BOOLEAN",
+     "conv": "copy"
+    },
+    {
+     "name": "tradedOnIEX",
+     "q": "b",
+     "attr": "",
+     "arrow": "bool",
+     "target": "BOOLEAN",
+     "conv": "copy"
+    },
+    {
+     "name": "tickPilotIndicator",
+     "q": "s",
+     "attr": "",
+     "arrow": "dictionary<values=string, indices=int32, ordered=0>",
+     "arrow_value": "string",
+     "target": "SYMBOL",
+     "conv": "cast",
+     "index": null
+    },
+    {
+     "name": "effectiveDate",
+     "q": "p",
+     "attr": "",
+     "arrow": "timestamp[ms]",
+     "target": "TIMESTAMP_NS",
+     "conv": "cast"
+    },
+    {
+     "name": "tradedOnLTSE",
+     "q": "b",
+     "attr": "",
+     "arrow": "bool",
+     "target": "BOOLEAN",
+     "conv": "copy"
+    },
+    {
+     "name": "tradedOnMEMX",
+     "q": "b",
+     "attr": "",
+     "arrow": "bool",
+     "target": "BOOLEAN",
+     "conv": "copy"
+    },
+    {
+     "name": "tradedOnMIAX",
+     "q": "b",
+     "attr": "",
+     "arrow": "bool",
+     "target": "BOOLEAN",
+     "conv": "copy"
+    }
+   ],
+   "notes": [
+    "restaged to Parquet before load: columns ['specialistPostNumber']"
+   ]
+  },
+  "sm_quote": {
+   "format": "parquet",
+   "files": [
+    {
+     "path": "small/src/sm_quote/date=2026-07-01/part-0.parquet",
+     "date": "2026-07-01",
+     "rows": 5378989
+    },
+    {
+     "path": "small/src/sm_quote/date=2026-07-01/part-1.parquet",
+     "date": "2026-07-01",
+     "rows": 5412120
+    },
+    {
+     "path": "small/src/sm_quote/date=2026-07-01/part-2.parquet",
+     "date": "2026-07-01",
+     "rows": 5310008
+    },
+    {
+     "path": "small/src/sm_quote/date=2026-07-01/part-3.parquet",
+     "date": "2026-07-01",
+     "rows": 5331357
+    },
+    {
+     "path": "small/src/sm_quote/date=2026-07-01/part-4.parquet",
+     "date": "2026-07-01",
+     "rows": 5321435
+    },
+    {
+     "path": "small/src/sm_quote/date=2026-07-01/part-5.parquet",
+     "date": "2026-07-01",
+     "rows": 5310186
+    },
+    {
+     "path": "small/src/sm_quote/date=2026-07-01/part-6.parquet",
+     "date": "2026-07-01",
+     "rows": 5306633
+    },
+    {
+     "path": "small/src/sm_quote/date=2026-07-01/part-7.parquet",
+     "date": "2026-07-01",
+     "rows": 5295738
+    },
+    {
+     "path": "small/src/sm_quote/date=2026-07-01/part-8.parquet",
+     "date": "2026-07-01",
+     "rows": 5332648
+    },
+    {
+     "path": "small/src/sm_quote/date=2026-07-01/part-9.parquet",
+     "date": "2026-07-01",
+     "rows": 5337508
+    },
+    {
+     "path": "small/src/sm_quote/date=2026-07-01/part-10.parquet",
+     "date": "2026-07-01",
+     "rows": 5290635
+    },
+    {
+     "path": "small/src/sm_quote/date=2026-07-01/part-11.parquet",
+     "date": "2026-07-01",
+     "rows": 5298969
+    },
+    {
+     "path": "small/src/sm_quote/date=2026-07-01/part-12.parquet",
+     "date": "2026-07-01",
+     "rows": 5298679
+    },
+    {
+     "path": "small/src/sm_quote/date=2026-07-01/part-13.parquet",
+     "date": "2026-07-01",
+     "rows": 5347538
+    },
+    {
+     "path": "small/src/sm_quote/date=2026-07-01/part-14.parquet",
+     "date": "2026-07-01",
+     "rows": 5392815
+    },
+    {
+     "path": "small/src/sm_quote/date=2026-07-01/part-15.parquet",
+     "date": "2026-07-01",
+     "rows": 5413340
+    },
+    {
+     "path": "small/src/sm_quote/date=2026-07-01/part-16.parquet",
+     "date": "2026-07-01",
+     "rows": 4939681
+    },
+    {
+     "path": "small/src/sm_quote/date=2026-07-01/part-17.parquet",
+     "date": "2026-07-01",
+     "rows": 4804175
+    },
+    {
+     "path": "small/src/sm_quote/date=2026-07-01/part-18.parquet",
+     "date": "2026-07-01",
+     "rows": 5464789
+    },
+    {
+     "path": "small/src/sm_quote/date=2026-07-01/part-19.parquet",
+     "date": "2026-07-01",
+     "rows": 3704050
+    }
+   ],
+   "rows": 104291293,
+   "designated": "time",
+   "partition_by": "DAY",
+   "source_order": "sym,time",
+   "dedup_keys": null,
+   "skip": false,
+   "columns": [
+    {
+     "name": "time",
+     "q": "n",
+     "attr": "",
+     "arrow": "duration[ns]",
+     "target": "TIMESTAMP_NS",
+     "conv": "date_plus",
+     "mult": 1
+    },
+    {
+     "name": "ex",
+     "q": "c",
+     "attr": "",
+     "arrow": "dictionary<values=string, indices=int32, ordered=0>",
+     "arrow_value": "string",
+     "target": "SYMBOL",
+     "conv": "cast",
+     "index": null
+    },
+    {
+     "name": "sym",
+     "q": "s",
+     "attr": "",
+     "arrow": "string",
+     "target": "SYMBOL",
+     "conv": "cast",
+     "index": "posting"
+    },
+    {
+     "name": "bid",
+     "q": "e",
+     "attr": "",
+     "arrow": "float",
+     "target": "FLOAT",
+     "conv": "copy"
+    },
+    {
+     "name": "bsize",
+     "q": "i",
+     "attr": "",
+     "arrow": "int32",
+     "target": "INT",
+     "conv": "copy"
+    },
+    {
+     "name": "ask",
+     "q": "e",
+     "attr": "",
+     "arrow": "float",
+     "target": "FLOAT",
+     "conv": "copy"
+    },
+    {
+     "name": "asize",
+     "q": "i",
+     "attr": "",
+     "arrow": "int32",
+     "target": "INT",
+     "conv": "copy"
+    },
+    {
+     "name": "cond",
+     "q": "c",
+     "attr": "",
+     "arrow": "dictionary<values=string, indices=int32, ordered=0>",
+     "arrow_value": "string",
+     "target": "SYMBOL",
+     "conv": "cast",
+     "index": null
+    },
+    {
+     "name": "seq",
+     "q": "i",
+     "attr": "",
+     "arrow": "int32",
+     "target": "INT",
+     "conv": "copy"
+    },
+    {
+     "name": "nationalBBOIndicator",
+     "q": "c",
+     "attr": "",
+     "arrow": "dictionary<values=string, indices=int32, ordered=0>",
+     "arrow_value": "string",
+     "target": "SYMBOL",
+     "conv": "cast",
+     "index": null
+    },
+    {
+     "name": "finraBBOIndicator",
+     "q": "s",
+     "attr": "",
+     "arrow": "dictionary<values=string, indices=int32, ordered=0>",
+     "arrow_value": "string",
+     "target": "SYMBOL",
+     "conv": "cast",
+     "index": null
+    },
+    {
+     "name": "finraADFMpidIndicator",
+     "q": "s",
+     "attr": "",
+     "arrow": "dictionary<values=string, indices=int32, ordered=0>",
+     "arrow_value": "string",
+     "target": "SYMBOL",
+     "conv": "cast",
+     "index": null
+    },
+    {
+     "name": "corr",
+     "q": "s",
+     "attr": "",
+     "arrow": "dictionary<values=string, indices=int32, ordered=0>",
+     "arrow_value": "string",
+     "target": "SYMBOL",
+     "conv": "cast",
+     "index": null
+    },
+    {
+     "name": "source",
+     "q": "c",
+     "attr": "",
+     "arrow": "dictionary<values=string, indices=int32, ordered=0>",
+     "arrow_value": "string",
+     "target": "SYMBOL",
+     "conv": "cast",
+     "index": null
+    },
+    {
+     "name": "retailInterestIndicator",
+     "q": "c",
+     "attr": "",
+     "arrow": "dictionary<values=string, indices=int32, ordered=0>",
+     "arrow_value": "string",
+     "target": "SYMBOL",
+     "conv": "cast",
+     "index": null
+    },
+    {
+     "name": "shortSaleRestrictionIndicator",
+     "q": "c",
+     "attr": "",
+     "arrow": "dictionary<values=string, indices=int32, ordered=0>",
+     "arrow_value": "string",
+     "target": "SYMBOL",
+     "conv": "cast",
+     "index": null
+    },
+    {
+     "name": "LULDBBOIndicator",
+     "q": "s",
+     "attr": "",
+     "arrow": "dictionary<values=string, indices=int32, ordered=0>",
+     "arrow_value": "string",
+     "target": "SYMBOL",
+     "conv": "cast",
+     "index": null
+    },
+    {
+     "name": "SIPGeneratedMessageIdentifier",
+     "q": "c",
+     "attr": "",
+     "arrow": "dictionary<values=string, indices=int32, ordered=0>",
+     "arrow_value": "string",
+     "target": "SYMBOL",
+     "conv": "cast",
+     "index": null
+    },
+    {
+     "name": "nationalBBOLULDIndicator",
+     "q": "c",
+     "attr": "",
+     "arrow": "dictionary<values=string, indices=int32, ordered=0>",
+     "arrow_value": "string",
+     "target": "SYMBOL",
+     "conv": "cast",
+     "index": null
+    },
+    {
+     "name": "participantTimestamp",
+     "q": "n",
+     "attr": "",
+     "arrow": "duration[ns]",
+     "target": "TIMESTAMP_NS",
+     "conv": "date_plus",
+     "mult": 1
+    },
+    {
+     "name": "FINRAADFTimestamp",
+     "q": "n",
+     "attr": "",
+     "arrow": "duration[ns]",
+     "target": "TIMESTAMP_NS",
+     "conv": "date_plus",
+     "mult": 1
+    },
+    {
+     "name": "FINRAADFMarketParticipantQuoteIndicator",
+     "q": "s",
+     "attr": "",
+     "arrow": "dictionary<values=string, indices=int32, ordered=0>",
+     "arrow_value": "string",
+     "target": "SYMBOL",
+     "conv": "cast",
+     "index": null
+    },
+    {
+     "name": "securityStatusIndicator",
+     "q": "c",
+     "attr": "",
+     "arrow": "dictionary<values=string, indices=int32, ordered=0>",
+     "arrow_value": "string",
+     "target": "SYMBOL",
+     "conv": "cast",
+     "index": null
+    }
+   ],
+   "notes": [
+    "export is sorted by sym, then time (an HDB parted on sym): a plain q select returns sym-major order; translations that keep table order need ORDER BY sym, time"
+   ]
+  },
+  "sm_trade": {
+   "format": "parquet",
+   "files": [
+    {
+     "path": "small/src/sm_trade/date=2026-07-01/part-0.parquet",
+     "date": "2026-07-01",
+     "rows": 3458057,
+     "staged": "small/stage/small/src/sm_trade/date=2026-07-01/part-0.parquet"
+    }
+   ],
+   "rows": 3458057,
+   "designated": "time",
+   "partition_by": "DAY",
+   "source_order": "sym,time",
+   "dedup_keys": null,
+   "skip": false,
+   "columns": [
+    {
+     "name": "time",
+     "q": "n",
+     "attr": "",
+     "arrow": "duration[ns]",
+     "target": "TIMESTAMP_NS",
+     "conv": "date_plus",
+     "mult": 1
+    },
+    {
+     "name": "ex",
+     "q": "c",
+     "attr": "",
+     "arrow": "dictionary<values=string, indices=int32, ordered=0>",
+     "arrow_value": "string",
+     "target": "SYMBOL",
+     "conv": "cast",
+     "index": null
+    },
+    {
+     "name": "sym",
+     "q": "s",
+     "attr": "",
+     "arrow": "string",
+     "target": "SYMBOL",
+     "conv": "cast",
+     "index": "posting"
+    },
+    {
+     "name": "cond",
+     "q": "s",
+     "attr": "",
+     "arrow": "dictionary<values=string, indices=int32, ordered=0>",
+     "arrow_value": "string",
+     "target": "SYMBOL",
+     "conv": "cast",
+     "index": null
+    },
+    {
+     "name": "size",
+     "q": "e",
+     "attr": "",
+     "arrow": "float",
+     "target": "FLOAT",
+     "conv": "copy"
+    },
+    {
+     "name": "price",
+     "q": "e",
+     "attr": "",
+     "arrow": "float",
+     "target": "FLOAT",
+     "conv": "copy"
+    },
+    {
+     "name": "stop",
+     "q": "c",
+     "attr": "",
+     "arrow": "dictionary<values=string, indices=int32, ordered=0>",
+     "arrow_value": "string",
+     "target": "SYMBOL",
+     "conv": "cast",
+     "index": null
+    },
+    {
+     "name": "corr",
+     "q": "h",
+     "attr": "",
+     "arrow": "uint16",
+     "target": "SHORT",
+     "conv": "cast"
+    },
+    {
+     "name": "seq",
+     "q": "i",
+     "attr": "",
+     "arrow": "int32",
+     "target": "INT",
+     "conv": "copy"
+    },
+    {
+     "name": "tradeId",
+     "q": "j",
+     "attr": "",
+     "arrow": "uint64",
+     "target": "LONG",
+     "conv": "copy",
+     "stage": "int64",
+     "notes": [
+      "uint64 restaged as int64; values above 2^63-1 would overflow"
+     ]
+    },
+    {
+     "name": "source",
+     "q": "c",
+     "attr": "",
+     "arrow": "dictionary<values=string, indices=int32, ordered=0>",
+     "arrow_value": "string",
+     "target": "SYMBOL",
+     "conv": "cast",
+     "index": null
+    },
+    {
+     "name": "tradeReportingFacility",
+     "q": "c",
+     "attr": "",
+     "arrow": "dictionary<values=string, indices=int32, ordered=0>",
+     "arrow_value": "string",
+     "target": "SYMBOL",
+     "conv": "cast",
+     "index": null
+    },
+    {
+     "name": "participantTimestamp",
+     "q": "n",
+     "attr": "",
+     "arrow": "duration[ns]",
+     "target": "TIMESTAMP_NS",
+     "conv": "date_plus",
+     "mult": 1
+    },
+    {
+     "name": "tradeReportingFacilityTRFTimestamp",
+     "q": "n",
+     "attr": "",
+     "arrow": "duration[ns]",
+     "target": "TIMESTAMP_NS",
+     "conv": "date_plus",
+     "mult": 1
+    },
+    {
+     "name": "tradeThroughExemptIndicator",
+     "q": "b",
+     "attr": "",
+     "arrow": "bool",
+     "target": "BOOLEAN",
+     "conv": "copy"
+    }
+   ],
+   "notes": [
+    "export is sorted by sym, then time (an HDB parted on sym): a plain q select returns sym-major order; translations that keep table order need ORDER BY sym, time",
+    "restaged to Parquet before load: columns ['tradeId']"
+   ]
+  }
+ }
+}

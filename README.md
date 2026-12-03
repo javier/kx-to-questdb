@@ -601,12 +601,13 @@ Three different schemas, all run through the same generic scripts.
 | What | Result |
 |---|---|
 | Load through the generic pipeline | every column verified against the Parquet export |
-| Blind translation of the 84 q queries (the agent saw no other engine's translation and no reference output) | 67/84 against KX's DuckDB outputs; **84/84** against the reference corrected to q semantics. No translation needed changing (`translations/v1.psv` is identical to `v0-blind.psv`) |
+| Blind translation of the 84 q queries (the agent saw no other engine's translation and no reference output) | 67/84 against KX's DuckDB outputs; **84/84** against the reference corrected to q semantics, with no fix needed (`v0-blind.psv`). The idiom check later sent back 12 that built time buckets with `timestamp_floor`; rewritten with `SAMPLE BY` (`v1.psv`), **84/84** again |
 | Held-out set: 21 new q queries written for this project (`heldout/`) | 21/21 with the skill, 21/21 without |
 | KX's own DuckDB reference outputs | **17 of 84 depart from the q queries** (pivot column names, NaN from 0/0, missing or unstable ORDER BY, a sum over reals done in double); 16 corrected in `scripts/duckdb_qsemantics.py`, the last compared at float32 tolerance |
 | Tick replay over QWP, 09:30 to 10:00 | 1,220,923 ticks in 7.4 s from one Python sender; live tables identical to history row by row, in order; materialized views populated |
 | Index variants (posting, `/*+ no_index */`, covering) | 84/84 identical results in all three (`results/index-experiment-table.md`) |
 | KX Dashboards fixture | two notebooks; 10 of 11 cell queries translated and run |
+| Scale: TAQ `small`, one day, 104.3M quotes in 20 sym-sorted files, on one 4 vCPU machine (`results/scale/`) | every column verified; staged in time order in 97 s and loaded in 111 s (the same files loaded sym by sym took 38 minutes). QuestDB-side timings of the plugin's own steps, not a benchmark |
 
 **Synthetic export 1** (`tests/synthetic`): every scalar q type, SQL keyword
 column names (`order`, `group`, `value`), nulls everywhere, guid, unsigned

@@ -1,0 +1,30 @@
+[
+ {
+  "table": "sm_exnames",
+  "rows": 19,
+  "columns_checked": 2,
+  "status": "OK",
+  "problems": []
+ },
+ {
+  "table": "sm_master",
+  "rows": 411,
+  "columns_checked": 39,
+  "status": "OK",
+  "problems": []
+ },
+ {
+  "table": "sm_quote",
+  "rows": 104291293,
+  "columns_checked": 23,
+  "status": "OK",
+  "problems": []
+ },
+ {
+  "table": "sm_trade",
+  "rows": 3458057,
+  "columns_checked": 15,
+  "status": "OK",
+  "problems": []
+ }
+]

@@ -1,0 +1,85 @@
+2026-12-03T14:55:44Z writerTxn sequencerTxn: 102 116
+2026-12-03T14:55:59Z writerTxn sequencerTxn: 103 116
+2026-12-03T14:56:14Z writerTxn sequencerTxn: 103 116
+2026-12-03T14:56:29Z writerTxn sequencerTxn: 103 116
+2026-12-03T14:56:45Z writerTxn sequencerTxn: 104 116
+2026-12-03T14:57:00Z writerTxn sequencerTxn: 104 116
+2026-12-03T14:57:15Z writerTxn sequencerTxn: 104 116
+2026-12-03T14:57:30Z writerTxn sequencerTxn: 105 116
+2026-12-03T14:57:46Z writerTxn sequencerTxn: 105 116
+2026-12-03T14:58:01Z writerTxn sequencerTxn: 105 116
+2026-12-03T14:58:16Z writerTxn sequencerTxn: 105 116
+2026-12-03T14:58:31Z writerTxn sequencerTxn: 106 116
+2026-12-03T14:58:47Z writerTxn sequencerTxn: 106 116
+2026-12-03T14:59:02Z writerTxn sequencerTxn: 106 116
+2026-12-03T14:59:17Z writerTxn sequencerTxn: 106 116
+2026-12-03T14:59:32Z writerTxn sequencerTxn: 107 116
+2026-12-03T14:59:47Z writerTxn sequencerTxn: 107 116
+2026-12-03T15:00:02Z writerTxn sequencerTxn: 107 116
+2026-12-03T15:00:17Z writerTxn sequencerTxn: 108 116
+2026-12-03T15:00:32Z writerTxn sequencerTxn: 108 116
+2026-12-03T15:00:48Z writerTxn sequencerTxn: 108 116
+2026-12-03T15:01:03Z writerTxn sequencerTxn: 108 116
+2026-12-03T15:01:18Z writerTxn sequencerTxn: 109 116
+2026-12-03T15:01:34Z writerTxn sequencerTxn: 109 116
+2026-12-03T15:01:50Z writerTxn sequencerTxn: 109 116
+2026-12-03T15:02:05Z writerTxn sequencerTxn: 109 116
+2026-12-03T15:02:20Z writerTxn sequencerTxn: 110 116
+2026-12-03T15:02:35Z writerTxn sequencerTxn: 110 116
+2026-12-03T15:02:50Z writerTxn sequencerTxn: 110 116
+2026-12-03T15:03:05Z writerTxn sequencerTxn: 110 116
+2026-12-03T15:03:21Z writerTxn sequencerTxn: 111 116
+2026-12-03T15:03:37Z writerTxn sequencerTxn: 111 116
+2026-12-03T15:03:52Z writerTxn sequencerTxn: 111 116
+2026-12-03T15:04:07Z writerTxn sequencerTxn: 112 116
+2026-12-03T15:04:22Z writerTxn sequencerTxn: 112 116
+2026-12-03T15:04:37Z writerTxn sequencerTxn: 113 116
+2026-12-03T15:04:52Z writerTxn sequencerTxn: 113 116
+2026-12-03T15:05:08Z writerTxn sequencerTxn: 114 116
+2026-12-03T15:05:23Z writerTxn sequencerTxn: 114 116
+2026-12-03T15:05:38Z writerTxn sequencerTxn: 114 116
+2026-12-03T15:05:53Z writerTxn sequencerTxn: 114 116
+2026-12-03T15:06:08Z writerTxn sequencerTxn: 115 116
+2026-12-03T15:06:24Z writerTxn sequencerTxn: 115 116
+2026-12-03T15:06:39Z writerTxn sequencerTxn: 115 116
+2026-12-03T15:06:54Z writerTxn sequencerTxn: 115 116
+2026-12-03T15:07:09Z writerTxn sequencerTxn: 116 116
+== 2026-12-03T15:07:09Z sm_quote WAL applied
+{"table": "sm_exnames", "rows": 19, "columns_checked": 2, "status": "OK", "problems": []}
+{"table": "sm_master", "rows": 411, "columns_checked": 39, "status": "OK", "problems": []}
+{"table": "sm_quote", "rows": 104291293, "columns_checked": 23, "status": "OK", "problems": []}
+{"table": "sm_trade", "rows": 3458057, "columns_checked": 15, "status": "OK", "problems": []}
+VERIFY OK
+[
+ {
+  "table": "sm_exnames",
+  "rows": 19,
+  "columns_checked": 2,
+  "status": "OK",
+  "problems": []
+ },
+ {
+  "table": "sm_master",
+  "rows": 411,
+  "columns_checked": 39,
+  "status": "OK",
+  "problems": []
+ },
+ {
+  "table": "sm_quote",
+  "rows": 104291293,
+  "columns_checked": 23,
+  "status": "OK",
+  "problems": []
+ },
+ {
+  "table": "sm_trade",
+  "rows": 3458057,
+  "columns_checked": 15,
+  "status": "OK",
+  "problems": []
+ }
+]
+{"query":"SELECT table_name, table_row_count FROM tables() WHERE table_name LIKE 'sm_%'","columns":[{"name":"table_name","type":"STRING"},{"name":"table_row_count","type":"LONG"}],"timestamp":-1,"dataset":[["sm_exnames",19],["sm_master",411],["sm_quote",104291293],["sm_trade",3458057]],"count":4}
+{"query":"SELECT count(), count_distinct(sym), min(time), max(time) FROM sm_quote","columns":[{"name":"count()","type":"LONG"},{"name":"count_distinct(sym)","type":"LONG"},{"name":"min(time)","type":"TIMESTAMP_NS"},{"name":"max(time)","type":"TIMESTAMP_NS"}],"timestamp":-1,"dataset":[[104291293,413,"2026-07-01T01:30:01.040365821Z","2026-07-01T20:00:00.551004964Z"]],"count":1}
+13G	/data/questdb/db

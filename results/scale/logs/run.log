@@ -1,0 +1,173 @@
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root       193G   12G  182G   6% /
+               total        used        free      shared  buff/cache   available
+Mem:              15           0          14           0           0          14
+Swap:              0           0           0
+== 2026-12-03T12:58:40Z start download
+NYSE TAQ CSV capture started.
+Fetching gzipped CSV files for date 20260701
+Unzipping downloaded file in the background
+Unzipping downloaded file in the background
+Unzipping downloaded file in the background
+Unzipping downloaded file
+Unzipping downloaded file
+Removing last lines and adding proper extension
+Filtering master file for letters XYZ
+Filtering trade file for letters XYZ
+TAQ data capture completed in 4459 seconds.
+== 2026-12-03T14:12:59Z end download 4459s maxrss_kb=13520
+total 9247244
+drwxrwxr-x 2 ubuntu ubuntu       4096 Dec  3 14:12 .
+drwxrwxr-x 3 ubuntu ubuntu       4096 Dec  3 12:58 ..
+-rw-rw-r-- 1 ubuntu ubuntu      59241 Dec  3 14:11 EQY_US_ALL_REF_MASTER_20260701.psv
+-rw-rw-r-- 1 ubuntu ubuntu  310650616 Dec  3 14:12 EQY_US_ALL_TRADE_20260701.psv
+-rw-rw-r-- 1 ubuntu ubuntu 7945967961 Dec  3 14:11 SPLITS_US_ALL_BBO_X_20260701.psv
+-rw-rw-r-- 1 ubuntu ubuntu  418398281 Dec  3 14:11 SPLITS_US_ALL_BBO_Y_20260701.psv
+-rw-rw-r-- 1 ubuntu ubuntu  794070076 Dec  3 14:11 SPLITS_US_ALL_BBO_Z_20260701.psv
+== 2026-12-03T14:12:59Z start convert
+Generating parquet dataset...
+2026-12-03 14:13:00,658 - INFO - Saving exchange names...
+2026-12-03 14:13:00,710 - INFO - Processing master table
+2026-12-03 14:13:00,711 - INFO -   Parsing file /data/taq/small/psv/EQY_US_ALL_REF_MASTER_20260701.psv
+2026-12-03 14:13:00,728 - INFO -   Renaming and converting
+2026-12-03 14:13:00,728 - INFO -     Filtering based on the first letter of the Symbol values
+2026-12-03 14:13:00,744 - INFO -     Converting the Symbol column
+2026-12-03 14:13:00,747 - INFO -     Converting some string columns to date32 columns
+2026-12-03 14:13:00,756 - INFO -     Adding date column
+2026-12-03 14:13:00,757 - INFO -   Saving 411 rows
+2026-12-03 14:13:00,781 - INFO -   Successfully wrote data to /data/taq/small/parquet/rowgroup/master
+2026-12-03 14:13:00,781 - INFO - Processing quote tables
+2026-12-03 14:13:00,782 - INFO -   Parsing file /data/taq/small/psv/SPLITS_US_ALL_BBO_Y_20260701.psv
+2026-12-03 14:13:02,326 - INFO -   Renaming and converting
+2026-12-03 14:13:02,326 - INFO -     Filtering out test symbol entries
+2026-12-03 14:13:02,575 - INFO -     Converting the Symbol column
+2026-12-03 14:13:02,865 - INFO -     Trimming and dictionary encoding some columns
+2026-12-03 14:13:02,931 - INFO -     Converting some string columns to duration columns
+2026-12-03 14:13:04,502 - INFO -     Adding date column
+2026-12-03 14:13:04,613 - INFO -   Saving 4804175 rows
+2026-12-03 14:13:07,721 - INFO -   Successfully wrote data to /data/taq/small/parquet/rowgroup/quote
+2026-12-03 14:13:07,730 - INFO -   Parsing file /data/taq/small/psv/SPLITS_US_ALL_BBO_X_20260701.psv
+2026-12-03 14:13:35,663 - INFO -   Renaming and converting
+2026-12-03 14:13:35,664 - INFO -     Filtering out test symbol entries
+Command exited with non-zero status 137
+	Command being timed: "env SIZE=small SYMBOLSTOREDAS=ROWGROUP DATAFORMAT=parquet ./generateDB.sh /data/taq/small/psv /data/taq/small/parquet/rowgroup 20260701"
+	User time (seconds): 53.46
+	System time (seconds): 5.71
+	Percent of CPU this job got: 151%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:39.10
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 14933832
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 1342
+	Minor (reclaiming a frame) page faults: 605315
+	Voluntary context switches: 65118
+	Involuntary context switches: 10398
+	Swaps: 0
+	File system inputs: 15120272
+	File system outputs: 514344
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 137
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root       193G   21G  173G  11% /
+               total        used        free      shared  buff/cache   available
+Mem:              15           1          14           0           0          14
+Swap:              0           0           0
+== 2026-12-03T14:27:04Z start download
+NYSE TAQ CSV capture started.
+Fetching gzipped CSV files for date 20260701
+SPLITS_US_ALL_BBO_X_20260701.gz was already downloaded and unzipped. Skipping download.
+SPLITS_US_ALL_BBO_Y_20260701.gz was already downloaded and unzipped. Skipping download.
+SPLITS_US_ALL_BBO_Z_20260701.gz was already downloaded and unzipped. Skipping download.
+EQY_US_ALL_TRADE_20260701.gz was already downloaded and unzipped. Skipping download.
+EQY_US_ALL_REF_MASTER_20260701.gz was already downloaded and unzipped. Skipping download.
+Removing last lines and adding proper extension
+Filtering master file for letters XYZ
+Filtering trade file for letters XYZ
+TAQ data capture completed in 3 seconds.
+== 2026-12-03T14:27:07Z end download 3s maxrss_kb=4428
+total 9247248
+drwxrwxr-x 2 ubuntu ubuntu       4096 Dec  3 14:27 .
+drwxrwxr-x 4 ubuntu ubuntu       4096 Dec  3 14:27 ..
+-rw-rw-r-- 1 ubuntu ubuntu      59241 Dec  3 14:27 EQY_US_ALL_REF_MASTER_20260701.psv
+-rw-rw-r-- 1 ubuntu ubuntu  310650616 Dec  3 14:27 EQY_US_ALL_TRADE_20260701.psv
+-rw-rw-r-- 1 ubuntu ubuntu 7945967961 Dec  3 14:11 SPLITS_US_ALL_BBO_X_20260701.psv
+-rw-rw-r-- 1 ubuntu ubuntu  418398281 Dec  3 14:11 SPLITS_US_ALL_BBO_Y_20260701.psv
+-rw-rw-r-- 1 ubuntu ubuntu  794070076 Dec  3 14:11 SPLITS_US_ALL_BBO_Z_20260701.psv
+== 2026-12-03T14:27:07Z start convert
+master: 411 rows
+quote file SPLITS_US_ALL_BBO_X_20260701.psv
+  quote part-0: 5,378,989 rows
+  quote part-1: 5,412,120 rows
+  quote part-2: 5,310,008 rows
+  quote part-3: 5,331,357 rows
+  quote part-4: 5,321,435 rows
+  quote part-5: 5,310,186 rows
+  quote part-6: 5,306,633 rows
+  quote part-7: 5,295,738 rows
+  quote part-8: 5,332,648 rows
+  quote part-9: 5,337,508 rows
+  quote part-10: 5,290,635 rows
+  quote part-11: 5,298,969 rows
+  quote part-12: 5,298,679 rows
+  quote part-13: 5,347,538 rows
+  quote part-14: 5,392,815 rows
+  quote part-15: 5,413,340 rows
+  quote part-16: 4,939,681 rows
+quote file SPLITS_US_ALL_BBO_Y_20260701.psv
+  quote part-17: 4,804,175 rows
+quote file SPLITS_US_ALL_BBO_Z_20260701.psv
+  quote part-18: 5,464,789 rows
+  quote part-19: 3,704,050 rows
+  trade part-0: 3,458,057 rows
+done
+== 2026-12-03T14:29:19Z end convert 132s maxrss_kb=5027468
+8.9G	/data/taq/small/psv
+3.7G	/data/taq/small/parquet/rowgroup
+== 2026-12-03T14:29:19Z start assess
+sm_exnames: 19 rows, designated None, 2 columns
+sm_master: 411 rows, designated None, 39 columns
+sm_quote: 104,291,293 rows, designated time, 23 columns
+sm_trade: 3,458,057 rows, designated time, 15 columns
+wrote /data/taq/small/mig/manifest.json and /data/taq/small/mig/assessment.md
+== 2026-12-03T14:29:22Z end assess 3s maxrss_kb=589736
+== 2026-12-03T14:29:22Z start stage
+sm_master: staged 411 rows -> small/stage/small/src/sm_master/date=2026-07-01/part-0.parquet
+sm_trade: staged 3,458,057 rows -> small/stage/small/src/sm_trade/date=2026-07-01/part-0.parquet
+== 2026-12-03T14:29:23Z end stage 1s maxrss_kb=471236
+110M	/data/taq/small/stage
+== 2026-12-03T14:29:23Z start load
+sm_exnames: 19 rows (export 19) OK, 1 file(s), 0.1s
+sm_master: 411 rows (export 411) OK, 1 file(s), 0.1s
+sm_quote: ERROR timeout, query aborted [fd=96636776917, runtime=60231ms, timeout=60000ms]
+  in: SELECT wait_wal_table('sm_quote')
+sm_trade: 3,458,057 rows (export 3,458,057) OK, 1 file(s), 17.4s
+Command exited with non-zero status 1
+	Command being timed: "python3 -I /data/work/kx-to-questdb/plugin/scripts/load.py --manifest /data/taq/small/mig/manifest.json --replace"
+	User time (seconds): 0.07
+	System time (seconds): 0.02
+	Percent of CPU this job got: 0%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 5:52.60
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 24128
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 125
+	Minor (reclaiming a frame) page faults: 3487
+	Voluntary context switches: 221
+	Involuntary context switches: 54
+	Swaps: 0
+	File system inputs: 18448
+	File system outputs: 48
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 1

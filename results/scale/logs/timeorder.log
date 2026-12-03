@@ -1,0 +1,20 @@
+sm_exnames: 19 rows, designated as_of, 3 columns
+sm_master: 411 rows, designated as_of, 40 columns
+sm_quote: 104,291,293 rows, designated time, 23 columns
+sm_trade: 3,458,057 rows, designated time, 15 columns
+wrote /data/taq/small/mig-timeorder/manifest.json and /data/taq/small/mig-timeorder/assessment.md
+time_order True
+sm_quote: 2026-07-01: 104,291,293 rows staged in time order -> 20 file(s)
+2.3G	/data/taq/small/stage
+sm_quote: 104,291,293 rows (export 104,291,293) OK, 20 file(s), 111.0s
+{"table": "sm_quote", "rows": 104291293, "columns_checked": 23, "status": "OK", "problems": []}
+VERIFY OK
+[
+ {
+  "table": "sm_quote",
+  "rows": 104291293,
+  "columns_checked": 23,
+  "status": "OK",
+  "problems": []
+ }
+]
