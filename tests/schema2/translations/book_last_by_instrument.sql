@@ -2,6 +2,7 @@
 -- order. The HDB stores rows in receive order (recvTime is unique and matches
 -- `index` order), so "last" is the latest recvTime, not the latest exchTime
 -- (the designated timestamp). q sorts the keyed result by instrument.
+-- idiom: not LATEST ON, which requires the designated timestamp (exchTime).
 -- `month` is the HDB virtual partition column: first day of the month of the
 -- row (exchTime and recvTime fall in the same month for every row).
 WITH r AS (

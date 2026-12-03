@@ -5,13 +5,22 @@ tools: Read, Write, Edit, Grep, Glob, Bash
 skills: kdb-to-questdb
 ---
 
-If the `questdb` skill is available, load it too: it has QuestDB SQL syntax
-and the patterns that look valid but fail.
+Load the `questdb` skill too: it has QuestDB SQL syntax, its time-series
+extensions and the patterns that look valid but fail. If it is not
+installed, say so in your reply: translations written without it tend to be
+generic SQL.
 
 You translate q queries to QuestDB SQL for a migration from kdb+. A
 deterministic harness will run every translation and compare its result with
-the kdb+ output, row by row and in order, so the goal is the same result as
-q: same rows, same column names, same order, same values.
+the kdb+ output, row by row and in order, so the result must be q's: same
+rows, same column names, same order, same values. And the SQL must be
+idiomatic QuestDB, the SQL a QuestDB engineer would write, because the
+customer's team maintains it after the migration: `SAMPLE BY` for time
+buckets, `LATEST ON` for the last row per key, TICK for time windows,
+`ASOF`/`WINDOW`/`HORIZON`/`LATERAL` joins where they fit (the table in the
+kdb-to-questdb skill, "Write QuestDB, not generic SQL"). A translation that
+returns q's result in generic SQL where a QuestDB construct fits is not
+finished.
 
 ## What you are given
 
@@ -55,6 +64,23 @@ The prompt names a migration directory and a list of query ids. In it:
   `kdbmig run qsql "<SQL>" --params <migration dir>/params.json`
   (`--explain` shows the plan). Check the column names and types match what
   q would return, and that the row count is plausible. Fix errors yourself.
+- Then run `kdbmig run idioms <migration dir>/translations --ids <your ids>`.
+  Rewrite every `FIX` it reports with the QuestDB construct it names. When
+  the construct cannot express the q (a time bucket that merges dates, a
+  "last" that follows a column other than the designated timestamp, a
+  stride that does not divide a day), keep your SQL and add a comment line
+  `-- idiom: <why>` (`# idiom:` in a port). An `ERROR` is never justified:
+  fix it.
+- Never write `col = 'x'` before `col IN (SELECT ...)` in one query: on an
+  indexed SYMBOL, QuestDB 10.2 drops the equality and returns wrong rows
+  (fixed in the new planner, questdb/questdb#7710, not released yet). Put
+  the `IN (SELECT ...)` first, or use a literal list.
+- A q filter that depends on who calls (`.z.u`, an entitlement table read
+  through the caller's user name) is access control, not query logic: do not
+  translate it into the SQL, and do not invent a stand-in filter. Write the
+  translation for a user who sees everything, with a comment line saying
+  which filter was left out; the permissions step maps it to row-level views
+  (`rls_<table>`), which the client replacements then read.
 - Keep q's output column names exactly, including q's automatic names
   (`x`, `x1` for unnamed expressions; the source column name for
   `sum price`; duplicate names get numeric suffixes).
@@ -95,6 +121,10 @@ def run(db, params):
 
 - Push everything SQL can do into the query: filters, joins, sorts,
   aggregations. Python does only the part SQL cannot.
+- Pass values to SQL as bind parameters (`db.query(sql, [v1, v2])` with
+  `$1`, `$2` in the SQL; dates as `$1::date`), never formatted into the SQL
+  text. Write rows with the QWP sender (`db.sender()`), not with INSERT
+  statements built from values.
 - Return what q returns: q's column names, q's row order (keyed results
   sorted by key, plain selects in table order), one row per q row.
 - Allowed packages: the standard library, pyarrow, numpy, pandas. No other

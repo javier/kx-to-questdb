@@ -16,6 +16,7 @@ UV="${UV:-uv}"
 "$UV" run -q "$S/stage.py" --manifest "$FX/mig/manifest.json" --force
 python3 -I "$S/load.py" --manifest "$FX/mig/manifest.json" --replace --host "$HOST"
 "$UV" run -q "$S/verify_load.py" --manifest "$FX/mig/manifest.json" --host "$HOST"
+python3 -I "$S/idioms.py" "$ROOT/tests/schema2/translations"
 "$UV" run -q "$S/harness.py" --queries "$FX/queries.jsonl" \
   --translations "$ROOT/tests/schema2/translations" --reference "$FX/reference" \
   --params "$FX/params.json" --out "$FX/runs/test" --host "$HOST"

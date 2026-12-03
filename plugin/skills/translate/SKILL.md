@@ -34,10 +34,19 @@ source, a translator can port what SQL cannot express to Python
    - the migration directory (absolute path) and its batch of ids,
    - that the QuestDB instance is reachable with `kdbmig run qsql`,
    - nothing from `reference/`. Do not paste reference rows into prompts.
-3. When they finish, check every id has a file, and list the skipped ones
-   with their reasons and the ported ones (`.py`). Ports are code that runs
-   against the customer's QuestDB: show the user each one, and every
-   write-back port's target table, before validation runs them.
+3. When they finish, check every id has a file, then run
+   `kdbmig run idioms translations`. It flags generic SQL where QuestDB has
+   its own construct (time buckets without `SAMPLE BY`, the last row per key
+   without `LATEST ON`, ranges without TICK, values formatted into a port's
+   SQL) and the QuestDB 10.2 predicate-order bug. Send every id it reports
+   as `FIX` or `ERROR` back to a translator with its message; `JUSTIFIED`
+   means the file explains in an `idiom:` comment why the construct does not
+   fit, which you read and accept or question. Do not start validation
+   while anything is flagged.
+4. List the skipped ones with their reasons and the ported ones (`.py`).
+   Ports are code that runs against the customer's QuestDB: show the user
+   each one, and every write-back port's target table, before validation
+   runs them.
 
 The translators never see kdb+ output. Validation is the next step:
 `/kdb-to-questdb:validate`.

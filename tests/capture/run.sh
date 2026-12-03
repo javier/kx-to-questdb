@@ -76,6 +76,7 @@ EOF
 "$UV" run -q "$S/stage.py" --manifest "$W/mig/manifest.json" --force
 python3 -I "$S/load.py" --manifest "$W/mig/manifest.json" --replace --host "$HOST"
 "$UV" run -q "$S/verify_load.py" --manifest "$W/mig/manifest.json" --host "$HOST"
+python3 -I "$S/idioms.py" "$T/translations"
 "$UV" run -q "$S/harness.py" --queries "$W/queries.jsonl" --translations "$T/translations" \
   --reference "$W/reference" --out "$W/runs/test" --host "$HOST"
 python3 -I -c "import json,sys; s=json.load(open('$W/runs/test/summary.json')); sys.exit(0 if s.get('PASS')==s['total'] else 1)"

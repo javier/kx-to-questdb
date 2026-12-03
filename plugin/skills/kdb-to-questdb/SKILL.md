@@ -12,8 +12,10 @@ documentation. No reference behind it came from kdb+, KDB-X or any q
 process. Validate every translation against output captured from the
 customer's own kdb+ system.
 
-Load the `questdb` skill too: it holds QuestDB SQL syntax and its traps. This
-skill covers only what is specific to coming from kdb+.
+The `questdb` skill is required alongside this one: it holds QuestDB SQL
+syntax, its time-series extensions and its traps. If it is not installed,
+say so to the user before translating anything. This skill covers only what
+is specific to coming from kdb+.
 
 ## Working rules
 
@@ -24,6 +26,26 @@ skill covers only what is specific to coming from kdb+.
   order where the q result has one). A translation is not done until the
   diff passes.
 - Keep q column names. q users and dashboards refer to them.
+- Write QuestDB, not generic SQL. The result must equal q's, and the SQL
+  must be what a QuestDB engineer would write: the people who maintain it
+  after the migration read QuestDB. Before falling back to generic SQL,
+  check the QuestDB constructs below; where one fits and you do not use it,
+  say why in a comment line.
+
+  | Shape in q | QuestDB construct |
+  |---|---|
+  | time buckets (`xbar` on time, bars, OHLC) | `SAMPLE BY` (see the `xbar` row for strides that do not divide a day) |
+  | last row or last values per key (`select by k`, `select last a, last b by k`) | `LATEST ON ts PARTITION BY k` |
+  | time window on the designated timestamp | TICK: `ts IN '{date}'`, `'{date}T09:30;6h30m'`, `'2026-07-[01..03]T09:30;6h30m'` |
+  | prevailing value at each row (`aj`, `asof`) | `ASOF JOIN` (`LT JOIN` for strictly before) |
+  | aggregate over a time window around each row (`wj`, `wj1`) | `WINDOW JOIN` |
+  | values at fixed offsets after each row (markouts) | `HORIZON JOIN` |
+  | per-row sub-query, top N per group | `LATERAL JOIN` |
+  | merge two time series in time order (`uj` then `xasc`) | `SPLICE JOIN` or `UNION ALL` + `ORDER BY` |
+  | moving and cumulative functions (`mavg`, `sums`, `ema`, `prev`) | window functions; `avg(x, 'alpha', a) OVER (...)` for `ema` |
+  | pivots | `PIVOT` |
+  | a recurring rollup or latest-per-key that clients query all day | a materialized view (`SAMPLE BY` rollup, `EXPIRE ROWS KEEP LATEST ON`), proposed at the replay step |
+  | parameters | `DECLARE @p := ...` or bind variables (`$1`), never string formatting |
 
 ## Type mapping
 
@@ -121,8 +143,10 @@ partition date.
 
 | q | QuestDB | Notes |
 |---|---|---|
-| `select from t where time<0D8` | `SELECT * FROM t WHERE time < '{date}T08:00:00'` | |
-| `time within 0D10:00 0D10:00:10` | `time BETWEEN '{date}T10:00:00' AND '{date}T10:00:10'` | `within` is inclusive at both ends, so is BETWEEN. |
+| `select from t where date=d` | `SELECT * FROM t WHERE time IN '{date}'` | TICK on the designated timestamp: an interval scan of that day's partition. |
+| `select from t where time<0D8` | `SELECT * FROM t WHERE time IN '{date}T00:00;8h'` | TICK durations are half-open, `[start, start + duration)`, like q's `<` (checked on 10.2: a row at exactly 08:00 is excluded). `time < '{date}T08:00'` is equivalent but not a TICK interval scan. |
+| `time within 0D09:30 0D16:00` over several dates | `time IN '2026-07-[01..03]T09:30;6h30m'`, plus the end instant if a row can sit on it | The same window on every date in one interval scan. TICK is half-open; `within` is inclusive (next row). |
+| `time within 0D10:00 0D10:00:10` | `time BETWEEN '{date}T10:00:00' AND '{date}T10:00:10'` | `within` is inclusive at both ends, so is BETWEEN. A TICK duration (`'{date}T10:00;10s'`) excludes 10:00:10 (checked on 10.2): do not use it for `within` unless the data cannot hold the end instant. |
 | `sym = s`, `sym in list` | `sym = 'S'`, `sym IN ('A', 'B')` | Plain selects still return rows in time order (posting index scans are merged in table order). |
 | `source = "N"` (char) | `source = 'N'` | |
 | `not null c` on a char column | `c != ''` | q's char null is a space; it loads as an empty SYMBOL, not NULL. |
@@ -135,7 +159,10 @@ partition date.
 | `dev`, `sdev`, `var`, `svar` | `stddev_pop`, `stddev_samp`, `var_pop`, `var_samp` | `dev` is population. |
 | `med x` | `percentile_cont(x::double, 0.5)` | Interpolates like q `med`. |
 | `cor` | `corr` | |
-| `by 10 xbar time.minute` | `timestamp_floor('10m', time) minute ... GROUP BY minute ORDER BY minute` | Keep the q key name. `SAMPLE BY` also works but fills or shifts buckets; `timestamp_floor` keeps only buckets that exist, like q. |
+| `by 10 xbar time.minute` (one date) | `SELECT time AS minute, ... FROM t WHERE time IN '{date}' SAMPLE BY 10m`, then `ORDER BY` the q keys | Keep the q key name as the alias of the designated timestamp. Without `FILL`, `SAMPLE BY` returns only buckets that have rows, like q (checked on 10.2). Buckets are aligned to the epoch, which equals q's midnight alignment only when the stride divides a day (1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30 minutes, hours that divide 24). With other keys: `by sym, 10 xbar time.minute` becomes `SELECT time AS minute, sym, ... SAMPLE BY 10m ORDER BY sym, minute` (q orders by the keys in the order written). |
+| `by 7 xbar time.minute` (a stride that does not divide a day) | `dateadd('m', (hour(time) * 60 + minute(time)) / 7 * 7, timestamp_floor('d', time)) AS minute ... GROUP BY minute ORDER BY minute` | q aligns `xbar` on a time of day to midnight; `SAMPLE BY 7m` and `timestamp_floor('7m', ...)` align to the epoch (checked on 10.2: the first bucket of a day starting at 09:30 is 09:25 in QuestDB, 09:27 in q). Note it in a comment line, since it is the one place `SAMPLE BY` does not fit. |
+| `select by k from t` (no aggregate: the last row per key) | `SELECT ... FROM t LATEST ON time PARTITION BY k ORDER BY k` | `LATEST ON` applies `WHERE` first, then takes the latest row per key, like q's `select by k from t where ...` (checked on 10.2). Order by the key, as q sorts keyed results. |
+| `select last a, last b by k` | `SELECT k, a, b FROM t LATEST ON time PARTITION BY k ORDER BY k` | Same values as `last()` per column: q's `last` returns the last item even when it is null, and so does the last row (checked on 10.2). When the query mixes `last` with other aggregates (`max`, `sum`), use `GROUP BY` with `last()`. |
 | `select ... by k` | `GROUP BY k ORDER BY k` | q sorts keyed results by the key; QuestDB GROUP BY order is not guaranteed. |
 | `by exnames ex` (dictionary lookup) | `LEFT JOIN exnames e ON t.ex = e.ex`, group by `e.name` aliased `ex` | Keys missing from the dictionary form one null group that sorts first, in both systems. |
 | `select distinct` (first-appearance order) | `row_number() OVER ()`, `GROUP BY` with `min(rn)`, `ORDER BY` it | Bare `SELECT DISTINCT` has no order guarantee. |

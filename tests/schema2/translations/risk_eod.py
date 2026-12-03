@@ -24,7 +24,10 @@ QuestDB target: riskEod with `date` as the designated TIMESTAMP (midnight of
 the trade date; a q date has no time) and DEDUP UPSERT KEYS(date, user), the
 identity of a q row here, so a rerun replaces rather than duplicates.
 RESULT_SQL orders by date, user, which is q's append order.
+Reads bind the date ($1); rows are written with the QWP sender, never as
+values formatted into SQL.
 """
+import datetime as dt
 import math
 
 TABLE = "riskEod"
@@ -38,8 +41,9 @@ CREATE_SQL = (
     ") TIMESTAMP(date) PARTITION BY DAY WAL DEDUP UPSERT KEYS(date, user)"
 )
 READ_SQL = ("SELECT user, qty * price AS notional FROM executions "
-            "WHERE tradeDate = '{d}'")
+            "WHERE tradeDate = $1::date")
 LIMIT_SQL = "SELECT user, \"limit\" AS lim FROM accounts"
+WAIT_SQL = f"SELECT wait_wal_table('{TABLE}')"
 
 
 def is_null(v):
@@ -66,7 +70,7 @@ def limits(db):
 
 
 def eod(db, d, lims):
-    t = db.query(READ_SQL.format(d=d)).to_arrow()
+    t = db.query(READ_SQL, [d]).to_arrow()
     state = {}
     for user, notional in zip(t.column("user").to_pylist(), t.column("notional").to_pylist()):
         x, n = state.get(user, (0.0, 0))
@@ -76,29 +80,17 @@ def eod(db, d, lims):
     return [(d, u, state[u][1], state[u][0]) for u in users]
 
 
-def lit_str(s):
-    return "NULL" if s is None else "'" + s.replace("'", "''") + "'"
-
-
-def lit_float(v):
-    if is_null(v):
-        return "NULL"
-    if math.isinf(v):
-        return "'Infinity'::double" if v > 0 else "'-Infinity'::double"
-    return repr(float(v))
-
-
 def run(db, params):
     db.execute(CREATE_SQL)
     lims = limits(db)
     rows = []
     for d in DATES:
         rows.extend(eod(db, d, lims))
-    if rows:
-        values = ", ".join(
-            f"('{d}T00:00:00.000000Z', {lit_str(u)}, {int(b)}, {lit_float(e)})"
-            for d, u, b, e in rows
-        )
-        db.execute(f"INSERT INTO {TABLE} (date, user, breaches, expo) VALUES {values}")
-    db.query(f"SELECT wait_wal_table('{TABLE}')").to_arrow()
+    with db.sender() as s:
+        for d, u, b, e in rows:
+            at = dt.datetime.fromisoformat(d).replace(tzinfo=dt.timezone.utc)
+            s.row(TABLE, symbols={"user": u},
+                  columns={"breaches": int(b), "expo": None if is_null(e) else float(e)}, at=at)
+        s.flush(wait=True)
+    db.query(WAIT_SQL).to_arrow()  # a table name, not a value: wait_wal_table takes no bind
     return None

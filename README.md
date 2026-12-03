@@ -281,6 +281,14 @@ captured, it writes a Python port, `translations/<id>.py`, instead. Without
 the source, or when the q talks to other processes, it marks the query
 `--skip` with the reason rather than guess.
 
+Translations are idiomatic QuestDB, not generic SQL: `SAMPLE BY` for q's
+`xbar` buckets, `LATEST ON` for the last row per key, TICK intervals for
+time windows, `ASOF`/`WINDOW`/`HORIZON` joins where they fit, bind
+parameters in ports. `kdbmig run idioms translations` checks every file and
+sends back what falls short; a translation keeps a generic form only with a
+comment saying why (a q bucket that merges dates, a "last" on a column that
+is not the designated timestamp). The `questdb` skill is required for this.
+
 **You review** every Python port before validation: it is code that runs
 against your QuestDB, and a port that writes creates its own table.
 
@@ -694,6 +702,8 @@ with the same comparison.
 | `INT * INT` in SQL stays 32-bit and overflows silently | q `time` (ms) scaled to ns was wrong on first load |
 | an infinite double (`0w`) is stored and aggregates as infinity, but `x IS NULL` is true in WHERE and projections while `CASE WHEN x IS NULL` says not null, and REST's JSON/CSV print it as null (QWP returns it as infinity) | sentinel logic and output differ from q; REST clients see a null |
 | the CSV export writes a newline inside a value as `\n` | naive diffs fail |
+| `sym = 'X' AND sym IN (SELECT ...)` on an indexed SYMBOL drops the equality and returns every row the sub-query matches; the reverse order is correct, and so is the same filter through a view (probed 2026-12-03; fixed in the new planner, questdb/questdb#7710, not released yet) | wrong results; the idiom check rejects the pattern |
+| `SAMPLE BY` and `timestamp_floor` align buckets to the epoch, q's `xbar` on a time of day to midnight: they agree only for strides that divide a day | `7 xbar` buckets would start at 09:25 instead of 09:27; the translator aligns those explicitly |
 
 ### In our own first versions (each caught by the checks)
 
@@ -816,6 +826,7 @@ uv run --with numpy==2.5.5 python3 tests/unit/test_qipc_tls.py
 uv run --with pyarrow==26.0.1 --with numpy==2.5.5 python3 tests/unit/test_journal.py
 python3 tests/unit/test_workload.py
 uv run --with pyarrow==26.0.1 python3 tests/unit/test_permissions.py
+python3 tests/unit/test_idioms.py
 ```
 
 The first decodes and encodes every byte example on KX's serialization
@@ -895,14 +906,14 @@ for them.
 | `plugin/skills/` | `migrate`, `discover`, `capture`, `assess`, `load`, `translate`, `validate`, `replay`, `dashboards`, `clients`, `permissions`, and `kdb-to-questdb` (type and query mapping knowledge) |
 | `plugin/agents/q-translator.md` | The translator agent |
 | `plugin/bin/kdbmig` | Runs scripts locally or over SSH |
-| `plugin/scripts/` | `capture` (and `q/kdbmig_capture.q`), `workload` (and `q/kdbmig_listen.q`), `assess`, `stage`, `load`, `verify_load`, `harness`, `qsql`, `qpy`, `replay`, `bridge`, `shadow`, `convert_dashboard`, `fill_translations`, `permissions`, `export_schema`, and the `kdbmig/` library (`subscribe.py` replaces a tickerplant subscriber) |
+| `plugin/scripts/` | `capture` (and `q/kdbmig_capture.q`), `workload` (and `q/kdbmig_listen.q`), `assess`, `stage`, `load`, `verify_load`, `idioms`, `harness`, `qsql`, `qpy`, `replay`, `bridge`, `shadow`, `convert_dashboard`, `fill_translations`, `permissions`, `export_schema`, and the `kdbmig/` library (`subscribe.py` replaces a tickerplant subscriber) |
 | `.claude-plugin/marketplace.json` | Marketplace entry for installing from this repository |
 | `tests/synthetic/`, `tests/schema2/` | Fixture generators, blind translations, end to end runners |
 | `tests/capture/` | Stand-in kdb+ over IPC and the end to end run from capture |
 | `tests/bridge/` | Stand-in tickerplant and the bridge end to end, with a refill |
 | `tests/clients/` | The subscriber replacement against a QuestDB |
 | `tests/permissions/` | The access control mapping applied and verified on QuestDB Enterprise |
-| `tests/unit/` | IPC decoder checked against the byte examples in KX's serialization docs, decompression against messages compressed by javakdb, TLS against a local server that speaks the kdb+ handshake, the migration journal, and the workload report |
+| `tests/unit/` | IPC decoder checked against the byte examples in KX's serialization docs, decompression against messages compressed by javakdb, TLS against a local server that speaks the kdb+ handshake, the migration journal, the workload report, and the idiom check |
 | `.github/workflows/` | CI: the unit tests and end to end suites on every push and pull request |
 | `examples/taq/` | TAQ as a plugin migration: overrides, views, parameters, assessment, verify report, dashboards fixture, runners |
 | `translations/` | TAQ translation sets (`v0-blind`, `v1`, held-out with and without the skill) and the agents' notes |
