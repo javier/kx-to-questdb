@@ -2,6 +2,26 @@
 
 Newest first. Times UTC.
 
+## 2026-12-03: TLS to kdb+
+
+- `capture --kdb tcps://host:port` for kdb+ started with `-E 1` or `-E 2`
+  (code.kx.com/q/kb/ssl, /q/basics/cmdline). Settings as a q client reads
+  them: `SSL_VERIFY_SERVER` YES (chain, the default), HOSTIP (chain and
+  host name or IP), NO; `SSL_CA_CERT_FILE`/`PATH`, else the system CAs; a
+  client certificate for `SSL_VERIFY_CLIENT=YES` servers; `KX_` names
+  first. The client certificate is read only as `KX_SSL_CERT_FILE`, since
+  OpenSSL and Python read a plain `SSL_CERT_FILE` as a CA bundle.
+- Addresses: `host:port`, `tcp://`, `tcps://` and q's own `:host:port`
+  forms; credentials in an address are refused. The kdb+ login now times
+  out after 30 seconds with a hint (a plain client against a TLS-only
+  server otherwise waits for the whole query timeout).
+- `kdbmig` now forwards `KDB_USER` and `KDB_PASSWORD` to a remote runner
+  (they were not forwarded before, so a remote capture logged in without
+  them), and the kdb+ TLS settings; `kdbmig info` lists them.
+- `tests/unit/test_qipc_tls.py`: 13 cases against a local TLS server that
+  speaks the kdb+ handshake, with certificates made as on KX's TLS page;
+  not tested against kdb+ itself.
+
 ## 2026-12-03: IPC decompression checked against javakdb
 
 - kdb+ compresses only messages to non-local clients, so the decompressor

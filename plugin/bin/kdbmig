@@ -26,9 +26,11 @@ with rsync before every run and paths in ARGS are paths on the remote host.
 no "host", scripts use $QDB_CLIENT_CONF on the runner, else localhost:9000.
 
 Credentials never go in kdbmig.json: set QDB_TOKEN (Enterprise bearer
-token) or QDB_USERNAME and QDB_PASSWORD in the environment. For a remote
-runner they are passed to the script on stdin, not on the ssh command line,
-so they do not show in process lists or logs.
+token) or QDB_USERNAME and QDB_PASSWORD, and KDB_USER and KDB_PASSWORD for
+kdb+, in the environment. For a remote runner they are passed to the script
+on stdin, not on the ssh command line, so they do not show in process lists
+or logs. kdb+ TLS settings (KX_SSL_CA_CERT_FILE, SSL_VERIFY_SERVER, ...) are
+passed the same way; their paths must exist on the runner.
 Scripts with dependencies run under `uv run` (uv must be installed on the
 runner); the rest under python3.
 """
@@ -44,7 +46,11 @@ from pathlib import Path
 PLUGIN = Path(__file__).resolve().parent.parent
 SCRIPTS = PLUGIN / "scripts"
 TAKES_HOST = {"load", "verify_load", "harness", "qsql", "qpy", "replay", "fill_translations"}
-SECRETS = ("QDB_TOKEN", "QDB_USERNAME", "QDB_PASSWORD")
+SECRETS = ("QDB_TOKEN", "QDB_USERNAME", "QDB_PASSWORD", "KDB_USER", "KDB_PASSWORD")
+# kdb+ TLS settings, as a q client reads them (code.kx.com/q/kb/ssl); paths are paths on the runner
+KDB_TLS = tuple(p + n for n in ("SSL_VERIFY_SERVER", "SSL_CA_CERT_FILE", "SSL_CA_CERT_PATH", "SSL_KEY_FILE")
+                for p in ("KX_", "")) + ("KX_SSL_CERT_FILE",)
+FORWARD = SECRETS + KDB_TLS
 SECRET_KEYS = re.compile(r"((?:^|;)\s*(?:token|password|pass)=)((?:[^;]|;;)*)", re.I)
 
 
@@ -75,7 +81,7 @@ def run(cfg, script, args):
         sys.exit(f"no script {name}; available: {sorted(p.stem for p in SCRIPTS.glob('*.py'))}")
     if name in TAKES_HOST and "--host" not in args and cfg.get("host"):
         args = [*args, "--host", cfg["host"]]
-    secrets = [(k, os.environ[k]) for k in SECRETS if os.environ.get(k)]
+    secrets = [(k, os.environ[k]) for k in FORWARD if os.environ.get(k)]
     needs_uv = "# /// script" in path.read_text()
     r = cfg.get("remote")
     if r:
@@ -125,6 +131,7 @@ def main():
         if shown.get("host"):
             shown["host"] = SECRET_KEYS.sub(r"\1***", shown["host"])
         shown["credentials_from_env"] = [k for k in SECRETS if os.environ.get(k)]
+        shown["kdb_tls_from_env"] = {k: os.environ[k] for k in KDB_TLS if os.environ.get(k)}
         print(json.dumps({"plugin": str(PLUGIN), **shown}, indent=1))
         return
     sys.exit(__doc__)

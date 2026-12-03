@@ -9,6 +9,9 @@ Written from KX's published protocol documentation:
   code.kx.com/q/interfaces/c-client-for-q
                                   null and infinity bit patterns, error
                                   objects (type -128)
+  code.kx.com/q/kb/ssl            TLS: `tcps://` addresses, SSL_VERIFY_SERVER,
+                                  SSL_CA_CERT_FILE/PATH, KX_ prefix first
+  code.kx.com/q/basics/cmdline    -E: plain, plain and TLS, TLS only
 The IPC page names the Java client (KxSystems/javakdb, Apache 2.0) as the
 reference for compression; `_uncompress` is an independent Python
 implementation of that algorithm (see NOTICE).
@@ -21,13 +24,16 @@ atoms, vectors, general lists, dictionaries, tables, keyed tables, lambdas
 and the generic null. Messages above 2 GB (capabilities 5 and 6) are not.
 """
 import os
+import re
 import socket
+import ssl
 import struct
 from dataclasses import dataclass, field
 
 import numpy as np
 
 CAPABILITY = 3  # compression, timestamp, timespan, UUID (q/basics/ipc)
+HANDSHAKE_TIMEOUT = 30  # seconds for kdb+ to answer the login; queries use the caller's timeout
 
 # type number -> (q type char, numpy dtype or None, size in bytes)
 ATOMS = {
@@ -269,21 +275,98 @@ def encode(x, msg_type: int = 1) -> bytes:
 
 # ------------------------------------------------------------------ connection
 
+# TLS settings, read like a q client reads them (code.kx.com/q/kb/ssl):
+# KX_SSL_<name> first, then SSL_<name>. SSL_CERT_FILE is read only with the
+# KX_ prefix, because OpenSSL and Python also read SSL_CERT_FILE, as a CA
+# bundle.
+TLS_ENV = ("SSL_VERIFY_SERVER", "SSL_CA_CERT_FILE", "SSL_CA_CERT_PATH", "SSL_CERT_FILE", "SSL_KEY_FILE")
+
+
+def _tls_env(name: str):
+    v = os.environ.get("KX_" + name)
+    if not v and name != "SSL_CERT_FILE":
+        v = os.environ.get(name)
+    return v or None
+
+
+def tls_context(verify: str = None, ca_file: str = None, ca_path: str = None,
+                cert_file: str = None, key_file: str = None) -> ssl.SSLContext:
+    """A client TLS context with q's SSL_VERIFY_SERVER semantics:
+    YES (default) verifies the certificate chain against SSL_CA_CERT_FILE or
+    SSL_CA_CERT_PATH (else the system's trusted CAs); HOSTIP also checks the
+    certificate matches the host name or IP connected to; NO checks nothing.
+    SSL_CERT_FILE and SSL_KEY_FILE give a client certificate for servers
+    that require one (SSL_VERIFY_CLIENT=YES)."""
+    verify = (verify or _tls_env("SSL_VERIFY_SERVER") or "YES").upper()
+    if verify not in ("YES", "NO", "HOSTIP"):
+        raise ValueError(f"SSL_VERIFY_SERVER must be YES, NO or HOSTIP, not {verify!r}")
+    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    if verify == "NO":
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+    else:
+        ctx.check_hostname = verify == "HOSTIP"
+        ctx.verify_mode = ssl.CERT_REQUIRED
+        ca_file = ca_file or _tls_env("SSL_CA_CERT_FILE")
+        ca_path = ca_path or _tls_env("SSL_CA_CERT_PATH")
+        if ca_file or ca_path:
+            ctx.load_verify_locations(cafile=ca_file, capath=ca_path)
+        else:
+            ctx.load_default_certs()
+    cert_file = cert_file or _tls_env("SSL_CERT_FILE")
+    if cert_file:
+        ctx.load_cert_chain(cert_file, key_file or _tls_env("SSL_KEY_FILE"))
+    return ctx
+
+
 class Connection:
     """A synchronous kdb+ connection. Credentials come from the arguments or
-    from KDB_USER / KDB_PASSWORD, so they stay off command lines."""
+    from KDB_USER / KDB_PASSWORD, so they stay off command lines. With `tls`
+    (an SSLContext, see tls_context) the socket is TLS from the first byte,
+    as for a q client opening `:tcps://host:port`."""
 
-    def __init__(self, host: str, port: int, user: str = None, password: str = None, timeout: float = 600):
+    def __init__(self, host: str, port: int, user: str = None, password: str = None, timeout: float = 600,
+                 tls: ssl.SSLContext = None):
         user = user if user is not None else os.environ.get("KDB_USER", "")
         password = password if password is not None else os.environ.get("KDB_PASSWORD", "")
         self.sock = socket.create_connection((host, port), timeout=timeout)
+        if tls is not None:
+            try:
+                self.sock = tls.wrap_socket(self.sock, server_hostname=host)
+            except ssl.SSLCertVerificationError as e:
+                self.sock.close()
+                raise QError(f"TLS certificate of {host}:{port} not trusted ({e.verify_message}). Set "
+                             "KX_SSL_CA_CERT_FILE to the CA that signed it, or for a demo server only, "
+                             "SSL_VERIFY_SERVER=NO") from None
+            except (ssl.SSLError, ConnectionError) as e:
+                self.sock.close()
+                raise QError(f"TLS handshake with {host}:{port} failed ({e}). Is kdb+ started with -E 1 "
+                             "or -E 2, and does it require a client certificate (KX_SSL_CERT_FILE, "
+                             "KX_SSL_KEY_FILE)?") from None
         cred = f"{user}:{password}" if (user or password) else user
-        self.sock.sendall(cred.encode("utf-8") + bytes([CAPABILITY, 0]))
-        cap = self.sock.recv(1)
+        self.sock.settimeout(min(timeout, HANDSHAKE_TIMEOUT))
+        try:
+            self.sock.sendall(cred.encode("utf-8") + bytes([CAPABILITY, 0]))
+            cap = self.sock.recv(1)
+        except TimeoutError:
+            self.sock.close()
+            hint = ("" if tls is not None else
+                    f" If kdb+ runs with -E 2 (TLS only), try tcps://{host}:{port}.")
+            raise QError(f"no handshake reply from kdb+ at {host}:{port} in {HANDSHAKE_TIMEOUT}s." + hint) from None
+        except (ssl.SSLError, ConnectionError) as e:
+            cap = b""
+            if tls is not None:
+                self.sock.close()
+                raise QError(f"kdb+ at {host}:{port} dropped the TLS connection ({e}): it may "
+                             "require a client certificate (KX_SSL_CERT_FILE, KX_SSL_KEY_FILE)") from None
+        self.sock.settimeout(timeout)
         if not cap:
             self.sock.close()
+            hint = (" It may require a client certificate (KX_SSL_CERT_FILE, KX_SSL_KEY_FILE)."
+                    if tls is not None else
+                    f" If kdb+ runs with -E 2 (TLS only), connect with tcps://{host}:{port}.")
             raise QError("kdb+ closed the connection during the handshake: wrong credentials, "
-                         "or the server rejects this client")
+                         "or the server rejects this client." + hint)
         self.capability = cap[0]
 
     def _recv(self, n: int) -> bytes:
@@ -321,7 +404,30 @@ class Connection:
         self.close()
 
 
+def parse_address(spec: str):
+    """host:port, port, tcp://host:port or tcps://host:port; q's own forms
+    (`:host:port, :tcps://host:port) are accepted too. Returns
+    (host, port, tls). Credentials in the address are refused: they belong in
+    KDB_USER and KDB_PASSWORD, not on command lines."""
+    s = spec.strip().lstrip("`")
+    s = s[1:] if s.startswith(":") else s
+    tls = False
+    m = re.fullmatch(r"(tcps?|unix)://(.*)", s)
+    if m:
+        if m.group(1) == "unix":
+            raise ValueError("unix domain sockets are not supported; use host:port")
+        tls, s = m.group(1) == "tcps", m.group(2)
+    parts = s.split(":")
+    if len(parts) > 2:
+        raise ValueError(f"{spec!r}: put credentials in KDB_USER and KDB_PASSWORD, not in the address")
+    host, port = (parts[0] or "localhost", parts[1]) if len(parts) == 2 else ("localhost", parts[0])
+    if not port.isdigit():
+        raise ValueError(f"{spec!r}: expected host:port or tcps://host:port")
+    return host, int(port), tls
+
+
 def connect(spec: str, timeout: float = 600) -> Connection:
-    """spec: host:port (credentials from KDB_USER / KDB_PASSWORD)."""
-    host, _, port = spec.rpartition(":")
-    return Connection(host or "localhost", int(port), timeout=timeout)
+    """spec: see parse_address. Credentials from KDB_USER / KDB_PASSWORD;
+    for tcps://, TLS settings from the environment (see tls_context)."""
+    host, port, tls = parse_address(spec)
+    return Connection(host, port, timeout=timeout, tls=tls_context() if tls else None)

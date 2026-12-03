@@ -135,6 +135,25 @@ kdbmig run capture reference --kdb kdbhost:5010 --queries queries.jsonl --out re
 kdbmig run capture export    --kdb kdbhost:5010 --out /data/import/export
 ```
 
+If kdb+ runs with TLS (`-E 1` or `-E 2`), use `--kdb tcps://kdbhost:5010`.
+The plugin reads the same settings a q client does (KX's
+[TLS page](https://code.kx.com/q/kb/ssl/)), so a q client's environment
+works as is:
+
+| Your kdb+ | Set in your shell |
+|---|---|
+| Certificate from a public CA | nothing |
+| Certificate from a private CA | `KX_SSL_CA_CERT_FILE=/path/ca.pem` (or `KX_SSL_CA_CERT_PATH`) |
+| Also check the certificate matches the host name or IP | `SSL_VERIFY_SERVER=HOSTIP` |
+| Self-signed demo server (no certificate check: never for production) | `SSL_VERIFY_SERVER=NO` |
+| Requires a client certificate (`SSL_VERIFY_CLIENT=YES`) | `KX_SSL_CERT_FILE` and `KX_SSL_KEY_FILE` |
+
+`KX_`-prefixed names win over plain ones, as in q. The client certificate
+is read only as `KX_SSL_CERT_FILE`, because OpenSSL and Python read a plain
+`SSL_CERT_FILE` as a CA bundle. With a remote runner, `kdbmig` passes these
+settings and `KDB_USER`/`KDB_PASSWORD` on stdin; the files must exist on
+the runner.
+
 On the kdb+ host (paths B, C, D), the plugin writes `kdbmig_capture.q` and
 gives you the command, for example:
 
@@ -531,6 +550,7 @@ own kdb+ system close that gap.
 ```
 uv run --with numpy python3 tests/unit/test_qipc.py
 uv run --with numpy python3 tests/unit/test_qipc_compressed.py
+uv run --with numpy python3 tests/unit/test_qipc_tls.py
 ```
 
 The first decodes and encodes every byte example on KX's serialization
@@ -544,7 +564,13 @@ message must decompress to exactly those bytes and decode to the generated
 values, both directly and when a local socket replays the messages to the
 client's `Connection` (handshake, framing by the compressed length, frames
 arriving in pieces). `tests/unit/javakdb_fixtures/GenCompressed.java`
-regenerates the file from a javakdb checkout.
+regenerates the file from a javakdb checkout. The third makes certificates
+with `openssl` as in KX's TLS page and connects to a local TLS server that
+speaks the kdb+ handshake: verification with a CA, without one, with
+`HOSTIP` against certificates with and without the IP, a self-signed
+server with and without `SSL_VERIFY_SERVER=NO`, the `KX_` prefix, a
+server requiring a client certificate, and a plain client against a
+TLS-only server.
 
 ### TAQ benchmark
 
@@ -607,9 +633,12 @@ for them.
   system: the row counts in `inventory.json` against your own, and a few
   references by eye. kdb+ compresses IPC messages to non-local clients; the
   decompression follows the algorithm KX's documentation points to
-  (javakdb) and is checked against messages javakdb compressed. TLS connections to kdb+ are not supported yet: use an SSH
-  tunnel. Queries that use q variables need them defined in the process
-  the references are captured from (usually the gateway).
+  (javakdb) and is checked against messages javakdb compressed. TLS
+  (`tcps://`) follows KX's TLS page and is tested against a local TLS
+  server that speaks the kdb+ handshake, not against kdb+ itself; Unix
+  domain sockets are not supported. Queries that use q variables need them
+  defined in the process the references are captured from (usually the
+  gateway).
 - Formats: Parquet and q CSV. Reading kdb+'s own splayed or partitioned
   binary files directly is not supported.
 - Types without a rule load as VARCHAR with a note to review (mixed lists,

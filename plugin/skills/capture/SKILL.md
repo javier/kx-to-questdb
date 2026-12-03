@@ -29,7 +29,18 @@ Ask which of these fits; recommend the first that applies.
 | D. Existing export | the customer already exports Parquet (PyKX, arrowkdb, their own job) | discover over IPC (or `kdbmig_capture.q -noexport`) for meta and functions; use their Parquet as `export/` |
 
 Credentials for IPC: ask the user to set `KDB_USER` and `KDB_PASSWORD` in
-the shell that runs Claude. Never put them on a command line or in a file.
+the shell that runs Claude. Never put them on a command line or in a file
+(`capture` refuses an address with credentials in it).
+
+TLS: ask whether kdb+ runs with `-E 1` or `-E 2`. If it does, use
+`--kdb tcps://host:port`, and the user sets what a q client would
+(code.kx.com/q/kb/ssl): nothing for a public CA; `KX_SSL_CA_CERT_FILE` for
+a private CA; `SSL_VERIFY_SERVER=HOSTIP` to also check the host name;
+`KX_SSL_CERT_FILE` and `KX_SSL_KEY_FILE` if kdb+ requires a client
+certificate; `SSL_VERIFY_SERVER=NO` only for a self-signed demo server, and
+say that it turns certificate checks off. If the user already connects
+with a q client over TLS, the same environment works. A login that gets no
+reply in 30 seconds on a plain address usually means a TLS-only server.
 Use a replica or a quiet period when the user can: `reference` runs every
 query, and `export` reads every table.
 

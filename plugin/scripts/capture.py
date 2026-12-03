@@ -29,7 +29,13 @@ a function, select). `reference` runs the customer's own queries, so it
 costs what they cost: run it against a replica or out of hours.
 
 Credentials: KDB_USER and KDB_PASSWORD in the environment (never on the
-command line). Usage:
+command line). --kdb is host:port, or tcps://host:port for a kdb+ started
+with -E 1 or -E 2 (TLS); TLS is set up as a q client sets it up, from the
+environment (code.kx.com/q/kb/ssl): KX_SSL_CA_CERT_FILE or
+KX_SSL_CA_CERT_PATH for a private CA (else the system's trusted CAs),
+SSL_VERIFY_SERVER=HOSTIP to also check the host name, NO for a self-signed
+demo server only, KX_SSL_CERT_FILE and KX_SSL_KEY_FILE when kdb+ requires a
+client certificate. Usage:
   uv run capture.py discover  --kdb host:port --out DIR
   uv run capture.py attach    --functions DIR/functions --queries queries.jsonl
   uv run capture.py reference --kdb host:port --queries queries.jsonl --out reference
@@ -54,7 +60,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from kdbmig.qipc import NULL_INT, QAtom, QDict, QError, QTable, QVector, connect  # noqa: E402
+from kdbmig.qipc import NULL_INT, QAtom, QDict, QError, QTable, QVector, connect, parse_address  # noqa: E402
 
 EPOCH_DAYS = 10957                      # 2000.01.01 - 1970.01.01 in days
 EPOCH_NS = EPOCH_DAYS * 86_400 * 10**9
@@ -368,29 +374,41 @@ def script(a):
     print(f"wrote {a.out}; run it on the kdb+ host, see its header for the command line")
 
 
+def kdb_address(spec):
+    try:
+        parse_address(spec)
+    except ValueError as e:
+        raise argparse.ArgumentTypeError(str(e))
+    return spec
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = p.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("discover")
-    s.add_argument("--kdb", required=True)
+    s.add_argument("--kdb", required=True, type=kdb_address)
     s.add_argument("--out", type=Path, required=True)
     s = sub.add_parser("attach")
     s.add_argument("--functions", type=Path, required=True)
     s.add_argument("--queries", type=Path, required=True)
     s = sub.add_parser("reference")
-    s.add_argument("--kdb", required=True)
+    s.add_argument("--kdb", required=True, type=kdb_address)
     s.add_argument("--queries", type=Path, required=True)
     s.add_argument("--out", type=Path, required=True)
     s.add_argument("--ids", type=lambda x: set(x.split(",")))
     s = sub.add_parser("export")
-    s.add_argument("--kdb", required=True)
+    s.add_argument("--kdb", required=True, type=kdb_address)
     s.add_argument("--out", type=Path, required=True)
     s.add_argument("--tables")
     s.add_argument("--chunk", type=int, default=1_000_000)
     s = sub.add_parser("script")
     s.add_argument("--out", type=Path, required=True)
     a = p.parse_args()
-    {"discover": discover, "attach": attach, "reference": reference, "export": export, "script": script}[a.cmd](a)
+    run = {"discover": discover, "attach": attach, "reference": reference, "export": export, "script": script}
+    try:
+        run[a.cmd](a)
+    except (QError, ConnectionError, TimeoutError) as e:
+        sys.exit(f"capture {a.cmd}: {e}")
 
 
 if __name__ == "__main__":
