@@ -5,6 +5,8 @@ data/
 __pycache__/
 .venv/
 .DS_Store
+*.class
+tests/unit/javakdb_fixtures/out/
 
 # local only
 CLAUDE.local.md

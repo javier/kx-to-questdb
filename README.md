@@ -526,6 +526,24 @@ a misunderstanding shared by the generator and the translator would not be
 caught (both come from the same model). Only references captured from your
 own kdb+ system close that gap.
 
+### IPC client (no QuestDB or kdb+ needed)
+
+```
+uv run --with numpy python3 tests/unit/test_qipc.py
+uv run --with numpy python3 tests/unit/test_qipc_compressed.py
+```
+
+The first decodes and encodes every byte example on KX's serialization
+page. The second checks decompression against an independent
+implementation: `tests/unit/compressed.json` holds eleven messages that
+KX's Java client (javakdb, Apache 2.0) serialized with compression on
+(long, byte, symbol, char and float vectors, runs longer than 255 bytes, a
+table, a general list, a dictionary, and one incompressible message javakdb
+sends plain), with a hash of the same values serialized without it. Every
+message must decompress to exactly those bytes and decode to the generated
+values. `tests/unit/javakdb_fixtures/GenCompressed.java` regenerates the
+file from a javakdb checkout.
+
 ### TAQ benchmark
 
 On an Ubuntu host with Docker (the results here used 4 vCPUs and 16 GB of
@@ -560,7 +578,7 @@ for them.
 | `plugin/scripts/` | `capture` (and `q/kdbmig_capture.q`), `assess`, `stage`, `load`, `verify_load`, `harness`, `qsql`, `qpy`, `replay`, `convert_dashboard`, `fill_translations`, and the `kdbmig/` library |
 | `.claude-plugin/marketplace.json` | Marketplace entry for installing from this repository |
 | `tests/synthetic/`, `tests/schema2/` | Fixture generators, blind translations, end to end runners |
-| `tests/unit/` | IPC decoder checked against the byte examples in KX's serialization docs |
+| `tests/unit/` | IPC decoder checked against the byte examples in KX's serialization docs, and decompression against messages compressed by javakdb |
 | `examples/taq/` | TAQ as a plugin migration: overrides, views, parameters, assessment, verify report, dashboards fixture, runners |
 | `translations/` | TAQ translation sets (`v0-blind`, `v1`, held-out with and without the skill) and the agents' notes |
 | `heldout/` | The 21 held-out q queries, metadata, and their q-semantics DuckDB references |
@@ -587,7 +605,7 @@ for them.
   system: the row counts in `inventory.json` against your own, and a few
   references by eye. kdb+ compresses IPC messages to non-local clients; the
   decompression follows the algorithm KX's documentation points to
-  (javakdb). TLS connections to kdb+ are not supported yet: use an SSH
+  (javakdb) and is checked against messages javakdb compressed. TLS connections to kdb+ are not supported yet: use an SSH
   tunnel. Queries that use q variables need them defined in the process
   the references are captured from (usually the gateway).
 - Formats: Parquet and q CSV. Reading kdb+'s own splayed or partitioned

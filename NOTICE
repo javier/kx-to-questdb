@@ -39,6 +39,10 @@ are referenced as git submodules under vendor/, unmodified.
    compress/uncompress methods as the reference for kdb+ IPC compression.
    plugin/scripts/kdbmig/qipc.py `_uncompress` is an independent Python
    implementation of that algorithm. No javakdb code is included.
+   tests/unit/compressed.json contains IPC messages serialized by javakdb
+   (commit 2efe567) with tests/unit/javakdb_fixtures/GenCompressed.java,
+   which uses javakdb as a library; tests/unit/test_qipc_compressed.py
+   checks the Python decompressor against them.
 
 The kdb+ IPC client (plugin/scripts/kdbmig/qipc.py) and the capture script
 (plugin/scripts/q/kdbmig_capture.q) are written from KX's public
