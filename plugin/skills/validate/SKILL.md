@@ -89,17 +89,29 @@ ticks in flight are not compared; it starts at midnight UTC (`--window
 day`) or a span before its end.
 
 ```
-kdbmig run shadow --kdb gateway:5010 --queries shadow.jsonl --translations translations --out shadow --every 15m
+kdbmig run shadow --kdb gateway:5010 --queries shadow.jsonl --translations translations --out shadow \
+  --bridge-state bridge_state.json --window 5m --lag 1m --every 5m [--runs 3]
 ```
 
+The scheduling is built in: `--every` repeats, `--runs` stops after N,
+`--lag` leaves ticks in flight out of both sides, `--window` sets the span
+(`day` = since midnight UTC). Do not write a scheduler script around it.
 Run it against the gateway (it sees RDB and HDB), as a service or from
-cron without `--every`. Each run writes both sides' results and
-`results.jsonl` under `shadow/<run>/`, adds a line to
-`shadow/history.jsonl`, and journals every query that drifted; the exit
-code is 1 when the last run drifted. Drift on every query at once usually
-means the bridge was down (its state file and warning say since when);
-drift on one query is a translation to look at with the failure record.
-If kdb+ runs in local time, give `--kdb-utc-offset`.
+cron without `--every`. Always pass `--bridge-state`: a window QuestDB does
+not fully hold (before the bridge's coverage starts that day, across a gap
+it recorded) is logged as NOT COVERED with the reason, never compared and
+never counted as drift, and a `day` window starts where QuestDB is
+complete. Each run writes both sides' results and `results.jsonl` under
+`shadow/<run>/`, adds a line to `shadow/history.jsonl`, and journals every
+query that drifted; the exit code is 1 when the last run drifted. Drift on
+one query is a translation to look at with the failure record. If kdb+ runs
+in local time, give `--kdb-utc-offset`.
+
+The q side of a shadow query calls the customer's q as it is (the function,
+the gateway call) and only cuts the window, for example
+`select from .api.tradesAll[.z.d;`IBM] where time within ({shadow_from_time};{shadow_to_time})`.
+Never re-implement the function's logic in the q: the comparison would then
+be against the copy, not against what users get.
 
 ## Report
 

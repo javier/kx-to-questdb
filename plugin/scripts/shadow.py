@@ -28,10 +28,15 @@ writes <out>/<run>/{kdb,qdb}/<id>.csv and results.jsonl, adds a line to
 Times are UTC; kdb+ times are the tickerplant's (local time unless it runs
 with UTC): --kdb-utc-offset shifts the q literals.
 
+With --bridge-state, a window QuestDB does not fully hold (before the
+bridge's coverage starts that day, or overlapping a gap it recorded) is not
+compared: the run is logged as NOT COVERED with the reason, not as drift.
+A `day` window then starts where QuestDB is complete for the day.
+
 Usage:
   uv run shadow.py --kdb gw:5010 --queries queries.jsonl --translations translations --out shadow
        [--ids a,b] [--params params.json] [--lag 2m] [--window 15m|day] [--every 15m] [--runs N]
-       [--to 2026-07-02T12:00] [--kdb-utc-offset 0] [--host H]
+       [--to 2026-07-02T12:00] [--kdb-utc-offset 0] [--bridge-state bridge_state.json] [--host H]
 Exit code: 1 if the last run found a difference.
 """
 import argparse
@@ -98,10 +103,48 @@ def fill(text: str, values: dict) -> str:
     return text
 
 
+def covered(state_path: Path, frm, to):
+    """Is [frm, to] fully in QuestDB according to the bridge's coverage? Returns
+    (frm, None) when it is (frm moved up to where QuestDB is complete for a
+    `day` window), else (frm, reason)."""
+    cov = json.loads(state_path.read_text()).get("coverage", {})
+    day = cov.get(f"{frm:%Y-%m-%d}")
+    if not day:
+        return frm, f"the bridge has no record of {frm:%Y-%m-%d}"
+    froms = [dt.datetime.fromisoformat(c["complete_from"]) for c in day.values() if c.get("complete_from")]
+    if len(froms) < len(day):
+        return frm, "the bridge has not received a row of every table yet"
+    complete = max(froms)
+    gaps = [(dt.datetime.fromisoformat(g[0]), dt.datetime.fromisoformat(g[1]))
+            for c in day.values() for g in c.get("gaps", [])]
+    if frm < complete:
+        return frm, f"QuestDB is complete for {frm:%Y-%m-%d} only from {complete.isoformat()}"
+    for g0, g1 in gaps:
+        if g0 < to and g1 > frm:
+            return frm, f"the bridge has a gap from {g0.isoformat()} to {g1.isoformat()}"
+    return frm, None
+
+
 def run_once(a, kdb, db, fetch_csv, queries, trans, params, raw_q):
     now = dt.datetime.now(dt.timezone.utc)
     frm, to = window(a, now)
     run = now.strftime("%Y%m%dT%H%M%S") + f"{now.microsecond // 1000:03d}Z"  # unique per run
+    if a.bridge_state:
+        if a.window == "day":  # the day as far as QuestDB has it
+            cov = json.loads(a.bridge_state.read_text()).get("coverage", {}).get(f"{frm:%Y-%m-%d}", {})
+            starts = [dt.datetime.fromisoformat(c["complete_from"]) for c in cov.values() if c.get("complete_from")]
+            if starts and len(starts) == len(cov):
+                frm = max([frm] + starts)
+        frm, reason = covered(a.bridge_state, frm, to)
+        if reason:
+            line = {"run": run, "from": frm.isoformat(), "to": to.isoformat(), "counts": {"NOT COVERED": 1},
+                    "drift": [], "reason": reason}
+            with open(a.out / "history.jsonl", "a") as f:
+                f.write(json.dumps(line) + "\n")
+            print(json.dumps(line), flush=True)
+            journal.record("shadow", "window not compared: QuestDB does not cover it", subject="migration:shadow",
+                           input={"window": [frm.isoformat(), to.isoformat()]}, note=reason, status="not covered")
+            return True
     rdir = a.out / run
     qv, sv = q_literals(frm, to, a.kdb_utc_offset), sql_literals(frm, to)
     results = []
@@ -162,6 +205,8 @@ def main():
     p.add_argument("--runs", type=int, help="with --every, stop after N runs")
     p.add_argument("--to", help="fixed window end (UTC, ISO), for a re-run or a test")
     p.add_argument("--kdb-utc-offset", type=float, default=0.0, help="hours kdb+ time is ahead of UTC")
+    p.add_argument("--bridge-state", type=Path,
+                   help="the bridge's bridge_state.json: compare only windows QuestDB fully holds")
     p.add_argument("--host", help="QuestDB: host:port or connect string")
     a = p.parse_args()
     if a.window != "day":

@@ -357,7 +357,7 @@ and **proves** the live tables equal the loaded history row by row.
 alongside kdb+ on the live feed:
 
 ```
-kdbmig run bridge --tp tphost:5010 --manifest manifest.json
+kdbmig run bridge --tp tphost:5010 --manifest manifest.json --catch-up-from rdbhost:5011
 ```
 
 The bridge subscribes to your tickerplant as an RDB does (`.u.sub`, then the
@@ -365,12 +365,19 @@ tickerplant's `upd` calls) and writes every update into the loaded tables
 over QWP with the same conversions as the load: the timestamp is the
 tickerplant's date `.u.d` plus the `time` column, exactly as your HDB will
 store that day. End of day moves it to the next date. It is one more
-subscriber, so agree it with the tickerplant's owner. It cannot replay the
-tickerplant log (a file on that host), so updates published while it is
-down are missing: on restart it warns, the shadow comparison (step 4) shows
-the drift, and the day is refilled from the HDB once it is written there
-(`capture export --partitions`, then `load --append`; the replay skill has
-the steps).
+subscriber, so agree it with the tickerplant's owner.
+
+A subscriber only receives what is published after it subscribes. When the
+day is already under way, or after a restart, `--catch-up-from` your RDB
+fills the rest: the bridge subscribes, fetches from the RDB the rows newer
+than the newest one QuestDB holds for today, and skips live rows already
+written, so every row lands once. Without it the bridge says exactly from
+when QuestDB is complete for the day, or which interval it missed, and
+records it in `bridge_state.json`; the shadow comparison (step 4) then
+compares only windows QuestDB fully holds, and the day can be refilled from
+the HDB once it is written there (`capture export --partitions`, then
+`load --append`; the replay skill has the steps). Stop it with SIGTERM to
+the `pid` in its state file.
 
 ### 6. Dashboards
 
@@ -627,7 +634,7 @@ replay comparison caught defects that all loaded the right number of rows
 | `workload/` | workload | query candidates, clients and their roles, `WORKLOAD.md` |
 | `clients/<name>.md` | agent | replacement plan and code for each client application |
 | `permissions/`, `permissions.json`, `permissions.sql` | capture, agent with you, permissions | kdb+ user names and handler source; the reviewed mapping; what is applied |
-| `bridge_state.json` | bridge | rows and last timestamp per table; a clean stop or not |
+| `bridge_state.json` | bridge | per day and table: where QuestDB is complete from and the gaps (`coverage`), rows and messages (kept across restarts), last timestamp; the bridge's `pid`; a clean stop or not |
 | `shadow/` | shadow | each run's results on both sides; `history.jsonl` |
 | `schema.sql` | export_schema | the final QuestDB schema (and access control on Enterprise), replayable |
 
@@ -809,8 +816,11 @@ for a tickerplant as KX's documentation of `u.q` and `tick.q` describes it:
 starts before the next `.u.sub` is answered. QuestDB must then hold exactly
 the published rows of both days (timestamps `.u.d` plus time of day), with
 the history untouched; a day dropped and refilled from the HDB's copy
-(`load --append`) must give the same rows; and a restart after an unclean
-stop must warn of the gap (`BRIDGE OK`).
+(`load --append`) must give the same rows; a restart must warn of the gap
+from the newest row QuestDB holds; and with the day under way (a batch
+published before the bridge subscribed) a start without a catch-up must
+report from when QuestDB is complete, while a start with `--catch-up-from`
+must leave every row in QuestDB exactly once (`BRIDGE OK`).
 
 ```
 uv run tests/clients/test_subscribe.py [host:9000]
@@ -840,6 +850,7 @@ uv run --with pyarrow==26.0.1 --with numpy==2.5.5 python3 tests/unit/test_journa
 python3 tests/unit/test_workload.py
 uv run --with pyarrow==26.0.1 python3 tests/unit/test_permissions.py
 python3 tests/unit/test_idioms.py
+uv run --with pyarrow==26.0.1 --with numpy==2.5.5 python3 tests/unit/test_shadow_coverage.py
 ```
 
 The first decodes and encodes every byte example on KX's serialization
@@ -988,9 +999,11 @@ for them.
   `tick.q` and is tested against a stand-in written from that
   documentation; a tickerplant customised away from it (another `upd`
   signature, no `time` column first, a different end of day) needs the
-  bridge adapted. It does not replay the tickerplant log: a missed day is
-  refilled from the HDB, by day for tables partitioned by day, by whole
-  partition otherwise.
+  bridge adapted. It does not replay the tickerplant log: it catches up
+  from an RDB, or a missed day is refilled from the HDB, by day for tables
+  partitioned by day, by whole partition otherwise. The catch-up matches
+  rows by their designated timestamp, which assumes two tickerplant
+  messages of one table never carry the same time.
 - Permissions: `verify` proves that QuestDB does what `permissions.json`
   says; that the spec matches what the kdb+ handlers did rests on the
   review with you, since checking it in kdb+ would mean logging in as each

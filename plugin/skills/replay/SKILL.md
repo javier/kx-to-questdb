@@ -61,7 +61,8 @@ the loaded tables over QWP, converted with the manifest's rules, so today
 lands next to the history:
 
 ```
-kdbmig run bridge --tp tphost:5010 --manifest manifest.json [--tables trade,quote] [--syms ...]
+kdbmig run bridge --tp tphost:5010 --manifest manifest.json [--tables trade,quote] [--syms ...] \
+  [--catch-up-from rdbhost:5011]
 ```
 
 - It is one more subscriber: agree it with the tickerplant's owner (it
@@ -70,11 +71,27 @@ kdbmig run bridge --tp tphost:5010 --manifest manifest.json [--tables trade,quot
 - Timestamps are `.u.d` plus the `time` column (the tickerplant's time of
   day), as the HDB stores them, so live rows equal what a load of that day
   gives. End of day (`.u.end`) moves to the next date; nothing else to do.
-- It keeps `bridge_state.json` (rows and last timestamp per table). It has
-  no log to replay (the tickerplant's log is a file on its host), so rows
-  published while it is down are missing; on the next start it warns when
-  the state shows an unfinished day, and the shadow comparison
-  (`/kdb-to-questdb:validate`, shadow) shows the drift.
+- A subscriber only receives what is published after it subscribes. When
+  the day is already under way (any start after the open, and every
+  restart), ask for the RDB's host and port and pass `--catch-up-from`: the
+  bridge subscribes, fetches from the RDB the rows newer than the newest
+  one QuestDB holds for today, and skips live rows the catch-up already
+  wrote, so QuestDB has every row once. Any process holding today's tables
+  works (a tickerplant that keeps rows, a chained tickerplant).
+- Without a catch-up source it says exactly what QuestDB lacks: "complete
+  for <day> from <time> on" at the first live row, or, on a restart, the
+  gap since the newest row QuestDB holds (read from QuestDB, not from the
+  state file). Tell the user, and journal it.
+- `bridge_state.json` holds, per day and table, `coverage` (where QuestDB
+  is complete from, and the gaps), the day's counters (kept across
+  restarts) and the bridge's `pid`. Give it to the shadow comparison
+  (`--bridge-state`), so windows QuestDB does not fully hold are not
+  compared.
+- Stop it with SIGTERM (or Ctrl+C) to the `pid` in the state file: it
+  flushes, writes `clean_stop: true` and prints `bridge: stopped` with the
+  day's totals. Not the `kdbmig` or `uv` wrapper around it, and not SIGKILL,
+  which stops it mid-batch (the next start reports the gap from QuestDB's
+  newest row).
 
 Refill a day the bridge missed, once that day is in the HDB (tables
 partitioned by day):

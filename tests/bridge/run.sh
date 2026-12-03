@@ -47,7 +47,7 @@ done
 python3 -I "$S/load.py" --manifest "$W/refill/mig/manifest.json" --append --host "$HOST"
 "$UV" run -q "$T/check.py" "$W" "$HOST"
 
-# an unclean stop leaves a gap: the next start must say so
+# a restart later the same day leaves a gap: the next start must say so, from where QuestDB really stops
 kill $FAKE
 rm -f "$W/port"
 "$UV" run -q --with numpy==2.5.5 python3 "$T/fake_tp.py" serve "$W/port" --quiet &
@@ -57,5 +57,37 @@ python3 -I -c "import json; p='$W/state.json'; s=json.load(open(p)); s.update(cl
 OUT="$("$UV" run -q "$S/bridge.py" --tp "127.0.0.1:$(cat "$W/port")" --manifest "$W/mig/manifest.json" \
   --state "$W/state.json" --host "$HOST" --max-seconds 1)"
 echo "$OUT"
-echo "$OUT" | grep -q "^WARNING .*did not stop cleanly" || { echo "no gap warning"; exit 1; }
+echo "$OUT" | grep -q "^WARNING brt_trade: QuestDB has 2026-07-02 up to 2026-07-02T09:02:02.000002+00:00; rows published after that until this restart are missing" \
+  || { echo "no gap warning from QuestDB's newest row"; exit 1; }
+kill $FAKE
+
+# a start with the day under way (batch 0 of 2026.07.02 went out before the bridge subscribed)
+reset_live() {  # back to the loaded history: drop the live days
+  for t in brt_trade brt_quote; do
+    curl -sS -o /dev/null -G --data-urlencode "query=ALTER TABLE $t DROP PARTITION LIST '2026-07-02', '2026-07-03'" "http://$HOST/exec"
+  done
+}
+midday() {  # start a stand-in that published batch 0 before anyone subscribed
+  rm -f "$W/port"
+  "$UV" run -q --with numpy==2.5.5 python3 "$T/fake_tp.py" serve "$W/port" --midday &
+  FAKE=$!
+  for _ in $(seq 1 100); do [ -s "$W/port" ] && break; sleep 0.1; done
+}
+# without a catch-up source: QuestDB lacks batch 0, and the bridge says from when it is complete
+reset_live
+midday
+OUT="$("$UV" run -q "$S/bridge.py" --tp "127.0.0.1:$(cat "$W/port")" --manifest "$W/mig/manifest.json" \
+  --state "$W/state_midday.json" --host "$HOST" --max-seconds 5)"
+echo "$OUT"
+kill $FAKE
+echo "$OUT" | grep -q "^WARNING brt_trade: QuestDB is complete for 2026-07-02 from 2026-07-02T09:01:00+00:00 on" \
+  || { echo "no 'complete from' warning"; exit 1; }
+python3 -I -c "import json,sys; c=json.load(open('$W/state_midday.json'))['coverage']['2026-07-02']['brt_trade']; sys.exit(0 if c=={'complete_from': '2026-07-02T09:01:00+00:00', 'gaps': []} else c)"
+# with --catch-up-from (here the stand-in keeps the day's rows, as an RDB): every row, once
+reset_live
+midday
+"$UV" run -q "$S/bridge.py" --tp "127.0.0.1:$(cat "$W/port")" --manifest "$W/mig/manifest.json" \
+  --catch-up-from "127.0.0.1:$(cat "$W/port")" --state "$W/state_catchup.json" --host "$HOST" --max-seconds 5
+"$UV" run -q "$T/check.py" "$W" "$HOST" "$W/state_catchup.json"
+python3 -I -c "import json,sys; c=json.load(open('$W/state_catchup.json'))['coverage']['2026-07-02']['brt_trade']; sys.exit(0 if c=={'complete_from': '2026-07-02T00:00:00+00:00', 'gaps': []} else c)"
 echo "BRIDGE OK"

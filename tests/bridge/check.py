@@ -11,6 +11,7 @@ import sys
 import questdb
 
 W, HOST = sys.argv[1], sys.argv[2]
+STATE = sys.argv[3] if len(sys.argv) > 3 else f"{W}/state.json"
 exp = json.load(open(f"{W}/expected.json"))
 cols = {"brt_trade": "sym, price, size, side", "brt_quote": "sym, bid, ask, bsize, asize"}
 with questdb.connect(f"ws::addr={HOST};") as db:
@@ -25,6 +26,6 @@ with questdb.connect(f"ws::addr={HOST};") as db:
         days = db.query(f"SELECT timestamp_floor('d', time) d, count() n FROM {t} WHERE time >= '2026-07-02' "
                         f"ORDER BY d").to_arrow().to_pylist()
         print(t, "live rows per day:", [(str(d["d"])[:10], d["n"]) for d in days])
-state = json.load(open(f"{W}/state.json"))
+state = json.load(open(STATE))
 assert state["clean_stop"] and state["date"] == "2026-07-03", state
 print("bridge: every published row in QuestDB, both days, history untouched")

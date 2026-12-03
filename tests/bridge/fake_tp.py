@@ -13,7 +13,14 @@ soon as a table is subscribed, before the next .u.sub is answered, as a live
 tickerplant would. Two days are published: three batches on 2026.07.02, end
 of day, two batches on 2026.07.03.
 
-  fake_tp.py serve PORTFILE [--quiet]      (--quiet: answer, publish nothing)
+  fake_tp.py serve PORTFILE [--quiet] [--midday]
+                                           (--quiet: answer, publish nothing;
+                                           --midday: the day's first batch was
+                                           published before anyone subscribed.
+                                           The process also keeps the day's rows,
+                                           as an RDB does, and answers
+                                           `select from t [where time > 0D..]`
+                                           for the bridge's catch-up)
   fake_tp.py history DIR                   a day of history (2026.07.01) as
                                            capture would export it, and meta/
   fake_tp.py expected FILE                 the rows QuestDB must hold for the
@@ -71,6 +78,36 @@ def empty(table):
     return QTable([c for c, _ in SCHEMA[table]], cols)
 
 
+PUBLISHED = {t: [] for t in SCHEMA}  # (day, k) published so far, the RDB side of this process
+LOCK = threading.Lock()
+
+
+def rdb_select(t, after_ns):
+    """select from t [where time > after]: the current day's (2026.07.02) published rows."""
+    with LOCK:
+        items = [it for it in PUBLISHED[t] if it[0] == dt.date(2026, 7, 2)]
+    parts = [batch(t, *it) for it in items]
+    cols = []
+    for j, (_, qt) in enumerate(SCHEMA[t]):
+        vals = [v for p in parts for v in (list(p.data[j].data) if qt in "sc" else p.data[j].data.tolist())]
+        cols.append(vals)
+    keep = [i for i, tm in enumerate(cols[0]) if after_ns is None or tm > after_ns]
+    out = []
+    dtypes = {"n": np.int64, "f": np.float64, "i": np.int32, "j": np.int64}
+    for (_, qt), vals in zip(SCHEMA[t], cols):
+        v = [vals[i] for i in keep]
+        out.append(QVector("s", v) if qt == "s" else QVector("c", "".join(v)) if qt == "c"
+                   else QVector(qt, np.array(v, dtypes[qt])))
+    return QTable([c for c, _ in SCHEMA[t]], out)
+
+
+def timespan_ns(text):
+    """0D09:01:00.000002000 -> ns of the day."""
+    h, m, s = text[2:].split(":")
+    sec, frac = (s.split(".") + ["0"])[:2]
+    return ((int(h) * 60 + int(m)) * 60 + int(sec)) * 10**9 + int(frac.ljust(9, "0"))
+
+
 def recv_exact(s, n):
     buf = b""
     while len(buf) < n:
@@ -81,18 +118,24 @@ def recv_exact(s, n):
     return buf
 
 
-def serve_one(s, quiet):
+def serve_one(s, quiet, midday):
     with s:
         while recv_exact(s, 1) != b"\x00":
             pass
         s.sendall(bytes([3]))
         subscribed = []
 
+        def send_upd(t, item):
+            with LOCK:
+                if item not in PUBLISHED[t]:
+                    PUBLISHED[t].append(item)
+            s.sendall(encode([QAtom("s", "upd"), QAtom("s", t), batch(t, *item)], msg_type=0))
+
         def publish(t, upto=None):
-            for item in PLAN[:upto]:
+            for item in PLAN[1 if midday else 0:upto]:  # --midday: batch 0 went out before anyone subscribed
                 if item[0] == "end":
                     continue
-                s.sendall(encode([QAtom("s", "upd"), QAtom("s", t), batch(t, *item)], msg_type=0))
+                send_upd(t, item)
 
         while True:
             try:
@@ -116,17 +159,24 @@ def serve_one(s, quiet):
                                 s.sendall(encode(msg, msg_type=0))
                                 continue
                             for tt in subscribed:
-                                s.sendall(encode([QAtom("s", "upd"), QAtom("s", tt), batch(tt, *item)], msg_type=0))
+                                send_upd(tt, item)
+            elif text.startswith("select from ") and text.split()[2] in SCHEMA:
+                words = text.split()
+                after = timespan_ns(words[-1]) if "where" in words else None
+                s.sendall(encode(rdb_select(words[2], after), msg_type=2))
             else:
                 s.sendall(encode_error(f"fake tickerplant has no answer for: {text or req!r}"))
 
 
-def serve(portfile, quiet):
+def serve(portfile, quiet, midday):
+    if midday:
+        for t in SCHEMA:
+            PUBLISHED[t].append(PLAN[0])
     srv = socket.create_server(("127.0.0.1", 0))
     Path(portfile).write_text(str(srv.getsockname()[1]))
     while True:
         conn, _ = srv.accept()
-        threading.Thread(target=serve_one, args=(conn, quiet), daemon=True).start()
+        threading.Thread(target=serve_one, args=(conn, quiet, midday), daemon=True).start()
 
 
 def write_day(out, day, batches):
@@ -181,7 +231,7 @@ def expected(path):
 if __name__ == "__main__":
     cmd = sys.argv[1]
     if cmd == "serve":
-        serve(sys.argv[2], "--quiet" in sys.argv)
+        serve(sys.argv[2], "--quiet" in sys.argv, "--midday" in sys.argv)
     elif cmd == "history":
         history(sys.argv[2])
     elif cmd == "expected":
