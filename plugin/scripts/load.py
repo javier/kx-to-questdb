@@ -30,9 +30,11 @@ def day_ns(date: str) -> int:
     return (d - dt.date(1970, 1, 1)).days * 86_400 * 10**9
 
 
-def expr(col: dict, date) -> str:
+def expr(col: dict, date, load_ts: str = None) -> str:
     src = ident(col["name"])
     conv, target, mult = col["conv"], col["target"], col.get("mult", 1)
+    if conv == "load_time":  # added by assess (as_of): not in the export
+        return f"CAST({literal(load_ts)} AS {target})"
     # INT * INT is 32-bit in QuestDB and overflows: widen before scaling
     scaled = src if mult == 1 else f"CAST({src} AS LONG) * {mult}"
     if conv == "copy":
@@ -78,10 +80,10 @@ def create_sql(name: str, t: dict, index: str) -> str:
     return sql
 
 
-def insert_sql(name: str, t: dict, f: dict) -> str:
+def insert_sql(name: str, t: dict, f: dict, load_ts: str) -> str:
     path = f.get("staged") or f["path"]
     cols = ", ".join(ident(c["name"]) for c in t["columns"])
-    exprs = ", ".join(expr(c, f.get("date")) for c in t["columns"])
+    exprs = ", ".join(expr(c, f.get("date"), load_ts) for c in t["columns"])
     return f"INSERT INTO {ident(name)} ({cols}) SELECT {exprs} FROM read_parquet({literal(path)})"
 
 
@@ -106,7 +108,9 @@ def main() -> None:
         if (only and name not in only) or t.get("skip"):
             continue
         ddl = create_sql(name, t, a.index)
-        inserts = [insert_sql(name, t, f) for f in t["files"]]
+        # one value for every row of this load: the as_of of tables without a time column
+        load_ts = dt.datetime.now(dt.timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z")
+        inserts = [insert_sql(name, t, f, load_ts) for f in t["files"]]
         if a.dry_run:
             print(ddl + ";")
             for s in inserts:

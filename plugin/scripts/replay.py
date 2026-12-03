@@ -89,6 +89,9 @@ def to_python(arr, col, date):
 def ticks(name, live, t, order, root, lo, hi, shift):
     cols = t["columns"]
     dcol = next(c for c in cols if c["name"] == t["designated"])
+    if dcol.get("synthetic"):
+        sys.exit(f"{name}: no time column of its own ({dcol['name']} was added at load): "
+                 f"reference data, not a feed; it is not replayed")
     for f in t["files"]:
         date = f.get("date")
         if date:

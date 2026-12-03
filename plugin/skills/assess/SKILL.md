@@ -47,8 +47,14 @@ fetch `assessment.md` and `manifest.json` back to read them.
 Read `assessment.md` and bring these to the user as decisions, with the
 script's choice as the default:
 
-- Designated timestamp per table, and tables with none (kept as plain
-  tables: reference data, dictionaries).
+- Designated timestamp per table. A table with no time column of its own
+  (reference data, dictionaries, state tables) gets `as_of`, the load time,
+  marked `(added)`: every table is then WAL and partitioned, as QuestDB
+  recommends. Ask whether the table has a key (`sym` for instruments, `user`
+  for accounts); if so, propose `"dedup_keys": ["as_of", "<key>"]` so
+  reloading a snapshot replaces its rows. A plain table without a designated
+  timestamp only on the user's explicit request (`"designated": "none"`),
+  with the reason recorded: QuestDB discourages it.
 - Export not sorted by the designated timestamp (usually `p#sym` HDBs):
   translations will need `ORDER BY sym, time` where q returns table order.
   Confirm the export's order is the order of the tables the q queries run

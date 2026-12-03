@@ -81,7 +81,7 @@ def main() -> None:
         if (only and name not in only) or t.get("skip"):
             continue
         steps = {c["name"]: c["stage"] for c in t["columns"] if c.get("stage")}
-        qtypes = {c["name"]: c["q"] for c in t["columns"]}
+        qtypes = {c["name"]: c["q"] for c in t["columns"] if not c.get("synthetic")}  # as_of: not in the source
         written = kept = 0
         for f in t["files"]:
             if not f.get("staged"):

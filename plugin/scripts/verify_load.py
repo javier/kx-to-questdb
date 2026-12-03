@@ -251,11 +251,12 @@ def close(a, b) -> bool:
 
 
 def verify_table(db, root, name, t):
-    accs = [Acc(c) for c in t["columns"]]
+    cols = [c for c in t["columns"] if not c.get("synthetic")]  # as_of is not in the export
+    accs = [Acc(c) for c in cols]
     rows = 0
     for f in t["files"]:
         tbl = pq.read_table(root / (f.get("staged") or f["path"]),
-                            columns=[c["name"] for c in t["columns"]])
+                            columns=[c["name"] for c in cols])
         rows += tbl.num_rows
         for acc in accs:
             if acc.k == "other":
@@ -271,7 +272,7 @@ def verify_table(db, root, name, t):
     if got[0] != rows:
         problems.append({"column": "*", "stat": "rows", "export": rows, "questdb": got[0]})
     expect = {acc.col["name"]: acc.result() for acc in accs}
-    targets = {c["name"]: c["target"] for c in t["columns"]}
+    targets = {c["name"]: c["target"] for c in cols}
     for (cname, stat), v in zip(keys[1:], got[1:]):
         e = expect[cname].get(stat)
         if targets[cname] == "FLOAT" and stat in ("min", "max") and e is not None and v is not None:

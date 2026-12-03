@@ -127,7 +127,17 @@ is specific to coming from kdb+.
 - In SQL, `INT * INT` stays 32-bit and overflows silently (a q time in ms
   times 1,000,000). Widen to LONG before scaling.
 - Never pick a designated timestamp that has nulls: QuestDB rejects those
-  rows. Keep such tables (reference data) as plain tables.
+  rows.
+- Every table gets a designated timestamp: QuestDB discourages plain tables
+  (no WAL, no partitions, no DEDUP). A table with no usable time column of
+  its own (reference data such as instruments or accounts, state tables)
+  gets `as_of`, the time it was loaded, as its designated timestamp,
+  `PARTITION BY YEAR`. All rows of one load share it, so they keep the
+  export's order. `as_of` is not a q column: translations never return it
+  (name q's columns instead of `SELECT *`), and when a table holds several
+  snapshots (reloaded with `--append`), read the latest with
+  `LATEST ON as_of PARTITION BY <key>`. `DEDUP UPSERT KEYS(as_of, <key>)`
+  in overrides.json makes reloading the same snapshot replace rows.
 - Verify a load column by column against the export (exact checksums for
   integers and temporals), not by row counts or spot checks: both bugs
   above loaded the right number of rows.

@@ -90,6 +90,10 @@ The prompt names a migration directory and a list of query ids. In it:
   designated timestamp order, ties in load order. When `assessment.md` says
   the export is not sorted by the designated timestamp (for example parted
   on sym), add the ORDER BY that reproduces q's order.
+- A column `assessment.md` marks `(added)`, normally `as_of`, is not in q:
+  never return it. Name q's columns instead of `SELECT *` on such a table.
+  When the table holds more than one snapshot (`count_distinct(as_of)` > 1),
+  read the latest: `LATEST ON as_of PARTITION BY <key>`.
 - An HDB select includes the virtual `date` column when the q query selects
   all columns or names `date`; QuestDB has no such column. Derive it from the
   designated timestamp (`CAST(timestamp_floor('d', ts) AS DATE) AS date`, or

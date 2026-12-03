@@ -244,6 +244,13 @@ time-of-day column combined with the partition date), partitioning from
 rows per day, the row order of the export, and per column the QuestDB type
 and the conversion. It writes `assessment.md`.
 
+Every table gets a designated timestamp, as QuestDB recommends (a table
+without one has no WAL, no partitions and no deduplication). Reference and
+state tables with no time column of their own, such as instruments or
+accounts, get `as_of`: when that snapshot was loaded. Translations never
+return it, since q has no such column; with `"dedup_keys": ["as_of", "sym"]`
+a reload of the same snapshot replaces its rows.
+
 **You decide**, with the agent: which timestamp each table is keyed on, SYMBOL
 or VARCHAR for high-cardinality symbols, partitioning, which tables to skip,
 and whether your queries rely on the export's row order. Decisions go in

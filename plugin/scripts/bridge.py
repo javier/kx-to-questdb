@@ -110,6 +110,10 @@ class Bridge:
         for t in wanted:
             if t not in self.plans or self.plans[t].get("skip"):
                 sys.exit(f"bridge: {t} is not a planned table in the manifest")
+            if any(c.get("synthetic") and c["name"] == self.plans[t]["designated"]
+                   for c in self.plans[t]["columns"]):
+                sys.exit(f"bridge: {t} has no time column of its own (its as_of was added at load): "
+                         f"reference data, not a tickerplant table")
             r = kdb.query(f".u.sub[`{t};{syms}]")
             if not (isinstance(r, list) and len(r) == 2 and isinstance(r[1], QTable)):
                 sys.exit(f"bridge: .u.sub[`{t};...] returned {type(r).__name__}, not (table; schema)")

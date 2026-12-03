@@ -233,6 +233,10 @@ def plan_table(name, files, source, copy_root, meta, args, overrides):
 
     # designated timestamp
     designated = tov.get("designated", "auto")
+    if designated in (None, "none"):
+        designated = None
+        notes.append("no designated timestamp (overrides.json): a plain table is not WAL, has no "
+                     "partitions and no DEDUP; QuestDB discourages it")
     if designated == "auto":
         def pick(cands):
             # QuestDB rejects rows with a null designated timestamp: never pick one
@@ -245,7 +249,24 @@ def plan_table(name, files, source, copy_root, meta, args, overrides):
         designated = (pick([c for c in columns if c["q"] == "p" and c["target"] == "TIMESTAMP_NS"])
                       or pick([c for c in columns if c["conv"] == "date_plus"])
                       or pick([c for c in columns if c["target"] in ("TIMESTAMP_NS", "TIMESTAMP")]))
-    if designated:
+        if not designated:
+            # reference and state tables: QuestDB wants every table WAL, partitioned and
+            # dedup-capable, which needs a designated timestamp. Add one: when this
+            # snapshot was loaded. One load = one value, so rows keep the export's order.
+            names = {c["name"] for c in columns}
+            designated = "as_of" if "as_of" not in names else "kdbmig_as_of"
+            columns.append({"name": designated, "q": "", "attr": "", "target": "TIMESTAMP",
+                            "conv": "load_time", "synthetic": True,
+                            "notes": ["added by the migration (not in q): when this snapshot was loaded"]})
+            notes.append(f"no time column of its own: {designated} (the load time) added as the designated "
+                         f"timestamp, so the table is WAL and partitioned like the others. Translations never "
+                         f"return {designated}; a reload with --append adds a snapshot, read the latest with "
+                         f"LATEST ON {designated} PARTITION BY <key>. Give dedup_keys [{designated}, <key>] in "
+                         f"overrides.json to make reloading the same snapshot replace rows")
+    synthetic = any(c.get("synthetic") and c["name"] == designated for c in columns)
+    if designated and synthetic:
+        order = "table"
+    elif designated:
         dcol = next(c for c in columns if c["name"] == designated)
         if dcol["target"] not in ("TIMESTAMP_NS", "TIMESTAMP"):
             sys.exit(f"table {name}: designated column {designated} is {dcol['target']}")
@@ -273,6 +294,8 @@ def plan_table(name, files, source, copy_root, meta, args, overrides):
         order = "table"
 
     partition_by = tov.get("partition_by")
+    if designated and synthetic and not partition_by:
+        partition_by = "YEAR"
     if designated and not partition_by:
         ndays = len({e["date"] for e in entries if e["date"]}) or None
         if ndays is None:
@@ -323,7 +346,7 @@ def report(manifest: dict) -> str:
             out.append(f"- {n}")
         out += ["", "| column | q type | attr | QuestDB | load | notes |", "|---|---|---|---|---|---|"]
         for c in t["columns"]:
-            q = f"{c['q']} ({Q_NAMES.get(c['q'], '?')})"
+            q = "(added)" if c.get("synthetic") else f"{c['q']} ({Q_NAMES.get(c['q'], '?')})"
             load = c["conv"] + (f" x{c['mult']}" if c.get("mult", 1) != 1 else "")
             if c.get("stage"):
                 load += f", restage {c['stage']}"
