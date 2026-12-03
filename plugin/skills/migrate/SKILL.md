@@ -137,6 +137,16 @@ Scripts run with `kdbmig run <script> [args]` from the migration directory
 
 - The model never moves or transforms data. Every load, conversion and
   comparison is a script; if a script is wrong, fix the script and rerun it.
+- Ask only what you cannot find out. Connect, discover and measure first;
+  put each question with the facts that decide it (row counts, where kdb+
+  runs, an estimate) and your recommended answer; when the answer is
+  obvious, state it and go on. The README's "What the agent will ask you"
+  lists the questions a user prepares for: keep to them.
+- Never ask the user to type q or run a command the plugin can run itself
+  over its connections (the listener, a reference, a check).
+- Never read the plugin's script sources to learn how a step works: the
+  skills describe it. If a skill leaves something out, say so in the
+  journal, so it can be fixed.
 - A translation is done when the harness passes it against real kdb+
   output. If the reference came from somewhere else (another engine, a
   hand-written expectation), say so in the report: it must be checked

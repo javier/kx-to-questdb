@@ -46,7 +46,7 @@ plugin's capture step does that; see [Limits](#limits-and-open-items)).
 
 ## Contents
 
-1. [Quick start](#quick-start)
+1. [Quick start](#quick-start), with [what the agent will ask you](#what-the-agent-will-ask-you)
 2. [A migration, step by step](#a-migration-step-by-step)
 3. [Results](#results)
 4. [How it works](#how-it-works)
@@ -134,6 +134,60 @@ translation (an `ORDER BY` added for q's table order, a port, a skip, a
 type or partitioning choice) carries a note. Scripts record their own
 actions, also when they run on a remote host; the agent records its
 decisions and yours with `kdbmig journal add`.
+
+### What the agent will ask you
+
+Have these answers at hand, or the names of the people who have them. The
+agent works out what it can from kdb+ and QuestDB first (it connects,
+reads `meta` and row counts) and asks only what it cannot know; where a
+default is shown, it recommends that unless you say otherwise.
+
+**Capture**
+
+| Question | What decides it | Default |
+|---|---|---|
+| Which kdb+ process to capture from? | The one holding the history and the q functions: the HDB, or a gateway that sees it. The tickerplant and RDB are asked for later, for the parallel run. | the HDB |
+| (Only if a plain login fails) Is kdb+ on TLS, and with which CA? | What your q clients set (`KX_SSL_CA_CERT_FILE`, `SSL_VERIFY_SERVER`). | |
+| (Only if not obvious) Pull the data over IPC, or export on the kdb+ host? | Rows, row width and the network: the agent shows its estimate. | IPC when kdb+ is close or the estimate is under 10 minutes |
+| Where does the list of q queries come from? | If nobody has it: log a day of real traffic (next row). Otherwise your gateway code, dashboards, scripts. | log the traffic |
+| Where may the listener log, and for how long? | A replica, a test gateway, the HDB or RDB clients query; never a primary tickerplant. One business day; scheduled weekly or month-end jobs separately. | an HDB or replica, one day |
+| A query writes a table (an end of day job): run it on a copy of the HDB, use its past output, or translate only? | How fast a scratch q process can load the HDB, and whether the job's output for a past date exists. | its past output when there is one |
+| Logins of a few entitled users? | Only if queries filter by user (`.z.u`): their own results become the reference for their row filters. | optional |
+
+**Assess**
+
+| Question | What decides it | Default |
+|---|---|---|
+| Which tables does the tickerplant publish? | They are partitioned by day at most, so a day can be reloaded after an outage of the bridge. | |
+| Which timestamp is each table keyed on? | Usually `date` plus the `time` column. Tables without one get `as_of`, their load time. | the script's pick |
+| Do reference tables have a key (`sym`, `user`)? | With a key, reloading a snapshot replaces its rows. | |
+| Partitioning | Rows per day (30 to 80M rows per partition is the sweet spot), and your retention by day. | DAY for live tables, else the rows rule |
+| SYMBOL or VARCHAR for near-unique symbols (order ids)? | Distinct values compared with rows. | VARCHAR when nearly unique |
+| Do your users rely on q's table order (sym, then time)? | Whether code reads rows in order without sorting. | yes: translations add `ORDER BY sym, time` |
+
+**Translate and validate**
+
+| Question | What decides it | Default |
+|---|---|---|
+| Review each Python port, and the table each writing port creates | Ports are code that runs against your QuestDB. | |
+| What remains after the fix rounds | The agent classifies each failure; some need knowledge of your environment. | |
+
+**Replay and the parallel run**
+
+| Question | What decides it | Default |
+|---|---|---|
+| What do your RDB or CEP processes compute live (bars, last value per key)? | They become materialized views. | the shapes the logged queries ask for |
+| Start the bridge, with which RDB to catch up from? | The tickerplant owner agrees to one more subscriber; the RDB fills the day so far. | yes, with the RDB |
+| Which queries to compare live, how often? | Queries on today's data; a window ending a minute or two before now. | 5 minute windows, every 5 minutes |
+
+**Clients, dashboards, permissions, finish**
+
+| Question | What decides it | Default |
+|---|---|---|
+| Language and owner of each client program | Its replacement is drafted in that language. | |
+| Where does the tickerplant's data come from? | The feed handler becomes a QWP sender in that program. | |
+| Approve the access mapping (Enterprise) | Which kdb+ rules map, which cannot (listed with what they leave open). An admin gets what the log shows they did. | |
+| Drop the migration's scratch tables (`kdbmig_*`)? | Nothing of yours is named `kdbmig_`. | yes |
 
 ---
 
