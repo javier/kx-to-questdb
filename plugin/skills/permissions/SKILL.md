@@ -46,7 +46,23 @@ Read the handlers and the entitlement data, then write `permissions.json`
   optionally a table-name column). Entitlements may name groups.
 - `unmapped`: every rule with no QuestDB equivalent, with the reason:
   time-of-day limits, query rewriting, throttling, logging, calls to an
-  external entitlement service. These go to the report for a person.
+  external entitlement service, and rules on which functions a role may
+  call (QuestDB grants work on tables, views and columns: a user who can
+  read a table can run any SELECT on it). Say what the nearest mapping is
+  and what it leaves open (for example: traders lose `riskEod`, but can
+  still compute breaches from the rows they may read). These go to the
+  report for a person.
+- A kdb+ "admin" whose handler lets them run anything maps to what they
+  actually did, not to `DATABASE ADMIN`: in kdb+ that is a query
+  privilege, while QuestDB's database admin also creates and drops tables
+  and manages users. Read the workload log: if they only ran selects,
+  grant `SELECT` on every table (and the views); add write grants only for
+  writes the log shows. Propose `DATABASE ADMIN` only for the people who
+  will administer QuestDB, and say why.
+- Async messages: a `.z.pg` check applies to synchronous calls only. If the
+  process leaves `.z.ps` at its default, any user can run any q
+  asynchronously. Report that as a finding about the current estate; it is
+  not reproduced in QuestDB, which checks every statement.
 
 Review it with the user line by line, and journal it:
 `kdbmig journal add --step permissions --actor user --subject permission:mapping

@@ -425,6 +425,7 @@ plus whatever you add:
 | Feed handler calling `.u.upd` | A QWP sender in the same program, one row per tick, DEDUP keys so a resend does not duplicate |
 | Subscriber (`.u.sub` and an `upd` callback) | Polling over QWP with `kdbmig/subscribe.py`: each new row handed over once, including late and same-timestamp rows within a lookback window. QuestDB has no push: latency is the poll interval |
 | Query client | The validated SQL, over QWP with bind parameters |
+| Query client of a user with entitlements | The same SQL on the row-filtered views (`rls_<table>`, step 8): it fails until those exist, never falls back to the whole table |
 | BI tools | PGWire |
 | Gateway | Usually not needed: one table spans today and history |
 

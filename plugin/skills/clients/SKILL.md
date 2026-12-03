@@ -31,11 +31,28 @@ and write `clients/<name>.md` with the plan and the code sketch.
 |---|---|---|
 | Feed handler: async `.u.upd[table; data]` to a tickerplant | A QWP sender in the same program: one row per tick, `at=` the event timestamp | Create the table first from the migrated schema (do not let the sender create it). Declare `DEDUP UPSERT KEYS` on the designated timestamp plus the tick's identity, so a resend after a reconnect does not duplicate rows. The WAL replaces the tickerplant log; on Enterprise, `sf_dir` buffers to disk through outages |
 | Subscriber: `.u.sub` then an `upd` callback (RDB, CEP, client screens) | `kdbmig.subscribe.Subscriber`: polls the table over QWP and hands each new row over once | QuestDB has no push. Latency is the poll interval (500 ms by default). Choose a key that identifies a row and a lookback longer than the latest a row arrives; rows later than that are missed, so say what the feed's worst case is. State kept in the RDB (bars, last value per key) usually becomes a materialized view instead (replay skill) |
-| Query client: sync q queries | The validated SQL from `translations/`, over a QWP query with bind parameters | Parameters bind as `$1`, `$2`; never format values into the SQL text |
+| Query client: sync q queries | The validated SQL from `translations/`, over a QWP query with bind parameters | Parameters bind as `$1`, `$2`; never format values into the SQL text. A parameter that cannot bind (a `SAMPLE BY` stride, an identifier) is checked against a fixed set before it goes into the text |
+| Query client of an entitled user (the q filters by `.z.u`) | The same SQL reading the row-level views (`rls_<table>`, permissions skill) instead of the tables | Fail closed: until the permissions step has created the views, the client errors ("table does not exist") rather than returning every row. Never write it against the base tables "until permissions is done" |
 | BI tool or `psql` | PGWire on port 8812 (Enterprise grants `PGWIRE`) | QWP for applications; PGWire only where a tool needs it |
 | KX Dashboards | Web Console notebooks (dashboards skill) | |
 | Gateway that routes RDB and HDB queries | Usually nothing: one QuestDB table spans today and history | Its own logic (entitlements, joins across processes) moves as translations, ports or the permissions mapping |
 | Other async calls | Review each: a write becomes a sender or SQL, a notification has no equivalent | |
+
+## Entitled and full-access callers
+
+When the kdb+ side filters by user (an entitlement table read through
+`.z.u`), a shared query module must choose what each caller reads: entitled
+users the `rls_` views, full-access accounts (services, admins with a grant
+on the tables) the tables. Pass that choice in explicitly (a parameter or
+the connecting user's role), never default to the base tables: a default to
+the tables is an entitlement breach the day a trader's client uses it.
+Put at the top of each entitled user's plan, before any code: "Do not
+deploy before the permissions step has created this user's row filters."
+
+Q clients that only read can also stay in q for a while: q's `.Q.hg` can
+call QuestDB's REST endpoint (`/exec`, JSON) and `.j.k` parses the result.
+Fine for small reads; mention it as a stopgap, with QWP in the client's
+language as the target.
 
 ## Code
 
