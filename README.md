@@ -606,7 +606,7 @@ for them.
 | `plugin/scripts/` | `capture` (and `q/kdbmig_capture.q`), `assess`, `stage`, `load`, `verify_load`, `harness`, `qsql`, `qpy`, `replay`, `convert_dashboard`, `fill_translations`, and the `kdbmig/` library |
 | `.claude-plugin/marketplace.json` | Marketplace entry for installing from this repository |
 | `tests/synthetic/`, `tests/schema2/` | Fixture generators, blind translations, end to end runners |
-| `tests/unit/` | IPC decoder checked against the byte examples in KX's serialization docs, and decompression against messages compressed by javakdb |
+| `tests/unit/` | IPC decoder checked against the byte examples in KX's serialization docs, decompression against messages compressed by javakdb, and TLS against a local server that speaks the kdb+ handshake |
 | `examples/taq/` | TAQ as a plugin migration: overrides, views, parameters, assessment, verify report, dashboards fixture, runners |
 | `translations/` | TAQ translation sets (`v0-blind`, `v1`, held-out with and without the skill) and the agents' notes |
 | `heldout/` | The 21 held-out q queries, metadata, and their q-semantics DuckDB references |
