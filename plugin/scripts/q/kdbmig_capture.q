@@ -49,10 +49,18 @@
 .kdbmig.fname:{s:string x; $["."=first s; 1_s; s]};
 .kdbmig.pstr:{s:string x; $["m"=last s; -1_s; s]};
 
+/ meta reads only the first item of each column (q/ref/meta), and a partitioned
+/ table's schema comes from its latest partition (q/ref/dotq .Q.bv): when that
+/ partition is empty, list columns have no type. Take meta from the first
+/ partition with rows instead.
+.kdbmig.tmeta:{[pt;t] $[t in pt;
+  [k:.Q.cn value t; $[any k>0; meta ?[t;enlist(=;.Q.pf;.Q.pv first where k>0);0b;()]; meta t]];
+  meta t]};
+
 .kdbmig.meta:{[out]
   ts:tables[];
-  {[out;t] .kdbmig.csv[out;"meta/",string[t],".csv";0!meta t]}[out] each ts;
   pt:.kdbmig.parted ts;
+  {[out;pt;t] .kdbmig.csv[out;"meta/",string[t],".csv";0!.kdbmig.tmeta[pt;t]]}[out;pt] each ts;
   rows:{[pt;t] $[t in pt; sum .Q.cn value t; count value t]}[pt] each ts;
   fs:.kdbmig.fnames[];
   {[out;n] .kdbmig.file[out;"functions/",.kdbmig.fname[n],".q"] 0: enlist string[n],":",.kdbmig.src n}[out] each fs;

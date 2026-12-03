@@ -102,7 +102,9 @@ def q_text(t: str, v) -> str:
         return ""
     if t == "b":
         return "1" if v else "0"
-    if t in "xhij":
+    if t == "x":  # two hex digits, as q writes a byte ("X"$"42" is 0x42, q/ref/tok)
+        return f"{int(v):02x}"
+    if t in "hij":
         return str(int(v))
     if t in "ef":
         v = float(v)

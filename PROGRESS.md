@@ -2,6 +2,26 @@
 
 Newest first. Times UTC.
 
+## 2026-12-03: Enterprise permissions; remote journal; q text fixes
+
+- Minimal QuestDB Enterprise grants per step, measured with one service
+  account per step holding only them (README, "QuestDB Enterprise
+  permissions"): `HTTP` always; load `CREATE TABLE` (owners insert, drop
+  and wait on their tables; `read_parquet()` needs no permission);
+  validation `SELECT`; replay `CREATE TABLE`, `CREATE MATERIALIZED VIEW`
+  and `SELECT` on the copied history tables.
+- Remote journal: `kdbmig run assess` on the test host over SSH; the
+  script's record arrived in the local journal with its run id, none was
+  left on the host, and the output stayed clean.
+- `parse_meta` returns an empty type for a blank `t` (meta could not type
+  the column, q/ref/meta), so assess infers it from the data instead of
+  treating a space as a type.
+- Bytes in q text are two hex digits (`"X"$"42"` is `0x42`, q/ref/tok): the
+  q CSV parser reads them so, and capture writes references the same way.
+- `kdbmig_capture.q` takes a partitioned table's meta from the first
+  partition with rows, since meta reads only the first item of each column
+  and the latest partition may be empty.
+
 ## 2026-12-03: capture tested end to end; HDB layouts
 
 - `tests/capture/fake_kdb.py`: a stand-in kdb+ serving a small HDB over IPC
@@ -53,7 +73,7 @@ Newest first. Times UTC.
 - Synthetic 9/9 and schema2 11/11 plus SKIP rerun with the journal on,
   against a local QuestDB 10.2.0; `tests/unit/test_journal.py` covers
   collection, decisions and rendering. The remote path (records through
-  SSH) is not yet rerun.
+  SSH) was checked afterwards (see above).
 
 ## 2026-12-03: TLS to kdb+
 

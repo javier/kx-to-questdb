@@ -48,11 +48,13 @@ def parse_meta(text: str) -> list:
                 continue
             name, right = l.split("|", 1)
             right = right.ljust(apos + 1)
-            out.append({"c": name.strip(), "t": right[tpos],
+            out.append({"c": name.strip(), "t": right[tpos].strip(),
                         "f": right[fpos:apos].strip(), "a": right[apos:].strip()})
         return out
+    # a blank t (meta could not type the column: q/ref/meta reads only the first
+    # item) is returned as "", so callers infer the type from the data
     rows = list(csv.DictReader(io.StringIO("\n".join(lines))))
-    return [{"c": r["c"].strip(), "t": (r.get("t") or " ")[:1],
+    return [{"c": r["c"].strip(), "t": (r.get("t") or "").strip()[:1],
              "f": (r.get("f") or "").strip(), "a": (r.get("a") or "").strip()} for r in rows]
 
 
@@ -111,7 +113,9 @@ def parse_q_value(v: str, t: str):
         return None if v in ("", " ") else v
     if t == "b":
         return v in ("1", "1b", "true", "True")
-    if t in "xhij":
+    if t == "x":  # q's text form of a byte is two hex digits ("X"$"42" is 0x42, q/ref/tok)
+        return int(v[2:] if v.startswith("0x") else v, 16)
+    if t in "hij":
         if v in ("0W", "0Wj", "0Wi", "0Wh"):
             return None
         return int(v)

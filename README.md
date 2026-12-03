@@ -297,6 +297,35 @@ your shell. With a remote runner `kdbmig` passes them to the script on
 stdin, never on the SSH command line; `kdbmig info` shows the settings with
 secrets masked.
 
+### QuestDB Enterprise permissions
+
+The plugin runs as one principal; a service account with a token is the
+simplest. These are the minimal grants, checked on QuestDB Enterprise with a
+service account per step holding only them:
+
+| Step | Grants |
+|---|---|
+| Every step | `HTTP` (REST, the Web Console, and QWP on port 9000). An account without an endpoint permission cannot connect at all |
+| load | `CREATE TABLE`. An account owns the tables it creates: it can insert, drop them for `--replace`, and call `wait_wal_table()`; `DEDUP` keys at creation need nothing more. `read_parquet()` needs no permission. Reloading a table another account created needs `DROP TABLE` on it |
+| verify_load, harness, qsql, fill_translations | `SELECT` on the loaded tables (nothing more for the account that loaded them) |
+| replay | `CREATE TABLE`, `CREATE MATERIALIZED VIEW`, and `SELECT` on the history tables it copies (`CREATE TABLE ... (LIKE ...)`); without it the source "does not exist" |
+| Python write-back ports | `CREATE TABLE` |
+
+```sql
+CREATE SERVICE ACCOUNT kdb_migration;
+GRANT HTTP TO kdb_migration;
+GRANT CREATE TABLE TO kdb_migration;
+GRANT CREATE MATERIALIZED VIEW TO kdb_migration;
+ALTER SERVICE ACCOUNT kdb_migration CREATE TOKEN TYPE REST WITH TTL '30d';
+```
+
+Put the token in `QDB_TOKEN`. The replay's QWP ingestion was checked as SQL
+`INSERT` into the account's own tables, not with the sender as a
+minimal account. Whoever grants permissions to other accounts (as a
+permissions mapping would) needs the grant option on what it hands out
+(`... WITH GRANT OPTION`); `DATABASE ADMIN` without it is not enough.
+Granting `DROP VIEW` database-wide is `GRANT DROP VIEW ON ALL TABLES`.
+
 ---
 
 ## Results
@@ -694,9 +723,9 @@ for them.
   with `tls_verify=unsafe_off`, a private CA with `tls_roots`, and the
   refusal when neither is set, for both REST and QWP. Token delivery was
   checked (Bearer header on REST and on the QWP upgrade, forwarded to a
-  remote runner on stdin), but no Enterprise instance has validated a token
-  yet: run `kdbmig run qsql "SELECT 1"` against the customer's instance
-  first. With QWP (Rust TLS), `tls_roots` must hold the CA that signed the
+  remote runner on stdin), and a token connects to QuestDB Enterprise over
+  `wss` with a self-signed certificate (`tls_verify=unsafe_off`); run
+  `kdbmig run qsql "SELECT 1"` against the customer's instance first. With QWP (Rust TLS), `tls_roots` must hold the CA that signed the
   server certificate; a self-signed certificate used as its own CA is
   rejected (`CaUsedAsEndEntity`), so demo boxes with one use
   `tls_verify=unsafe_off`.
