@@ -11,6 +11,8 @@
 / q).kdbmig.listen "/path/to/kdbmig_listen.log"
 / (let the usual workload run: a full business day covers most queries)
 / q).kdbmig.stop[]
+/ On a process started with -u, which blocks file access outside the working
+/ directory for remote handles (q/basics/cmdline), put the log inside it.
 / .
 / Each line of the log is a JSON object:
 /   ts  UTC timestamp (.z.p)            ev   pg sync, ps async, po open, pc close
@@ -73,7 +75,10 @@
 
 .kdbmig.stop:{
   if[null .kdbmig.lh; '"kdbmig: not listening"];
-  {[k] $[.kdbmig.had k; (`$".z.",string k) set .kdbmig.orig k; system "x .z.",string k]} each key .kdbmig.had;
+  / -U disables \x (q/basics/cmdline): then set the documented default instead
+  / (value for .z.pg and .z.ps, q/ref/dotz; a no-op for .z.po and .z.pc)
+  {[k] $[.kdbmig.had k; (`$".z.",string k) set .kdbmig.orig k;
+    @[system;"x .z.",string k;{[k;e] (`$".z.",string k) set .kdbmig.orig k}[k]]]} each key .kdbmig.had;
   .[.kdbmig.write;(`stop;0Ni;"";0n;"");{}];
   hclose .kdbmig.lh;
   .kdbmig.lh:0Ni;

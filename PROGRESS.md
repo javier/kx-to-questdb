@@ -2,6 +2,15 @@
 
 Newest first. Times UTC.
 
+## 2026-12-03: listener on processes started with -U or -u
+
+- `-U` disables `\x` (q/basics/cmdline), which `.kdbmig.stop[]` used to
+  restore a handler that had no definition: it now falls back to the
+  documented default (`value` for `.z.pg` and `.z.ps`, a no-op for
+  `.z.po` and `.z.pc`). Under `-u`, file access outside the working
+  directory is blocked for remote handles, so the script's header says to
+  keep the log inside it.
+
 ## 2026-12-03: resumable, parallel exports
 
 - `capture export` builds one job per table or partition and runs them on
