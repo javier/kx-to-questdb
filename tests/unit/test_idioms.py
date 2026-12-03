@@ -41,6 +41,9 @@ def main():
     assert [r for r, _ in idioms.check_py('db.query(f"SELECT * FROM t WHERE d = \'{d}\'")')] == ["bind"]
     assert [r for r, _ in idioms.check_py('db.query("SELECT * FROM t WHERE d = $1", [d])')] == []
     assert [r for r, _ in idioms.check_py('X = """SELECT sym, last(p) FROM t GROUP BY sym"""')] == ["latest-on"]
+    assert [r for r, _ in idioms.check_py("for _, row in df.iterrows():\n    x = row['p']")] == ["row-loop"]
+    assert [r for r, _ in idioms.check_py("v = df.loc[i, 'p']")] == ["row-loop"]
+    assert [r for r, _ in idioms.check_py("for p in t.column('p').to_pylist():\n    s += p")] == []
     # a justified exception is reported, not failed; predicate-order stays an error
     with tempfile.TemporaryDirectory() as d:
         f = Path(d) / "q1.sql"

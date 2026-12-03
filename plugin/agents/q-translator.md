@@ -129,6 +129,12 @@ def run(db, params):
 
 - Push everything SQL can do into the query: filters, joins, sorts,
   aggregations. Python does only the part SQL cannot.
+- Loop over plain lists or numpy arrays (`t.column("x").to_pylist()`,
+  `.to_numpy()`), never over DataFrame rows (`iterrows`, `itertuples`,
+  `.loc[...]`, `.at[...]`): row access is about 100 times slower, and a
+  port that takes seconds over a day of trades is flagged by the harness.
+  A running state with a clamp or reset (a q scan) is a loop by nature; it
+  is still tens of milliseconds over 100k values on arrays.
 - Pass values to SQL as bind parameters (`db.query(sql, [v1, v2])` with
   `$1`, `$2` in the SQL; dates as `$1::date`), never formatted into the SQL
   text. Write rows with the QWP sender (`db.sender()`), not with INSERT

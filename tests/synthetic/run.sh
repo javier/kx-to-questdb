@@ -35,4 +35,11 @@ for t in fx orders ticks; do
   echo "$OUT" | grep -q "^TABLE kdbmig_rt_$t$" || { echo "cleanup missed kdbmig_rt_$t"; exit 1; }
 done
 python3 -I "$S/cleanup.py" --host "$HOST" | grep -q "no kdbmig_ objects" || { echo "scratch objects left"; exit 1; }
+# a write-back port still aimed at its validation copy must be reported before handover
+mkdir -p "$FX/ports_check"
+printf '%s\n' 'TABLE = "kdbmig_riskEod"' > "$FX/ports_check/risk_eod.py"
+if OUT="$(python3 -I "$S/cleanup.py" --host "$HOST" --translations "$FX/ports_check")"; then
+  echo "cleanup did not fail on a port aimed at kdbmig_riskEod"; exit 1
+fi
+echo "$OUT" | grep -q "^PORT risk_eod.py still writes to kdbmig_riskEod" || { echo "$OUT"; exit 1; }
 echo "SYNTHETIC OK"

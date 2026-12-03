@@ -98,6 +98,7 @@ def strip_comments(sql: str) -> str:
 
 
 PORT = "--port "
+SLOW_PORT_S = 2.0  # a port's loop over 100k rows takes tens of ms on arrays; seconds mean DataFrame rows
 
 
 def load_translations(path: Path) -> dict:
@@ -249,6 +250,9 @@ def run_one(db, fetch_csv, a, qid, meta, sql, params) -> dict:
             if rel is not None:
                 rec["float_rel"] = rel
             rec.update(compare(ref, got, meta["ordered"], a.unordered_limit, rel))
+            if sql.startswith(PORT) and rec["seconds"] > SLOW_PORT_S:
+                rec["warning"] = (f"slow port ({rec['seconds']} s): the loop should run over plain lists or numpy "
+                                  f"arrays, never DataFrame rows; SQL should do all the reading and grouping")
         except Exception as e:  # noqa: BLE001 - every failure is a result
             reason = str(e)[:800]
             if sql.startswith(PORT):  # a port's own bug: keep where it happened

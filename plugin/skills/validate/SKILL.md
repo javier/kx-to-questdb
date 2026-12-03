@@ -44,7 +44,25 @@ harness runs it twice, then compares what `RESULT_SQL` reads back, so a port
 that duplicates rows on a rerun fails. Its reference is the q table the job
 leaves behind (`select from <table>` after running it on the kdb+ side). Run
 the harness only against a QuestDB where those writes are acceptable, and
-tell the user which tables write-back ports will create.
+tell the user which tables write-back ports will create. When the job's
+real table already holds kdb+'s rows (loaded with the history), the port
+validates into `kdbmig_<table>` and is compared with that loaded table, so
+kdb+'s rows stay the reference (q-translator agent, write-back).
+
+A record with a `warning` is a port slower than 2 s: send it back to the
+translator (the loop must run over arrays, not DataFrame rows) even when it
+passes. Timings are for planning only. Never put a kdb+ time next to a
+QuestDB time in anything that leaves the migration directory: such a side
+by side is a benchmark, and many kdb+ licences restrict publishing those.
+
+References are a snapshot of kdb+ when capture ran. Once the bridge writes
+live rows into the loaded tables (replay skill), a rerun of the harness
+compares those snapshots with tables that have grown: a query with no upper
+bound on its dates (`date>=d0`, a function that adds today) then drifts by
+construction, not by translation. Before rerunning validation after the
+bridge started, either capture those references again on the HDB, or check
+those queries with the shadow comparison instead, and say which in
+REPORT.md. Queries on fixed past dates are unaffected.
 
 ## Fix rounds
 

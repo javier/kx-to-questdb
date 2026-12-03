@@ -13,6 +13,8 @@ generic SQL"). This flags, per translation file:
   tick          a >= ... AND < ... range on one column where a TICK
                 interval fits
   bind          a Python port that formats values into SQL text
+  row-loop      a Python port that walks DataFrame rows (iterrows, .loc[...]):
+                100x slower than a loop over lists or arrays
   predicate-order (always an error)  `col = 'x'` before `col IN (SELECT ...)`
                 in one query: on an indexed SYMBOL, QuestDB 10.2 drops the
                 equality and returns every row the sub-query matches. Fixed in
@@ -75,6 +77,9 @@ def check_py(text):
     out = []
     if re.search(r"\.query\(\s*f[\"']", text) or re.search(r"\.query\([^)]*\.format\(", text):
         out.append(("bind", "values formatted into SQL text: use bind variables ($1) or DECLARE"))
+    if re.search(r"\.(iterrows|itertuples)\(|\.(at|iat|loc|iloc)\[", text):
+        out.append(("row-loop", "DataFrame row access in a port: loop over plain lists or numpy arrays "
+                    "(column.to_pylist(), .to_numpy()); row access is 100x slower"))
     for m in re.finditer(r"(?:\"\"\"|''')(.*?)(?:\"\"\"|''')", text, re.S):
         if re.search(r"\bSELECT\b", m.group(1), re.I):
             out.extend(f for f in check_sql(m.group(1)) if f[0] != "bind")

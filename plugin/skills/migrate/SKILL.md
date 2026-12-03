@@ -110,11 +110,13 @@ Scripts run with `kdbmig run <script> [args]` from the migration directory
    grants and row filters from the kdb+ user file, handlers and entitlement
    tables; applied and verified by a script.
 8. Finish:
-   - `kdbmig run cleanup` lists the migration's scratch objects (everything
+   - `kdbmig run cleanup --translations translations` lists the migration's scratch objects (everything
      named `kdbmig_`: replay's live tables and views, validation copies).
      Show the list to the user and drop them with `--drop` only on their
      yes. Anything the plugin creates for checking must be named `kdbmig_`,
-     so this list is complete.
+     so this list is complete. It also lists write-back ports whose
+     `TABLE` is still a `kdbmig_` name from validation (and exits 1): set
+     each to the real table before handover.
    - `kdbmig run export_schema --out schema.sql` writes the final QuestDB
      schema (`SHOW CREATE DATABASE INCLUDE ALL`: tables, views,
      materialized views and, on Enterprise, users, groups and grants) as
