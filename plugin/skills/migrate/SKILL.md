@@ -25,7 +25,33 @@ reference/<id>.csv kdb+ output for each query (capture writes it)
 translations/<id>.sql or <id>.py
 runs/<n>/          harness results per validation round
 REPORT.md          final validation report
+journal.jsonl      everything the migration did, one record per action
+MIGRATION_LOG.md   the journal for people (`kdbmig journal render`)
 ```
+
+## The journal
+
+`journal.jsonl` is the audit trail: for every table, query, function,
+dashboard, view and permission, what went in (the q, the meta, the
+rule), what came out (the SQL, the DDL, the port), who decided (script,
+agent or user), why, and the validation result. Scripts run through
+`kdbmig run` record their own actions. Record yours and the user's:
+
+```
+kdbmig journal add --step translate --actor agent --subject query:q42 \
+  --input-file translations/q42.q --output-file translations/q42.sql \
+  --note "q's table order is sym-major here: added ORDER BY sym, ts"
+kdbmig journal add --step assess --actor user --subject table:orders \
+  --action "orderId stays VARCHAR" --note "ids are unique per row"
+```
+
+Add a record whenever the result is more than a direct translation (an
+ORDER BY added for q's table order, a Python port, a skip, a type or
+partitioning choice, a table mapped to a view, anything the user decided)
+and whenever the user makes a decision. Subjects are `table:`, `query:`,
+`function:`, `dashboard:`, `view:`, `permission:` followed by the name.
+Run `kdbmig journal render` at the end of every step and point the user
+to MIGRATION_LOG.md.
 
 ## kdbmig.json
 

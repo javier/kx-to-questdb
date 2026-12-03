@@ -5,6 +5,15 @@
   kdbmig [--config FILE] push LOCAL REMOTE      copy a file or dir to the runner
   kdbmig [--config FILE] fetch REMOTE LOCAL     copy a file or dir back
   kdbmig [--config FILE] info                   print the resolved settings
+  kdbmig journal add --step S --action A --actor agent|user [--subject KIND:ID]
+                 [--input TEXT | --input-file F] [--output TEXT | --output-file F]
+                 [--note TEXT] [--status S]     record a decision in journal.jsonl
+  kdbmig journal render [-o MIGRATION_LOG.md]   write the readable log
+
+Every `run` is recorded in journal.jsonl next to kdbmig.json, with what the
+script reports (tables planned, SQL executed, statuses), a run id and a
+fingerprint of the plugin's scripts. Scripts run remotely report through
+their output, so the journal stays here.
 
 Settings come from kdbmig.json (default: ./kdbmig.json, else
 $KDBMIG_CONFIG):
@@ -34,9 +43,13 @@ passed the same way; their paths must exist on the runner.
 Scripts with dependencies run under `uv run` (uv must be installed on the
 runner); the rest under python3.
 """
+import argparse
+import datetime as dt
+import hashlib
 import json
 import os
 import re
+import secrets as rnd
 import shlex
 import shutil
 import subprocess
@@ -45,6 +58,8 @@ from pathlib import Path
 
 PLUGIN = Path(__file__).resolve().parent.parent
 SCRIPTS = PLUGIN / "scripts"
+sys.path.insert(0, str(SCRIPTS))
+from kdbmig import journal  # noqa: E402
 TAKES_HOST = {"load", "verify_load", "harness", "qsql", "qpy", "replay", "fill_translations"}
 SECRETS = ("QDB_TOKEN", "QDB_USERNAME", "QDB_PASSWORD", "KDB_USER", "KDB_PASSWORD")
 # kdb+ TLS settings, as a q client reads them (code.kx.com/q/kb/ssl); paths are paths on the runner
@@ -60,7 +75,36 @@ def config(path):
     r = cfg.get("remote")
     if r:
         r["ssh"] = [os.path.expanduser(x) for x in (r["ssh"] if isinstance(r["ssh"], list) else shlex.split(r["ssh"]))]
+    cfg["_journal"] = p.resolve().parent / "journal.jsonl"
     return cfg
+
+
+def fingerprint():
+    """Identifies the plugin code a run used: a hash of every script file."""
+    h = hashlib.sha256()
+    for f in sorted(p for p in SCRIPTS.rglob("*") if p.is_file() and "__pycache__" not in p.parts):
+        h.update(str(f.relative_to(SCRIPTS)).encode() + b"\0" + f.read_bytes())
+    return h.hexdigest()[:12]
+
+
+def run_id():
+    return dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + rnd.token_hex(2)
+
+
+def pump(proc, jpath):
+    """Copy the script's output through, moving journal lines to the journal."""
+    n = 0
+    for line in proc.stdout:
+        if line.startswith(journal.MARK):
+            try:
+                journal.append(jpath, json.loads(line[len(journal.MARK):]))
+                n += 1
+            except json.JSONDecodeError:
+                sys.stdout.write(line)
+        else:
+            sys.stdout.write(line)
+            sys.stdout.flush()
+    return n
 
 
 def rsync_e(ssh):
@@ -83,7 +127,13 @@ def run(cfg, script, args):
         args = [*args, "--host", cfg["host"]]
     secrets = [(k, os.environ[k]) for k in FORWARD if os.environ.get(k)]
     needs_uv = "# /// script" in path.read_text()
+    rid, fp, jpath = run_id(), fingerprint(), cfg["_journal"]
+    jenv = {"KDBMIG_JOURNAL_STDOUT": "1", "KDBMIG_RUN": rid, "KDBMIG_SCRIPTS": fp,
+            "KDBMIG_SCRIPT": name, "PYTHONUNBUFFERED": "1"}
     r = cfg.get("remote")
+    journal.append(jpath, journal.entry(name, "run started", subject=f"run:{rid}", input=" ".join(
+        [name, *args]), evidence={"runner": r["ssh"][-1] if r else "local", "scripts": fp}))
+    stdin = None
     if r:
         sync(cfg)
         target = f"{r['dir']}/scripts/{name}.py"
@@ -91,15 +141,64 @@ def run(cfg, script, args):
                     else f"python3 -I {shlex.quote(target)}")
         # credentials travel on stdin: one line each, read before the script starts
         prefix = "".join(f"IFS= read -r {k} && export {k}; " for k, _ in secrets)
+        prefix += "export " + " ".join(f"{k}={shlex.quote(v)}" for k, v in jenv.items()) + "; "
         cmd = [*r["ssh"], prefix + launcher + " " + " ".join(shlex.quote(x) for x in args)]
         stdin = "".join(v + "\n" for _, v in secrets) if secrets else None
-        return subprocess.run(cmd, input=stdin, text=True).returncode
+        env = None
     else:
         uv = shutil.which("uv")
         if needs_uv and not uv:
             sys.exit(f"{name} needs uv (https://docs.astral.sh/uv/) for its dependencies")
         cmd = ([uv, "run", "-q", str(path)] if needs_uv else [sys.executable, "-I", str(path)]) + args
-    return subprocess.run(cmd).returncode
+        env = {**os.environ, **jenv}
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE if stdin else None, stdout=subprocess.PIPE,
+                            text=True, env=env)
+    if stdin:
+        proc.stdin.write(stdin)
+        proc.stdin.close()
+    n = pump(proc, jpath)
+    code = proc.wait()
+    journal.append(jpath, journal.entry(name, "run finished", subject=f"run:{rid}",
+                                        status="ok" if code == 0 else f"exit {code}",
+                                        evidence={"journal_entries": n, "scripts": fp}))
+    return code
+
+
+def journal_cmd(cfg, argv):
+    p = argparse.ArgumentParser(prog="kdbmig journal")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    a = sub.add_parser("add", help="record an agent's or a user's decision")
+    a.add_argument("--step", required=True)
+    a.add_argument("--action", required=True)
+    a.add_argument("--actor", required=True, choices=("agent", "user"))
+    a.add_argument("--subject")
+    for k in ("input", "output"):
+        g = a.add_mutually_exclusive_group()
+        g.add_argument(f"--{k}")
+        g.add_argument(f"--{k}-file", type=Path)
+    a.add_argument("--note")
+    a.add_argument("--status")
+    rr = sub.add_parser("render", help="write MIGRATION_LOG.md from the journal")
+    rr.add_argument("-o", "--out", type=Path)
+    x = p.parse_args(argv)
+    jpath = cfg["_journal"]
+    if x.cmd == "add":
+        io = {}
+        for k in ("input", "output"):
+            f = getattr(x, f"{k}_file")
+            io[k] = f.read_text(encoding="utf-8") if f else getattr(x, k)
+        try:
+            e = journal.entry(x.step, x.action, actor=x.actor, subject=x.subject, note=x.note,
+                              status=x.status, **io)
+        except ValueError as err:
+            sys.exit(f"kdbmig journal add: {err}")
+        journal.append(jpath, e)
+        print(f"recorded in {jpath}")
+    else:
+        out = x.out or jpath.parent / "MIGRATION_LOG.md"
+        entries = journal.read(jpath)
+        out.write_text(journal.render(entries), encoding="utf-8")
+        print(f"{out}: {len(entries)} entries")
 
 
 def copy(cfg, src, dst, push):
@@ -126,8 +225,11 @@ def main():
         sys.exit(run(cfg, rest[0], rest[1:]))
     if cmd in ("push", "fetch") and len(rest) == 2:
         sys.exit(copy(cfg, rest[0], rest[1], cmd == "push"))
+    if cmd == "journal":
+        return journal_cmd(cfg, rest)
     if cmd == "info":
-        shown = dict(cfg)
+        shown = {k: v for k, v in cfg.items() if not k.startswith("_")}
+        shown["journal"] = str(cfg["_journal"])
         if shown.get("host"):
             shown["host"] = SECRET_KEYS.sub(r"\1***", shown["host"])
         shown["credentials_from_env"] = [k for k in SECRETS if os.environ.get(k)]

@@ -74,4 +74,11 @@ Record decisions in `overrides.json` and rerun assess:
   "audit": {"skip": true}}}
 ```
 
-Do not edit manifest.json by hand: it is regenerated.
+Do not edit manifest.json by hand: it is regenerated. Assess journals
+overrides.json with each table's plan; also record each decision as the
+user's, with their reason, so the log says who chose what:
+
+```
+kdbmig journal add --step assess --actor user --subject table:trade \
+  --action "PARTITION BY DAY" --note "mirrors the HDB's retention by day"
+```

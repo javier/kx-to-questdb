@@ -47,6 +47,7 @@ import questdb
 from questdb import DateMillis, TimestampMicros, TimestampNanos
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from kdbmig import journal  # noqa: E402
 from kdbmig.compare import compare  # noqa: E402
 from kdbmig.qdb import exec_sql, ident, literal, scalar, wait_wal  # noqa: E402
 from kdbmig.qwp import connect, fetch_csv  # noqa: E402
@@ -192,12 +193,25 @@ def main() -> None:
         else:
             ok = ok and n_live == n_hist
         print(json.dumps(line), flush=True)
+        verified = line.get("verify", {}).get("status")
+        journal.record("replay", "replay ticks over QWP into a live table", subject=f"table:{n}",
+                       input={"window": [a.lo, a.hi], "history_rows": n_hist},
+                       output={"live_table": live, "rows": n_live},
+                       note="replaces the tickerplant path: feed handlers publish over QWP to this table",
+                       status=("replay identical to history" if verified == "PASS" else
+                               f"replay {verified}" if verified else
+                               "replay counts match" if n_live == n_hist else "replay count mismatch"),
+                       evidence=line)
     if views_sql:
         time.sleep(2)  # immediate refresh is asynchronous
         for s in views_sql:
             mv = re.search(r"(?i)CREATE\s+MATERIALIZED\s+VIEW\s+(?:IF\s+NOT\s+EXISTS\s+)?(\S+)", s)
             if mv:
-                print(f"view {mv.group(1)}: {scalar(a.host, f'SELECT count() FROM {mv.group(1)}')} rows")
+                rows = scalar(a.host, f"SELECT count() FROM {mv.group(1)}")
+                print(f"view {mv.group(1)}: {rows} rows")
+                journal.record("replay", "create materialized view", subject=f"view:{mv.group(1)}",
+                               output=s, note="replaces RDB-side state (bars, latest values) that q kept in memory",
+                               status="created", evidence={"rows": rows})
     print("RESULT " + ("OK" if ok else "MISMATCH"), flush=True)
     sys.exit(0 if ok else 1)
 

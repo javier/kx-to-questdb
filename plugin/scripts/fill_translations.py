@@ -20,6 +20,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from kdbmig import journal  # noqa: E402
 from kdbmig.qdb import QdbError, exec_sql  # noqa: E402
 
 TODO = re.compile(r"SELECT 'TODO\(translate\): ([^']+)' AS todo")
@@ -69,6 +70,11 @@ def main() -> None:
                 status = f"ERROR {err}" if err else f"{n} rows"
                 failures += bool(err)
                 print(f"[{path.name}] {cell['name']}: {name}: {status}")
+                journal.record("dashboards", "fill translated SQL into a notebook cell",
+                               subject=f"dashboard:{path.name.split('.')[0]}",
+                               input={"cell": cell["name"], "data_source": name}, output=sql,
+                               status="error" if err else "filled and runs",
+                               evidence=err or {"rows": n})
             cell["value"] = text
         out = (a.outdir or path.parent) / path.name.replace(".apply.json", ".translated.apply.json")
         out.write_text(json.dumps(nb, indent=1) + "\n")

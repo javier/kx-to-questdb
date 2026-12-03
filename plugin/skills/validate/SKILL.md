@@ -75,4 +75,9 @@ failure record and, now, the reference file. Classify it:
 Write `REPORT.md`: counts per status for the first and last round, per query
 id the final status and classification, every SKIP with its reason, and the
 SQL changes made in fix rounds (`git diff` of translations/ if the directory
-is under git). Update STATUS.md.
+is under git). Record each classification in the journal
+(`kdbmig journal add --step validate --actor agent --subject query:<id>
+--action classify --status "<class>" --note "<why>"`), run
+`kdbmig journal render`, and link MIGRATION_LOG.md from REPORT.md: it holds
+every query's history across rounds, with the SQL of each version and the
+translator's notes. Update STATUS.md.

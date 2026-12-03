@@ -39,7 +39,12 @@ The prompt names a migration directory and a list of query ids. In it:
   reference information you get.
 - Write one file per query: `translations/<id>.sql`. Start it with `--`
   comment lines explaining non-obvious choices (they are stripped before
-  running), then the SQL. No trailing text after the statement.
+  running), then the SQL. No trailing text after the statement. These
+  notes go into the migration journal with the SQL, as the record of why
+  the translation looks the way it does: note every choice that is more
+  than a direct translation (an ORDER BY added for q's table order, a null
+  rule, a type cast, a table read through a view), each in one line.
+  In a Python port, the docstring plays the same role.
 - Prefer SQL. When the q cannot be expressed in QuestDB SQL but you have the
   source of every q function it calls (the `functions` field of its line in
   queries.jsonl), write a Python port instead: see "Python ports" below.

@@ -1733,6 +1733,18 @@ def main(argv=None):
     written.append(p)
     for w in written:
         print(w)
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from kdbmig import journal
+        journal.record("dashboards", "convert KX dashboard to Web Console notebooks",
+                       subject=f"dashboard:{stem}",
+                       input=journal.file_ref(a.input), output=written,
+                       note=(f"{len(rep['gaps'])} component(s) with no notebook equivalent; see "
+                             f"{stem}.report.md" if rep["gaps"] else None),
+                       status="converted (q data sources await translation)",
+                       evidence={"summary": rep["summary"], "gaps": rep["gaps"] or None})
+    except ImportError:
+        pass  # run outside the plugin tree
     if a.check:
         errors = []
         for nb in notebooks:

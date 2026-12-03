@@ -41,6 +41,7 @@ import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from kdbmig import journal  # noqa: E402
 from kdbmig.qdb import ident  # noqa: E402
 from kdbmig.qwp import connect, query_row  # noqa: E402
 from kdbmig.qtypes import Q_EPOCH_NS  # noqa: E402
@@ -299,6 +300,9 @@ def main() -> None:
             r = verify_table(db, root, name, t)
             results.append(r)
             print(json.dumps(r), flush=True)
+            journal.record("verify", "verify every column against the export", subject=f"table:{name}",
+                           status="verified" if r["status"] == "OK" else f"verify {r['status']}",
+                           evidence=r)
     if a.json:
         a.json.write_text(json.dumps(results, indent=1) + "\n")
     bad = [r["table"] for r in results if r["status"] != "OK"]

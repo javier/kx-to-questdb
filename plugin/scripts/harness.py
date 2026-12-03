@@ -79,7 +79,7 @@ def load_queries(path: Path) -> dict:
         for r in read_jsonl(path):
             out[str(r["id"])] = {"ordered": r.get("ordered", True),
                                  "description": r.get("description", ""),
-                                 "float_rel": r.get("float_rel")}
+                                 "float_rel": r.get("float_rel"), "q": r.get("q")}
     else:
         for r in read_psv(path):
             qid = (r.get("id") or r.get("idx")).strip()
@@ -195,6 +195,7 @@ def main() -> None:
             rec = run_one(db, fetch_csv, a, qid, queries[qid], trans.get(qid, ""), params)
             results.append(rec)
             print(json.dumps(rec), flush=True)
+            log_result(a, qid, queries[qid], trans.get(qid, ""), rec)
 
     counts = {}
     for r in results:
@@ -203,6 +204,24 @@ def main() -> None:
     (a.out / "results.jsonl").write_text("".join(json.dumps(r) + "\n" for r in results))
     (a.out / "summary.json").write_text(json.dumps(summary, indent=1) + "\n")
     print("SUMMARY " + json.dumps(summary), flush=True)
+
+
+def log_result(a, qid, meta, sql, rec):
+    """Journal: the q, the translation (or the port file), the outcome."""
+    from kdbmig import journal
+    if sql.startswith(PORT):
+        path = Path(sql[len(PORT):])
+        out, note = journal.file_ref(path), "Python port: SQL cannot express this q (see the port's docstring)"
+    else:
+        f = a.translations / f"{qid}.sql"
+        out = sql if sql.strip() else None
+        note = f"no SQL translation: {rec.get('reason')}" if rec["status"] == "SKIP" else None
+        if f.is_file():  # the whole file: the translator's -- notes are its reasoning
+            out = {"file": journal.file_ref(f), "sql": f.read_text(encoding="utf-8").strip()}
+    evidence = {k: v for k, v in rec.items() if k not in ("id", "description", "seconds", "status")}
+    journal.record("validate", "run translation against the kdb+ reference", subject=f"query:{qid}",
+                   input=meta.get("q") or meta.get("description") or None, output=out, note=note,
+                   status=rec["status"], evidence=evidence or None)
 
 
 def run_one(db, fetch_csv, a, qid, meta, sql, params) -> dict:

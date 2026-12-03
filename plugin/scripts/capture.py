@@ -60,6 +60,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from kdbmig import journal  # noqa: E402
 from kdbmig.qipc import NULL_INT, QAtom, QDict, QError, QTable, QVector, connect, parse_address  # noqa: E402
 
 EPOCH_DAYS = 10957                      # 2000.01.01 - 1970.01.01 in days
@@ -263,6 +264,11 @@ def discover(a):
                 info["rows"] = int(c.call("{count value x}", sym(t)).value)
             inv["tables"][t] = info
             print(f"table {t}: {info['rows']:,} rows" + (f", {len(pv)} {pf} partitions" if t in parted else ""))
+            journal.record("capture", "discovered table", subject=f"table:{t}", input=a.kdb,
+                           output={"columns": dict(zip(info["columns"], table_vec(meta.data[1]))),
+                                   "rows": info["rows"], "partitioned": info["partitioned"],
+                                   "partitions": len(pv) if t in parted else None},
+                           evidence=journal.file_ref(out / "meta" / f"{t}.csv"), status="captured")
         # single-letter namespaces are reserved for KX (code.kx.com/q/ref/dotq, dotz, doth)
         spaces = [""] + [n for n in table_vec(c.query("key `")) if len(n) > 1]
         fdir = out / "functions"
@@ -275,10 +281,15 @@ def discover(a):
                     src = c.call(FN_SOURCE, sym(full))
                 except QError as e:
                     print(f"function {full}: no source ({e})")
+                    journal.record("capture", "function source", subject=f"function:{full}",
+                                   status="no source", evidence=str(e))
                     continue
                 text = src.data if isinstance(src, QVector) else str(src)
-                (fdir / f"{full.lstrip('.')}.q").write_text(f"{full}:{text}\n", encoding="utf-8")
+                fpath = fdir / f"{full.lstrip('.')}.q"
+                fpath.write_text(f"{full}:{text}\n", encoding="utf-8")
                 inv["functions"].append(full)
+                journal.record("capture", "function source", subject=f"function:{full}", output=text,
+                               evidence=journal.file_ref(fpath), status="captured")
     (out / "inventory.json").write_text(json.dumps(inv, indent=1) + "\n")
     print(f"discover: {len(inv['tables'])} tables, {len(inv['functions'])} functions -> {out}")
 
@@ -307,6 +318,9 @@ def attach(a):
         if need:
             q["functions"] = "\n\n".join(src[f] for f in sorted(need)) + "\n"
             n += 1
+            journal.record("capture", "attach q function source", subject=f"query:{q['id']}",
+                           input=q["q"], output=sorted(need),
+                           note="functions the query calls, directly or through other functions")
     a.queries.write_text("".join(json.dumps(q) + "\n" for q in lines))
     print(f"attach: function source added to {n} of {len(lines)} queries")
 
@@ -323,8 +337,13 @@ def reference(a):
                 n = write_q_csv(r, a.out / f"{q['id']}.csv")
                 print(f"{q['id']}: {n} rows")
                 ok += 1
+                journal.record("capture", "reference output from kdb+", subject=f"query:{q['id']}",
+                               input=q["q"], output=journal.file_ref(a.out / f"{q['id']}.csv"),
+                               status="reference captured", evidence={"rows": n})
             except (QError, ValueError) as e:
                 print(f"{q['id']}: not captured ({e})")
+                journal.record("capture", "reference output from kdb+", subject=f"query:{q['id']}",
+                               input=q["q"], status="reference not captured", evidence=str(e))
     print(f"reference: {ok} of {len(lines)} captured -> {a.out}")
 
 
@@ -367,6 +386,10 @@ def export_rows(c, t, select, n, dest: Path, chunk: int, drop=None):
         pq.write_table(pa.table({name: to_arrow(col) for name, col in cols}), dest / f"part-{k}.parquet")
         k += 1
     print(f"  {t}: {n:,} rows -> {dest} ({k} files)")
+    journal.record("capture", "export to Parquet", subject=f"table:{t}", input=select,
+                   output={"dir": str(dest), "files": k, "rows": n},
+                   note=f"partition column {drop} not stored in the files (it is the directory name)" if drop else None,
+                   status="exported")
 
 
 def script(a):

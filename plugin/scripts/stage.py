@@ -26,6 +26,7 @@ import pyarrow.parquet as pq
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from assess import Q_TO_ARROW  # noqa: E402
+from kdbmig import journal  # noqa: E402
 from kdbmig.qtypes import parse_q_value  # noqa: E402
 
 BATCH = 1 << 18
@@ -81,13 +82,16 @@ def main() -> None:
             continue
         steps = {c["name"]: c["stage"] for c in t["columns"] if c.get("stage")}
         qtypes = {c["name"]: c["q"] for c in t["columns"]}
+        written = kept = 0
         for f in t["files"]:
             if not f.get("staged"):
                 continue
             src, dst = root / f["path"], root / f["staged"]
             if dst.exists() and not a.force:
                 print(f"{name}: {f['staged']} exists, kept")
+                kept += 1
                 continue
+            written += 1
             dst.parent.mkdir(parents=True, exist_ok=True)
             tmp = dst.with_suffix(".tmp")
             batches = (csv_batches(src, qtypes) if t["format"] == "csv"
@@ -126,6 +130,13 @@ def main() -> None:
             if n != f["rows"]:
                 sys.exit(f"{name}: staged {n} rows from {src}, manifest says {f['rows']}")
             print(f"{name}: staged {n:,} rows -> {f['staged']}", flush=True)
+        if written or kept:
+            journal.record("stage", "restage to Parquet", subject=f"table:{name}",
+                           input="q CSV" if t["format"] == "csv" else "Parquet",
+                           output={"files_written": written, "files_kept": kept,
+                                   "column_rewrites": steps or None},
+                           note="QuestDB's read_parquet cannot load these as exported; rewritten into a "
+                                "separate directory, the export is untouched", status="staged")
 
 
 if __name__ == "__main__":

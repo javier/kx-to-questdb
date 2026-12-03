@@ -41,6 +41,7 @@ import pyarrow.csv as pacsv
 import pyarrow.parquet as pq
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from kdbmig import journal  # noqa: E402
 from kdbmig.plan import plan_column, q_from_arrow  # noqa: E402
 from kdbmig.qtypes import Q_NAMES, TIME_OF_DAY, infer_q_type, parse_meta  # noqa: E402
 
@@ -348,9 +349,20 @@ def main() -> None:
     for name, files in discover(source).items():
         if name.endswith(".meta"):
             continue
-        tables[name] = plan_table(name, files, source, copy_root, read_meta(a.meta, name), a, overrides)
-        print(f"{name}: {tables[name]['rows']:,} rows, designated {tables[name]['designated']}, "
-              f"{len(tables[name]['columns'])} columns", flush=True)
+        t = tables[name] = plan_table(name, files, source, copy_root, read_meta(a.meta, name), a, overrides)
+        print(f"{name}: {t['rows']:,} rows, designated {t['designated']}, "
+              f"{len(t['columns'])} columns", flush=True)
+        notes = list(t["notes"])
+        if name in overrides:
+            notes.insert(0, f"overrides.json applied (user decisions): {json.dumps(overrides[name])}")
+        journal.record("assess", "planned table", subject=f"table:{name}",
+                       input={"format": t["format"], "files": len(t["files"]), "rows": t["rows"],
+                              "q_columns": {c["name"]: c["q"] + (f" {c['attr']}#" if c["attr"] else "")
+                                            for c in t["columns"]}},
+                       output={"designated": t["designated"], "partition_by": t["partition_by"],
+                               "source_order": t["source_order"], "skip": t["skip"],
+                               "columns": {c["name"]: f"{c['target']} ({c['conv']})" for c in t["columns"]}},
+                       note="; ".join(notes) or None, status="skipped" if t["skip"] else "planned")
     manifest = {"version": 1, "source": str(source), "copy_root": str(copy_root),
                 "stage_dir": a.stage_dir_rel,
                 "created": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),

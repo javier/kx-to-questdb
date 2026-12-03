@@ -2,6 +2,31 @@
 
 Newest first. Times UTC.
 
+## 2026-12-03: migration journal
+
+- `journal.jsonl` in the migration directory records everything a
+  migration does; `kdbmig journal render` writes `MIGRATION_LOG.md`, per
+  table, query, function, dashboard and view, with a latest-status table.
+  Each record: time, step, action, actor (script, agent or user), subject,
+  input, output, note (anything beyond a direct translation), status,
+  evidence, run id and a fingerprint of the plugin's scripts.
+- Scripts record their own actions: capture (tables, functions, references,
+  exports, attached function source), assess (each table's plan, with
+  overrides.json named as user decisions), stage, load (the DDL run and the
+  row count), verify_load, the harness (per query: the q, the whole
+  translation file with the translator's notes, the status and first
+  difference, so fix rounds show as history), replay (live tables and
+  materialized views), convert_dashboard (gaps) and fill_translations.
+- They print records as marked lines; `kdbmig run` strips them from the
+  output and appends them to the local journal, also for remote runners,
+  and records each run's start and end. `kdbmig journal add` records the
+  agent's and the user's decisions. The translator's `--` notes and a
+  port's docstring are its record of why.
+- Synthetic 9/9 and schema2 11/11 plus SKIP rerun with the journal on,
+  against a local QuestDB 10.2.0; `tests/unit/test_journal.py` covers
+  collection, decisions and rendering. The remote path (records through
+  SSH) is not yet rerun.
+
 ## 2026-12-03: TLS to kdb+
 
 - `capture --kdb tcps://host:port` for kdb+ started with `-E 1` or `-E 2`

@@ -18,6 +18,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from kdbmig import journal  # noqa: E402
 from kdbmig.qdb import QdbError, exec_sql, ident, literal, scalar, wait_wal  # noqa: E402
 from kdbmig.qtypes import Q_EPOCH_NS  # noqa: E402
 
@@ -118,6 +119,8 @@ def main() -> None:
             n = scalar(a.host, f"SELECT count() FROM {ident(name)}")
         except QdbError as e:
             print(f"{name}: ERROR {e}", flush=True)
+            journal.record("load", "load table", subject=f"table:{name}", output=ddl,
+                           status="error", evidence=str(e))
             bad += 1
             continue
         secs = time.perf_counter() - t0
@@ -125,6 +128,11 @@ def main() -> None:
         bad += not ok
         print(f"{name}: {n:,} rows (export {t['rows']:,}) {'OK' if ok else 'MISMATCH'}, "
               f"{len(inserts)} file(s), {secs:.1f}s", flush=True)
+        journal.record("load", "load table", subject=f"table:{name}",
+                       input={"files": len(inserts), "export_rows": t["rows"]},
+                       output=ddl + (";\n-- then, per file:\n" + inserts[0] if inserts else ""),
+                       note="existing table dropped first (--replace)" if a.replace else None,
+                       status="loaded" if ok else "row count mismatch", evidence={"rows": n})
     sys.exit(1 if bad else 0)
 
 

@@ -107,6 +107,17 @@ The agent takes it from there, one step at a time, and stops for your
 decisions. You can stop at any point and resume later: everything lives in
 files in the migration directory, and `STATUS.md` says where things stand.
 
+Everything the migration does is recorded in `journal.jsonl`, and
+`MIGRATION_LOG.md` (`kdbmig journal render`) is the readable version: for
+every table, query, q function and dashboard, what went in (the q, the
+meta), what came out (the DDL, the SQL with the translator's notes, the
+Python port), who decided (a script, the agent, or you), why, and the
+result of every check, in order. Anything that is more than a direct
+translation (an `ORDER BY` added for q's table order, a port, a skip, a
+type or partitioning choice) carries a note. Scripts record their own
+actions, also when they run on a remote host; the agent records its
+decisions and yours with `kdbmig journal add`.
+
 ---
 
 ## A migration, step by step
@@ -545,12 +556,13 @@ a misunderstanding shared by the generator and the translator would not be
 caught (both come from the same model). Only references captured from your
 own kdb+ system close that gap.
 
-### IPC client (no QuestDB or kdb+ needed)
+### Unit tests (no QuestDB or kdb+ needed)
 
 ```
 uv run --with numpy python3 tests/unit/test_qipc.py
 uv run --with numpy python3 tests/unit/test_qipc_compressed.py
 uv run --with numpy python3 tests/unit/test_qipc_tls.py
+uv run --with pyarrow --with numpy python3 tests/unit/test_journal.py
 ```
 
 The first decodes and encodes every byte example on KX's serialization
@@ -570,7 +582,10 @@ speaks the kdb+ handshake: verification with a CA, without one, with
 `HOSTIP` against certificates with and without the IP, a self-signed
 server with and without `SSL_VERIFY_SERVER=NO`, the `KX_` prefix, a
 server requiring a client certificate, and a plain client against a
-TLS-only server.
+TLS-only server. The fourth runs a script through `kdbmig run` and checks
+the journal: the run's start and end, the script's own records (and none
+of them left in its output), user and agent decisions, refusal of an
+unknown actor, and the rendered `MIGRATION_LOG.md`.
 
 ### TAQ benchmark
 
@@ -606,7 +621,7 @@ for them.
 | `plugin/scripts/` | `capture` (and `q/kdbmig_capture.q`), `assess`, `stage`, `load`, `verify_load`, `harness`, `qsql`, `qpy`, `replay`, `convert_dashboard`, `fill_translations`, and the `kdbmig/` library |
 | `.claude-plugin/marketplace.json` | Marketplace entry for installing from this repository |
 | `tests/synthetic/`, `tests/schema2/` | Fixture generators, blind translations, end to end runners |
-| `tests/unit/` | IPC decoder checked against the byte examples in KX's serialization docs, decompression against messages compressed by javakdb, and TLS against a local server that speaks the kdb+ handshake |
+| `tests/unit/` | IPC decoder checked against the byte examples in KX's serialization docs, decompression against messages compressed by javakdb, TLS against a local server that speaks the kdb+ handshake, and the migration journal |
 | `examples/taq/` | TAQ as a plugin migration: overrides, views, parameters, assessment, verify report, dashboards fixture, runners |
 | `translations/` | TAQ translation sets (`v0-blind`, `v1`, held-out with and without the skill) and the agents' notes |
 | `heldout/` | The 21 held-out q queries, metadata, and their q-semantics DuckDB references |
