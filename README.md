@@ -244,6 +244,12 @@ time-of-day column combined with the partition date), partitioning from
 rows per day, the row order of the export, and per column the QuestDB type
 and the conversion. It writes `assessment.md`.
 
+An HDB parted on sym exports each date sym by sym, so every file spans the
+whole day. Loading those files in turn makes QuestDB merge each one into
+the day already loaded. For a table with 5M rows or more on a date, stage
+therefore rewrites each date in time order first (a stable sort, so rows
+with equal timestamps keep the export's order), and the load appends.
+
 `--live` names the tables a tickerplant publishes, which the bridge will
 write during the parallel run. They are partitioned by DAY at most,
 whatever their volume: a refill after a bridge outage drops and reloads one
@@ -851,6 +857,7 @@ python3 tests/unit/test_workload.py
 uv run --with pyarrow==26.0.1 python3 tests/unit/test_permissions.py
 python3 tests/unit/test_idioms.py
 uv run --with pyarrow==26.0.1 --with numpy==2.5.5 python3 tests/unit/test_shadow_coverage.py
+uv run --with pyarrow==26.0.1 python3 tests/unit/test_time_order.py
 ```
 
 The first decodes and encodes every byte example on KX's serialization

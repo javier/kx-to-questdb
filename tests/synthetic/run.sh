@@ -14,8 +14,10 @@ HOST="${2:-localhost:9000}"
 FX="$CR/synthetic"
 UV="${UV:-uv}"
 "$UV" run -q "$ROOT/tests/synthetic/make_fixture.py" "$FX"
+# fx is exported sym-major (parted on sym): rewrite it in time order, as a large table would be
+printf '%s\n' '{"tables": {"fx": {"time_order": true}}}' > "$FX/overrides.json"
 "$UV" run -q "$S/assess.py" --source "$FX/export" --copy-root "$CR" --meta "$FX/meta" \
-  --date 2026-07-01 --out "$FX/mig"
+  --date 2026-07-01 --overrides "$FX/overrides.json" --out "$FX/mig"
 "$UV" run -q "$S/stage.py" --manifest "$FX/mig/manifest.json" --force
 python3 -I "$S/load.py" --manifest "$FX/mig/manifest.json" --replace --host "$HOST"
 "$UV" run -q "$S/verify_load.py" --manifest "$FX/mig/manifest.json" --host "$HOST"

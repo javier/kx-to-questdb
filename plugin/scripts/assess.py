@@ -47,6 +47,11 @@ from kdbmig.qtypes import Q_NAMES, TIME_OF_DAY, infer_q_type, parse_meta  # noqa
 
 RE_DATE = re.compile(r"(?:^|/)(?:date=)?(\d{4})[-.](\d\d)[-.](\d\d)(?:/|$)")
 TS_NAMES = ("time", "ts", "timestamp", "eventtime", "exchtime", "datetime", "date_time")
+# Exports not in time order (an HDB parted on sym) with at least this many rows on a date are
+# rewritten in time order by stage: QuestDB merges every out-of-order file into the whole day
+# (TAQ small: 104M quotes in 20 sym-sorted files took 38 minutes to apply)
+TIME_ORDER_MIN_ROWS = 5_000_000
+
 PARTITION_RULES = [(1_000_000_000, "HOUR"), (30_000_000, "DAY"), (5_000_000, "WEEK"),
                    (1_000_000, "MONTH"), (0, "YEAR")]
 
@@ -318,12 +323,26 @@ def plan_table(name, files, source, copy_root, meta, args, overrides):
             notes.append(f"about {per_day:,.0f} rows per day: PARTITION BY {partition_by}")
 
     stage_cols = [c["name"] for c in columns if c.get("stage")]
-    if fmt == "csv" or stage_cols:
+    per_date = {}
+    for e in entries:
+        per_date[e["date"]] = per_date.get(e["date"], 0) + e["rows"]
+    time_order = tov.get("time_order")
+    if time_order is None:
+        time_order = bool(designated and not synthetic and order not in (designated, "table")
+                          and max(per_date.values(), default=0) >= TIME_ORDER_MIN_ROWS)
+    time_order = bool(time_order and designated and not synthetic)
+    if time_order:
+        notes.append(f"export not in time order ({order}), up to {max(per_date.values()):,} rows a date: "
+                     f"stage rewrites each date sorted by {designated} (stable), so the load appends in time "
+                     f"order instead of merging every file into the whole day (the order of rows with equal "
+                     f"timestamps is kept; q's table order still needs the ORDER BY noted above)")
+    if fmt == "csv" or stage_cols or time_order:
         for e in entries:
             # mirror the source path: file names repeat across partitions
             e["staged"] = str(Path(args.stage_dir_rel) / Path(e["path"]).with_suffix(".parquet"))
         notes.append("restaged to Parquet before load: "
-                     + ("q CSV source" if fmt == "csv" else f"columns {stage_cols}"))
+                     + ("q CSV source" if fmt == "csv" else f"columns {stage_cols}" if stage_cols
+                        else "time order"))
     return {
         "format": fmt,
         "files": entries,
@@ -332,6 +351,7 @@ def plan_table(name, files, source, copy_root, meta, args, overrides):
         "partition_by": partition_by if designated else None,
         "live": live,
         "source_order": order,
+        "time_order": time_order,
         "dedup_keys": tov.get("dedup_keys"),
         "skip": tov.get("skip", False),
         "columns": columns,

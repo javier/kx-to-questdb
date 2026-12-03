@@ -60,7 +60,13 @@ script's choice as the default:
   Confirm the export's order is the order of the tables the q queries run
   against: an export can be re-sorted (the KX TAQ Parquet is sym-sorted,
   while the benchmark's q tables are time-sorted in memory). Record the
-  answer in STATUS.md for the translator.
+  answer in STATUS.md for the translator. When such a table has 5M rows
+  or more on a date, assess marks it `time order`: stage rewrites each
+  date sorted by time (stable, so rows with equal timestamps keep the
+  export's order), because loading sym-sorted files makes QuestDB merge
+  every file into the whole day (TAQ small: 104M quotes in 20 files took
+  38 minutes to apply). It costs the table's size again in staging disk;
+  `"time_order": false` in overrides.json turns it off, `true` forces it.
 - `SYMBOL` vs `VARCHAR` for high-cardinality q symbols.
 - Columns loaded as a wider type because QuestDB cannot hold the q null
   (short with nulls becomes INT; booleans and bytes have no null).
