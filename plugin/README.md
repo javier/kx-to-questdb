@@ -28,15 +28,15 @@ dashboards step.
 | `skills/assess` | Plan the schema from a kdb+ export plus `meta` output |
 | `skills/load` | Restage, load with server-side SQL, verify every column |
 | `skills/translate` | Run q-translator agents over the query inventory |
-| `skills/validate` | Harness against kdb+ output, fix rounds, report |
-| `skills/replay` | Feed handler replay over QWP, views, comparison with history |
+| `skills/validate` | Harness against kdb+ output, fix rounds, report; the scheduled shadow comparison during the parallel run |
+| `skills/replay` | Feed handler replay over QWP, views, comparison with history; the tickerplant bridge for the parallel run, refills |
 | `skills/dashboards` | KX Dashboards to Web Console notebooks |
 | `skills/clients` | What each feed handler, subscriber and query client becomes, with code for its owner |
 | `skills/permissions` | kdb+ users, handler checks and entitlement tables to QuestDB Enterprise users, groups, grants and row filters, applied and verified |
 | `skills/kdb-to-questdb` | Type and query mapping knowledge, validated on 84 + 21 queries |
 | `agents/q-translator` | Translates q to QuestDB SQL (or a Python port when SQL cannot express it), blind to reference outputs |
 | `bin/kdbmig` | Runs the scripts locally or on a remote host over SSH |
-| `scripts/` | capture (with `q/kdbmig_capture.q`), assess, stage, load, verify_load, harness, qsql, qpy, replay, convert_dashboard, fill_translations |
+| `scripts/` | capture (with `q/kdbmig_capture.q`), workload (with `q/kdbmig_listen.q`), assess, stage, load, verify_load, harness, qsql, qpy, replay, bridge, shadow, convert_dashboard, fill_translations, permissions, export_schema; the `kdbmig/` library (IPC client, journal, subscriber) |
 
 Start with `/kdb-to-questdb:migrate`.
 

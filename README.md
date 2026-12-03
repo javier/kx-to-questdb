@@ -30,9 +30,12 @@ decides and writes code; deterministic scripts load, convert and compare.
 Every "migrated" or "equivalent" in a report is a script's output, not the
 model's opinion.
 
-**Status: proof of concept.** Every step has been run end to end on QuestDB
-against three different schemas (see [Results](#results)), and capture
-against a stand-in kdb+ that answers as KX's documentation defines. No result,
+**Status: proof of concept.** The migration path (assess, load, verify,
+translate, validate, replay, dashboards) has been run end to end on QuestDB
+against three different schemas (see [Results](#results)). Capture, the
+tickerplant bridge and the shadow comparison are tested against stand-ins
+for kdb+ written from KX's documentation, and the permissions mapping on
+QuestDB Enterprise. No result,
 reference or test in this repository was produced with q (kdb+, KDB-X or
 PyKX), and none of them needs a KX binary: the references come from DuckDB
 queries corrected to q semantics or from Python. Before relying on a
@@ -529,8 +532,11 @@ replay comparison caught defects that all loaded the right number of rows
 ```
  kdb+ (customer)                 this plugin                                QuestDB
  ---------------------           ------------------------------------       -----------------
+ a day of messages          -->  kdbmig_listen.q (optional, replica)
+ (queries, clients)              workload.py    query shapes,     (script)
+                                                client roles
  tables, meta, functions,   -->  capture.py     over IPC, or      (script)
- query results                   kdbmig_capture.q on the kdb+ host
+ query results, users            kdbmig_capture.q on the kdb+ host
  export (Parquet / q CSV)   -->  assess.py      plan schema       (script)
                                    review decisions with a person (model)
                                  stage.py       fix what read_parquet
@@ -546,17 +552,30 @@ replay comparison caught defects that all loaded the right number of rows
                                                 -> translator     (model)
  tickerplant feed           -->  replay.py      QWP publish, views,
                                                 live vs history   (script) --> live tables
+ live tickerplant           -->  bridge.py      subscribe, write
+                                                over QWP          (script) --> loaded tables
+ gateway (live queries)     -->  shadow.py      same window on
+                                                both, on a timer  (script) <-- query results
  KX Dashboards JSON         -->  convert_dashboard.py, fill_translations.py --> notebooks
+ client applications        -->  clients skill  plan + code per
+                                                client            (model)
+ user file, .z handlers,    -->  permissions.py users, grants,
+ entitlement tables                             row filters       (script) --> Enterprise ACL
+                                 export_schema.py SHOW CREATE DATABASE      <-- schema.sql
 ```
 
 | Step | Who | Gate to pass |
 |---|---|---|
+| Discover (optional) | listener on a replica, script | owner agrees; `WORKLOAD.md` reviewed |
 | Assess | script plans, model and person decide | person agrees with `assessment.md` |
 | Load | scripts | `VERIFY OK`: every column matches the export |
 | Translate | q-translator agent | every query has a SQL file or an explicit skip |
 | Validate | harness script, translator for fixes | `PASS` per query against kdb+ output |
 | Replay | script | `RESULT OK`: live tables identical to history |
+| Parallel run | bridge and shadow scripts | no drift between kdb+ and QuestDB on live windows |
 | Dashboards | scripts + translator | each data source runs; notebooks render |
+| Clients | model drafts, owners change | a plan per client, reviewed |
+| Permissions | model writes the spec, person reviews, script applies | `verify` passes as each user |
 
 ---
 
@@ -579,6 +598,13 @@ replay comparison caught defects that all loaded the right number of rows
 | `runs/<n>/results.jsonl`, `summary.json` | harness | one record per query; counts per status |
 | `verify.json` | verify_load | per table and column, any statistic that differs |
 | `views.sql` | you | materialized views for replay, `{prefix}` for the live table prefix |
+| `journal.jsonl`, `MIGRATION_LOG.md` | every script, `kdbmig journal` | every action and decision, with inputs, outputs, notes and results; the log is the readable form |
+| `workload/` | workload | query candidates, clients and their roles, `WORKLOAD.md` |
+| `clients/<name>.md` | agent | replacement plan and code for each client application |
+| `permissions/`, `permissions.json`, `permissions.sql` | capture, agent with you, permissions | kdb+ user names and handler source; the reviewed mapping; what is applied |
+| `bridge_state.json` | bridge | rows and last timestamp per table; a clean stop or not |
+| `shadow/` | shadow | each run's results on both sides; `history.jsonl` |
+| `schema.sql` | export_schema | the final QuestDB schema (and access control on Enterprise), replayable |
 
 Load conversions in the manifest (`conv`): `copy`, `cast`, `date_plus`
 (time of day times its unit, plus the partition date), `scale` (to
@@ -708,7 +734,7 @@ benchmark's q tables are time-sorted), so the assess step asks.
 
 ## Tests and how to reproduce them
 
-### Synthetic suites (any QuestDB 10.2 with a writable copy root)
+### End to end suites (any QuestDB 10.2 with a writable copy root)
 
 ```
 bash tests/synthetic/run.sh /path/to/copy_root [host:9000]
@@ -856,7 +882,7 @@ for them.
 | Path | Contents |
 |---|---|
 | `plugin/` | The Claude Code plugin |
-| `plugin/skills/` | `migrate`, `assess`, `load`, `translate`, `validate`, `replay`, `dashboards`, and `kdb-to-questdb` (type and query mapping knowledge) |
+| `plugin/skills/` | `migrate`, `discover`, `capture`, `assess`, `load`, `translate`, `validate`, `replay`, `dashboards`, `clients`, `permissions`, and `kdb-to-questdb` (type and query mapping knowledge) |
 | `plugin/agents/q-translator.md` | The translator agent |
 | `plugin/bin/kdbmig` | Runs scripts locally or over SSH |
 | `plugin/scripts/` | `capture` (and `q/kdbmig_capture.q`), `workload` (and `q/kdbmig_listen.q`), `assess`, `stage`, `load`, `verify_load`, `harness`, `qsql`, `qpy`, `replay`, `bridge`, `shadow`, `convert_dashboard`, `fill_translations`, `permissions`, `export_schema`, and the `kdbmig/` library (`subscribe.py` replaces a tickerplant subscriber) |
@@ -893,7 +919,8 @@ for them.
   documentation defines (`tests/capture`). No test here runs a kdb+
   process, so check the first capture against your system: the row counts
   in `inventory.json` against your own, and a few references by eye.
-  `kdbmig_capture.q` (the on-host path) has no automated test here.
+  The two scripts that run inside q, `kdbmig_capture.q` (the on-host path)
+  and `kdbmig_listen.q` (discovery), have no automated test here.
 - HDB layouts: date-partitioned, splayed and in-memory tables are covered
   by the capture test, including an empty latest partition. Segmented
   HDBs (`par.txt`) should work, since queries over segments are
@@ -903,8 +930,8 @@ for them.
   page: enumerations are converted to values before sending), and the
   on-host script resolves them with `value`; untested with several sym
   files. Partitioning by month, year or int is read from `.Q.pf`; only
-  date partitions are tested. kdb+ compresses IPC messages to non-local clients; the
-  decompression follows the algorithm KX's documentation points to
+  date partitions are tested. kdb+ compresses IPC messages to non-local
+  clients; the decompression follows the algorithm KX's documentation points to
   (javakdb) and is checked against messages javakdb compressed. TLS
   (`tcps://`) follows KX's TLS page and is tested against a local TLS
   server that speaks the kdb+ handshake, not against kdb+ itself; Unix
@@ -948,8 +975,9 @@ for them.
   checked (Bearer header on REST and on the QWP upgrade, forwarded to a
   remote runner on stdin), and a token connects to QuestDB Enterprise over
   `wss` with a self-signed certificate (`tls_verify=unsafe_off`); run
-  `kdbmig run qsql "SELECT 1"` against the customer's instance first. With QWP (Rust TLS), `tls_roots` must hold the CA that signed the
-  server certificate; a self-signed certificate used as its own CA is
+  `kdbmig run qsql "SELECT 1"` against the customer's instance first. With
+  QWP (Rust TLS), `tls_roots` must hold the CA that signed the server
+  certificate; a self-signed certificate used as its own CA is
   rejected (`CaUsedAsEndEntity`), so demo boxes with one use
   `tls_verify=unsafe_off`.
 - Dashboards: no equivalent for actions, write-back forms, notifications,
