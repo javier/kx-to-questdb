@@ -131,15 +131,15 @@ attributes, .Q, file text). Corrections:
   option). Same correction in the dashboard translations and views.
 - `mavg`: the page's prose says nulls are replaced by zero, but its own
   example (`5 mavg 0N 2 0N 5 7 0N`) only fits skipping them, which is what
-  QuestDB's window avg does: plain `avg(x)` stays (a first pass of this
-  check wrongly added `coalesce(x, 0)`). `msum` counts nulls as zero, `mmin`
+  QuestDB's window avg does: plain `avg(x)` stays, without
+  `coalesce(x, 0)`. `msum` counts nulls as zero, `mmin`
   treats a null as the minimum (q/ref/msum, /mmin): rules added, and the
   QuestDB forms were checked on rows with nulls. `mmax` gives `-0W` for a
   window of leading nulls (q/ref/max).
 - `count distinct` counts a null as a value; QuestDB's `count_distinct`
   ignores nulls (checked): rule added.
-- `lj` with duplicate keys in the right table takes the first row per key
-  (keyed lookup returns the first match): the translation keeps that row.
+- `lj` with duplicate keys in the right table: see the later entry (q calls
+  it undefined; KX's query-scaling whitepaper shows the first value used).
   `wj1` on an empty window applies the aggregate to an empty list (`max`
   gives `-0W`, `sum` 0, `count` 0); QuestDB's WINDOW JOIN gives NULL for
   `max` and 0 for `count` (checked).
