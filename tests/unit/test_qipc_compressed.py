@@ -4,19 +4,24 @@ compressed.json holds messages that javakdb (KxSystems/javakdb, Apache 2.0)
 serialized with compression on, and the SHA-256 of the same values
 serialized with compression off. Decompressing each message with
 kdbmig.qipc must give exactly those plain bytes, and the decoded values
-must be the ones the generator wrote. javakdb_fixtures/GenCompressed.java
+must be the ones the generator wrote, both when decoded directly and when
+received by a Connection from a local socket that replays them as
+responses. javakdb_fixtures/GenCompressed.java
 regenerates the file.
 
 Run: uv run --with numpy python3 tests/unit/test_qipc_compressed.py
 """
 import hashlib
 import json
+import socket
+import struct
 import sys
+import threading
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "plugin" / "scripts"))
-from kdbmig.qipc import QDict, QTable, QVector, _uncompress, decode  # noqa: E402
+from kdbmig.qipc import Connection, QDict, QTable, QVector, _uncompress, decode  # noqa: E402
 
 SYMS = ["AAPL", "MSFT", "IBM", "GOOG", "AMZN", "ORCL", "INTC"]
 
@@ -68,6 +73,35 @@ def check_value(name, x):
         raise AssertionError(f"no value check for {name}")
 
 
+def replay(cases):
+    """Serve the messages as responses from a local socket to the real
+    Connection: handshake, framing by the (compressed) length in the header,
+    frames arriving in pieces, then decompression and decoding."""
+    srv = socket.create_server(("127.0.0.1", 0))
+
+    def serve():
+        s, _ = srv.accept()
+        with s:
+            while not s.recv(1) == b"\x00":  # credentials, capability, NUL
+                pass
+            s.sendall(bytes([3]))
+            for case in cases:
+                head = s.recv(8, socket.MSG_WAITALL)
+                s.recv(struct.unpack("<i", head[4:8])[0] - 8, socket.MSG_WAITALL)
+                msg = bytearray.fromhex(case["message"])
+                msg[1] = 2  # response
+                for i in range(0, len(msg), 997):  # odd-sized writes
+                    s.sendall(msg[i:i + 997])
+
+    t = threading.Thread(target=serve, daemon=True)
+    t.start()
+    with Connection("127.0.0.1", srv.getsockname()[1], user="", password="", timeout=30) as conn:
+        for case in cases:
+            check_value(case["name"], conn.query("x"))
+    t.join(5)
+    srv.close()
+
+
 def main():
     fixture = json.loads((HERE / "compressed.json").read_text())
     compressed = 0
@@ -82,8 +116,10 @@ def main():
         else:
             assert hashlib.sha256(msg).hexdigest() == case["plain_sha256"], case["name"]
         check_value(case["name"], decode(msg))
+    replay(fixture["cases"])
     print(f"qipc: {compressed} javakdb-compressed messages decompress to javakdb's plain bytes; "
-          f"{len(fixture['cases'])} values decode as generated ({fixture['source']})")
+          f"{len(fixture['cases'])} values decode as generated, directly and through a Connection "
+          f"({fixture['source']})")
 
 
 if __name__ == "__main__":

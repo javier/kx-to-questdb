@@ -13,7 +13,8 @@ Newest first. Times UTC.
   list, a dictionary, and one incompressible message javakdb sends plain.
 - `tests/unit/test_qipc_compressed.py`: all ten compressed messages
   decompress to the exact bytes javakdb writes without compression, and all
-  eleven decode to the generated values.
+  eleven decode to the generated values, also when a local socket replays
+  them as responses to `qipc.Connection` in odd-sized pieces.
 - Negative checks: with a deliberately wrong hash-table rule in
   `_uncompress` (hashing up to the write position after a back-reference),
   7 of the 10 compressed messages come out wrong; a single

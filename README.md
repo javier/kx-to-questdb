@@ -541,8 +541,10 @@ KX's Java client (javakdb, Apache 2.0) serialized with compression on
 table, a general list, a dictionary, and one incompressible message javakdb
 sends plain), with a hash of the same values serialized without it. Every
 message must decompress to exactly those bytes and decode to the generated
-values. `tests/unit/javakdb_fixtures/GenCompressed.java` regenerates the
-file from a javakdb checkout.
+values, both directly and when a local socket replays the messages to the
+client's `Connection` (handshake, framing by the compressed length, frames
+arriving in pieces). `tests/unit/javakdb_fixtures/GenCompressed.java`
+regenerates the file from a javakdb checkout.
 
 ### TAQ benchmark
 
