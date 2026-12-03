@@ -1,0 +1,59 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CR: ${{ github.workspace }}/../copy-root
+      HOST: localhost:9000
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Unit tests
+        run: |
+          uv run -q --with numpy==2.5.5 python3 tests/unit/test_qipc.py
+          uv run -q --with numpy==2.5.5 python3 tests/unit/test_qipc_compressed.py
+          uv run -q --with numpy==2.5.5 python3 tests/unit/test_qipc_tls.py
+          uv run -q --with pyarrow==26.0.1 --with numpy==2.5.5 python3 tests/unit/test_journal.py
+          python3 tests/unit/test_workload.py
+          uv run -q --with pyarrow==26.0.1 python3 tests/unit/test_permissions.py
+
+      - name: Start QuestDB
+        run: |
+          mkdir -p "$CR"
+          chmod 777 "$CR"
+          docker run -d --name questdb -p 9000:9000 \
+            -e QDB_CAIRO_SQL_COPY_ROOT=/import -v "$CR:/import" questdb/questdb:10.2.0
+          curl -sS -o /dev/null --retry 60 --retry-delay 1 --retry-all-errors \
+            -G --data-urlencode "query=SELECT 1" "http://$HOST/exec"
+
+      - name: Synthetic suite
+        run: bash tests/synthetic/run.sh "$CR" "$HOST"
+
+      - name: Schema 2 suite
+        run: bash tests/schema2/run.sh "$CR" "$HOST"
+
+      - name: Capture suite
+        run: bash tests/capture/run.sh "$CR" "$HOST"
+
+      - name: Bridge suite
+        run: bash tests/bridge/run.sh "$CR" "$HOST"
+
+      - name: Subscriber
+        run: uv run -q tests/clients/test_subscribe.py "$HOST"
+
+      - name: QuestDB log on failure
+        if: failure()
+        run: docker logs --tail 200 questdb

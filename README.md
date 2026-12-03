@@ -738,6 +738,12 @@ benchmark's q tables are time-sorted), so the assess step asks.
 
 ## Tests and how to reproduce them
 
+Every push to `main` and every pull request runs the unit tests, the four
+end to end suites and the subscriber test on GitHub Actions, against
+QuestDB 10.2.0 in Docker (`.github/workflows/tests.yml`). The Enterprise
+permissions test and the TAQ benchmark stay manual: they need an Enterprise
+instance and a large download.
+
 ### End to end suites (any QuestDB 10.2 with a writable copy root)
 
 ```
@@ -897,6 +903,7 @@ for them.
 | `tests/clients/` | The subscriber replacement against a QuestDB |
 | `tests/permissions/` | The access control mapping applied and verified on QuestDB Enterprise |
 | `tests/unit/` | IPC decoder checked against the byte examples in KX's serialization docs, decompression against messages compressed by javakdb, TLS against a local server that speaks the kdb+ handshake, the migration journal, and the workload report |
+| `.github/workflows/` | CI: the unit tests and end to end suites on every push and pull request |
 | `examples/taq/` | TAQ as a plugin migration: overrides, views, parameters, assessment, verify report, dashboards fixture, runners |
 | `translations/` | TAQ translation sets (`v0-blind`, `v1`, held-out with and without the skill) and the agents' notes |
 | `heldout/` | The 21 held-out q queries, metadata, and their q-semantics DuckDB references |
