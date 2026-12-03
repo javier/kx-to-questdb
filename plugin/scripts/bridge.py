@@ -59,7 +59,7 @@ from questdb import TimestampNanos
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from capture import kdb_address, to_arrow  # noqa: E402
 from kdbmig import journal  # noqa: E402
-from kdbmig.qdb import ident  # noqa: E402
+from kdbmig.qdb import ident, wait_wal  # noqa: E402
 from kdbmig.qipc import QAtom, QTable, QVector, connect  # noqa: E402
 from kdbmig.qwp import connect as qdb_connect  # noqa: E402
 from replay import designated_ns, to_python  # noqa: E402
@@ -137,7 +137,7 @@ class Bridge:
         stopped (the state file can lag the writes)."""
         name, d = self.a.prefix + t, self.plans[t]["designated"]
         try:
-            db.query(f"SELECT wait_wal_table('{name}')").to_arrow()
+            wait_wal(self.a.host, name)
             r = db.query(f"SELECT max({ident(d)}) m FROM {ident(name)} WHERE {ident(d)} IN '{self.date}'").to_arrow()
         except Exception:  # noqa: BLE001 - no table yet (a --prefix target): nothing written
             return None

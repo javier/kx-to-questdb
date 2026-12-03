@@ -197,5 +197,25 @@ def export_csv(host, query: str, out: Path, timeout: int = 3600) -> float:
     return time.perf_counter() - t0
 
 
-def wait_wal(host, table: str) -> None:
-    exec_sql(host, f"SELECT wait_wal_table({literal(table)})")
+def wait_wal(host, table: str, timeout: float = 24 * 3600, poll: float = 1.0) -> None:
+    """Wait until QuestDB has applied every WAL transaction committed so far.
+    Polls wal_tables() instead of one long `SELECT wait_wal_table(...)`:
+    QuestDB cancels a query after 60 s by default (query.timeout), which a
+    load of a large table outlasts while it is still being applied."""
+    q = (f"SELECT suspended, writerTxn, sequencerTxn, errorMessage FROM wal_tables() "
+         f"WHERE name = {literal(table)}")
+    t0, target, delay = time.monotonic(), None, 0.05
+    while True:
+        rows = exec_sql(host, q).get("dataset") or []
+        if not rows:
+            return  # not a WAL table: nothing to wait for
+        suspended, writer, seq, err = rows[0]
+        if suspended:
+            raise QdbError(f"{table}: WAL apply is suspended: {err}")
+        target = seq if target is None else target  # what was committed when the wait began
+        if writer >= target:
+            return
+        if time.monotonic() - t0 > timeout:
+            raise QdbError(f"{table}: WAL not applied after {timeout:.0f}s (writer {writer} of {target})")
+        time.sleep(delay)
+        delay = min(poll, delay * 2)  # quick for small loads, one query a second for long ones
