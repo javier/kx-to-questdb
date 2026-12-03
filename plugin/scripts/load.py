@@ -91,9 +91,14 @@ def main() -> None:
     p.add_argument("--host", help="host:port or connect string (default $QDB_CLIENT_CONF, else localhost:9000)")
     p.add_argument("--tables")
     p.add_argument("--replace", action="store_true", help="drop existing tables first")
+    p.add_argument("--append", action="store_true",
+                   help="insert into existing tables (a refill of days already dropped there); "
+                        "checks the rows added instead of the table's total")
     p.add_argument("--index", choices=["posting", "none"], default="posting")
     p.add_argument("--dry-run", action="store_true", help="print the SQL only")
     a = p.parse_args()
+    if a.append and a.replace:
+        sys.exit("--append and --replace cannot be combined")
     m = json.loads(a.manifest.read_text())
     only = set(a.tables.split(",")) if a.tables else None
     bad = 0
@@ -108,15 +113,19 @@ def main() -> None:
                 print(s + ";")
             continue
         try:
-            if a.replace:
-                exec_sql(a.host, f"DROP TABLE IF EXISTS {ident(name)}")
-            exec_sql(a.host, ddl)
+            before = 0
+            if a.append:
+                before = scalar(a.host, f"SELECT count() FROM {ident(name)}")
+            else:
+                if a.replace:
+                    exec_sql(a.host, f"DROP TABLE IF EXISTS {ident(name)}")
+                exec_sql(a.host, ddl)
             t0 = time.perf_counter()
             for s in inserts:
                 exec_sql(a.host, s)
             if t["designated"]:
                 wait_wal(a.host, name)
-            n = scalar(a.host, f"SELECT count() FROM {ident(name)}")
+            n = scalar(a.host, f"SELECT count() FROM {ident(name)}") - before
         except QdbError as e:
             print(f"{name}: ERROR {e}", flush=True)
             journal.record("load", "load table", subject=f"table:{name}", output=ddl,
@@ -126,12 +135,14 @@ def main() -> None:
         secs = time.perf_counter() - t0
         ok = n == t["rows"]
         bad += not ok
-        print(f"{name}: {n:,} rows (export {t['rows']:,}) {'OK' if ok else 'MISMATCH'}, "
-              f"{len(inserts)} file(s), {secs:.1f}s", flush=True)
-        journal.record("load", "load table", subject=f"table:{name}",
+        print(f"{name}: {n:,} rows {'added ' if a.append else ''}(export {t['rows']:,}) "
+              f"{'OK' if ok else 'MISMATCH'}, {len(inserts)} file(s), {secs:.1f}s", flush=True)
+        journal.record("load", "append to table" if a.append else "load table", subject=f"table:{name}",
                        input={"files": len(inserts), "export_rows": t["rows"]},
-                       output=ddl + (";\n-- then, per file:\n" + inserts[0] if inserts else ""),
-                       note="existing table dropped first (--replace)" if a.replace else None,
+                       output=(inserts[0] if a.append and inserts else
+                               ddl + (";\n-- then, per file:\n" + inserts[0] if inserts else "")),
+                       note=("existing table dropped first (--replace)" if a.replace else
+                             "appended to the existing table (a refill)" if a.append else None),
                        status="loaded" if ok else "row count mismatch", evidence={"rows": n})
     sys.exit(1 if bad else 0)
 

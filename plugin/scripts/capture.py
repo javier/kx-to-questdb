@@ -397,6 +397,8 @@ def export(a):
                 pvv = c.query(".Q.pv")
                 counts = c.call("{.Q.cn value x}", sym(t)).data
                 for v, n in zip(pvv.data, counts):
+                    if a.partitions and q_text(pvv.t, v) not in a.partitions:
+                        continue
                     part = q_text(pvv.t, v).rstrip("m")
                     sel = f"{lit(pf)}={q_text(pvv.t, v)}"
                     jobs.append((t, f"select from {lit(t)} where {sel}", int(n), d / part, pf, qtypes))
@@ -590,6 +592,8 @@ def main():
     s.add_argument("--workers", type=int, default=1,
                    help="parallel connections to kdb+ (each one is load on it: agree the number with its owner)")
     s.add_argument("--restart", action="store_true", help="export everything again instead of resuming")
+    s.add_argument("--partitions", type=lambda x: set(x.split(",")),
+                   help="only these partitions of partitioned tables, as q writes them: 2026.07.02,2026.07.03")
     s = sub.add_parser("permissions")
     s.add_argument("--kdb", required=True, type=kdb_address)
     s.add_argument("--out", type=Path, required=True)

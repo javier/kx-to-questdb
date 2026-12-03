@@ -25,6 +25,7 @@ and the generic null. Messages above 2 GB (capabilities 5 and 6) are not.
 """
 import os
 import re
+import select
 import socket
 import ssl
 import struct
@@ -401,6 +402,7 @@ class Connection:
             raise QError("kdb+ closed the connection during the handshake: wrong credentials, "
                          "or the server rejects this client." + hint)
         self.capability = cap[0]
+        self.pending = []  # async messages received while waiting for a response
 
     def _recv(self, n: int) -> bytes:
         chunks, got = [], 0
@@ -420,12 +422,30 @@ class Connection:
             head = self._recv(8)
             size = struct.unpack("<i" if head[0] == 1 else ">i", head[4:8])[0]
             msg = head + self._recv(size - 8)
-            if head[1] == 2:  # response; async messages from the server are skipped
+            if head[1] == 2:  # the response
                 return decode(msg)
+            # an async message that arrived first (a tickerplant pushing upd right
+            # after .u.sub): keep it for receive(), in order
+            self.pending.append((head[1], decode(msg)))
 
     def call(self, fn: str, *args):
         """Apply a q lambda given as source text to arguments."""
         return self.query([QLambda("", fn), *args])
+
+    def receive(self, wait: float = None):
+        """The next message the server sends (as a tickerplant pushes upd to
+        a subscriber): (message type, decoded value), or None if nothing
+        arrives within `wait` seconds. A message is read whole once it starts."""
+        if self.pending:
+            return self.pending.pop(0)
+        if wait is not None:
+            pending = self.sock.pending() if isinstance(self.sock, ssl.SSLSocket) else 0
+            if not pending and not select.select([self.sock], [], [], wait)[0]:
+                return None
+        head = self._recv(8)
+        size = struct.unpack("<i" if head[0] == 1 else ">i", head[4:8])[0]
+        msg = head + self._recv(size - 8)
+        return head[1], decode(msg)
 
     def close(self):
         self.sock.close()

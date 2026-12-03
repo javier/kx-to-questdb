@@ -309,6 +309,25 @@ and **proves** the live tables equal the loaded history row by row.
 | gateway routing RDB and HDB | not needed: one table spans today and history |
 | RDB or CEP state | materialized views (`SAMPLE BY`, `EXPIRE ROWS KEEP LATEST`) |
 
+**Parallel run.** Before your feed handlers switch, QuestDB can run
+alongside kdb+ on the live feed:
+
+```
+kdbmig run bridge --tp tphost:5010 --manifest manifest.json
+```
+
+The bridge subscribes to your tickerplant as an RDB does (`.u.sub`, then the
+tickerplant's `upd` calls) and writes every update into the loaded tables
+over QWP with the same conversions as the load: the timestamp is the
+tickerplant's date `.u.d` plus the `time` column, exactly as your HDB will
+store that day. End of day moves it to the next date. It is one more
+subscriber, so agree it with the tickerplant's owner. It cannot replay the
+tickerplant log (a file on that host), so updates published while it is
+down are missing: on restart it warns, the shadow comparison (step 4) shows
+the drift, and the day is refilled from the HDB once it is written there
+(`capture export --partitions`, then `load --append`; the replay skill has
+the steps).
+
 ### 6. Dashboards
 
 ```
@@ -702,6 +721,20 @@ assess, stage, load, verify_load and the harness run on what capture wrote
 (`CAPTURE OK`), and the final schema is exported with `export_schema`.
 
 ```
+bash tests/bridge/run.sh /path/to/copy_root [host:9000]
+```
+
+loads a day of history as usual, then `tests/bridge/fake_tp.py` stands in
+for a tickerplant as KX's documentation of `u.q` and `tick.q` describes it:
+`.u.d`, `.u.sub` answering `(table; schema)`, `upd` calls with tables whose
+`time` is the time of day, `.u.end` between two days, and publishing that
+starts before the next `.u.sub` is answered. QuestDB must then hold exactly
+the published rows of both days (timestamps `.u.d` plus time of day), with
+the history untouched; a day dropped and refilled from the HDB's copy
+(`load --append`) must give the same rows; and a restart after an unclean
+stop must warn of the gap (`BRIDGE OK`).
+
+```
 uv run tests/clients/test_subscribe.py [host:9000]
 ```
 
@@ -807,10 +840,11 @@ for them.
 | `plugin/skills/` | `migrate`, `assess`, `load`, `translate`, `validate`, `replay`, `dashboards`, and `kdb-to-questdb` (type and query mapping knowledge) |
 | `plugin/agents/q-translator.md` | The translator agent |
 | `plugin/bin/kdbmig` | Runs scripts locally or over SSH |
-| `plugin/scripts/` | `capture` (and `q/kdbmig_capture.q`), `workload` (and `q/kdbmig_listen.q`), `assess`, `stage`, `load`, `verify_load`, `harness`, `qsql`, `qpy`, `replay`, `convert_dashboard`, `fill_translations`, `permissions`, `export_schema`, and the `kdbmig/` library (`subscribe.py` replaces a tickerplant subscriber) |
+| `plugin/scripts/` | `capture` (and `q/kdbmig_capture.q`), `workload` (and `q/kdbmig_listen.q`), `assess`, `stage`, `load`, `verify_load`, `harness`, `qsql`, `qpy`, `replay`, `bridge`, `convert_dashboard`, `fill_translations`, `permissions`, `export_schema`, and the `kdbmig/` library (`subscribe.py` replaces a tickerplant subscriber) |
 | `.claude-plugin/marketplace.json` | Marketplace entry for installing from this repository |
 | `tests/synthetic/`, `tests/schema2/` | Fixture generators, blind translations, end to end runners |
 | `tests/capture/` | Stand-in kdb+ over IPC and the end to end run from capture |
+| `tests/bridge/` | Stand-in tickerplant and the bridge end to end, with a refill |
 | `tests/clients/` | The subscriber replacement against a QuestDB |
 | `tests/permissions/` | The access control mapping applied and verified on QuestDB Enterprise |
 | `tests/unit/` | IPC decoder checked against the byte examples in KX's serialization docs, decompression against messages compressed by javakdb, TLS against a local server that speaks the kdb+ handshake, the migration journal, and the workload report |
@@ -869,6 +903,13 @@ for them.
   tested here; other languages follow QuestDB's own client documentation.
   A subscriber becomes polling: rows later than its lookback window are
   missed, so the window must cover the feed's worst delay.
+- The bridge follows the subscription protocol KX documents for `u.q` and
+  `tick.q` and is tested against a stand-in written from that
+  documentation; a tickerplant customised away from it (another `upd`
+  signature, no `time` column first, a different end of day) needs the
+  bridge adapted. It does not replay the tickerplant log: a missed day is
+  refilled from the HDB, by day for tables partitioned by day, by whole
+  partition otherwise.
 - Permissions: `verify` proves that QuestDB does what `permissions.json`
   says; that the spec matches what the kdb+ handlers did rests on the
   review with you, since checking it in kdb+ would mean logging in as each

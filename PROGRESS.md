@@ -2,6 +2,32 @@
 
 Newest first. Times UTC.
 
+## 2026-12-03: parallel run, part 1: the tickerplant bridge
+
+- `bridge.py` subscribes to a tickerplant as KX documents it (u.q,
+  tick.q, r.q pages: `.u.sub[t;syms]` returns `(t; schema)`, then
+  `upd[t; table]` asynchronously, `.u.end[date]` at end of day, `time` the
+  time of day of `.u.d`), converts each update with the manifest's rules
+  (the load's: `.u.d` plus time of day for the designated timestamp), and
+  writes it row by row over QWP into the loaded tables. Incoming columns
+  are brought to the Arrow type the plan was made from (q `time` arrives as
+  `time32[ms]`, a staged CSV plan has `duration[ns]`). State in
+  `bridge_state.json`; a start after an unclean stop on the same day warns
+  of the gap.
+- `qipc.Connection.query` used to skip async messages while waiting for
+  its response; a tickerplant publishes as soon as a table is subscribed,
+  so updates sent before the next `.u.sub` answer were lost. They are now
+  kept and handed out first by `receive()`. The bridge test fails without
+  this (9 of 15 quote rows).
+- Refill: `capture export --partitions` exports given partitions only;
+  `load --append` inserts into an existing table and checks the rows
+  added.
+- `tests/bridge/run.sh`: a stand-in tickerplant (from the same pages)
+  publishes two days around an end of day; QuestDB holds exactly the
+  published rows (nanosecond timestamps), the history is untouched; a day
+  dropped and refilled from the HDB's copy gives the same rows; a restart
+  after an unclean stop warns.
+
 ## 2026-12-03: access control mapping (QuestDB Enterprise)
 
 - `capture permissions`: user names of the `-u`/`-U` file found in `.z.X`
