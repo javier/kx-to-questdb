@@ -5,20 +5,23 @@ Source: `/data/taq/tiny/parquet/rowgroup`. Tables: 4.
 ## exnames
 
 - rows: 19 in 1 parquet file(s)
-- designated timestamp: none (plain table)
+- designated timestamp: as_of, PARTITION BY YEAR
 - source row order: table
+- no time column of its own: as_of (the load time) added as the designated timestamp, so the table is WAL and partitioned like the others. Translations never return as_of; a reload with --append adds a snapshot, read the latest with LATEST ON as_of PARTITION BY <key>. Give dedup_keys [as_of, <key>] in overrides.json to make reloading the same snapshot replace rows
 
 | column | q type | attr | QuestDB | load | notes |
 |---|---|---|---|---|---|
 | ex | c (char) |  | SYMBOL | cast |  |
 | name | s (symbol) |  | SYMBOL | cast |  |
+| as_of | (added) |  | TIMESTAMP | load_time | added by the migration (not in q): when this snapshot was loaded |
 
 ## master
 
 - rows: 87 in 1 parquet file(s)
 - partition dates: 2026-07-01 to 2026-07-01 (1)
-- designated timestamp: none (plain table)
+- designated timestamp: as_of, PARTITION BY YEAR
 - source row order: table
+- no time column of its own: as_of (the load time) added as the designated timestamp, so the table is WAL and partitioned like the others. Translations never return as_of; a reload with --append adds a snapshot, read the latest with LATEST ON as_of PARTITION BY <key>. Give dedup_keys [as_of, <key>] in overrides.json to make reloading the same snapshot replace rows
 - restaged to Parquet before load: columns ['specialistPostNumber']
 
 | column | q type | attr | QuestDB | load | notes |
@@ -62,6 +65,7 @@ Source: `/data/taq/tiny/parquet/rowgroup`. Tables: 4.
 | tradedOnLTSE | b (boolean) |  | BOOLEAN | copy |  |
 | tradedOnMEMX | b (boolean) |  | BOOLEAN | copy |  |
 | tradedOnMIAX | b (boolean) |  | BOOLEAN | copy |  |
+| as_of | (added) |  | TIMESTAMP | load_time | added by the migration (not in q): when this snapshot was loaded |
 
 ## quote
 
@@ -70,6 +74,8 @@ Source: `/data/taq/tiny/parquet/rowgroup`. Tables: 4.
 - designated timestamp: time, PARTITION BY DAY
 - source row order: sym,time
 - export is sorted by sym, then time (an HDB parted on sym): a plain q select returns sym-major order; translations that keep table order need ORDER BY sym, time
+- export not in time order (sym,time), up to 9,168,839 rows a date: stage rewrites each date sorted by time (stable), so the load appends in time order instead of merging every file into the whole day (the order of rows with equal timestamps is kept; q's table order still needs the ORDER BY noted above)
+- restaged to Parquet before load: time order
 
 | column | q type | attr | QuestDB | load | notes |
 |---|---|---|---|---|---|

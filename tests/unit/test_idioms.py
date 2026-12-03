@@ -28,6 +28,9 @@ def main():
                  "SELECT * FROM r WHERE rn = 1") == ["latest-on"]
     assert rules("SELECT sym, last(bid) bid, last(ask) ask FROM quote GROUP BY sym ORDER BY sym") == ["latest-on"]
     assert rules("SELECT sym, last(bid) bid, max(ask) ask FROM quote GROUP BY sym") == []
+    # row_number for run ids (q's differ), not the last row per key: not flagged
+    assert rules("WITH a AS (SELECT sym, price, row_number() OVER (PARTITION BY sym ORDER BY time) rn FROM t) "
+                 "SELECT sum(CASE WHEN rn = 1 THEN 1 ELSE 0 END) FROM a") == []
     assert rules("SELECT sym, bid FROM quote LATEST ON time PARTITION BY sym") == []
     # ranges TICK can express
     assert rules("SELECT * FROM t WHERE ts >= '2026-07-01' AND ts < '2026-07-02'") == ["tick"]

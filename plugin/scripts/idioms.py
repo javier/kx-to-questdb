@@ -53,7 +53,10 @@ def check_sql(text):
     if "GROUP BY" in up and re.search(r"timestamp_floor\(\s*'\d*[smhTUn]'", sql):
         out.append(("sample-by", "time buckets from timestamp_floor + GROUP BY: use SAMPLE BY "
                     "(it keeps only buckets with rows, aligned to midnight for strides that divide a day)"))
-    if re.search(r"row_number\(\)\s*OVER\s*\(\s*PARTITION BY", sql, re.I) and re.search(r"\b\w+\s*=\s*1\b", sql):
+    # the last row per key: numbered newest first, then only row 1 kept (row_number is also
+    # used for run ids, as q's differ: that is not this)
+    if (re.search(r"row_number\(\)\s*OVER\s*\(\s*PARTITION BY[^)]*ORDER BY[^)]*\bDESC\b", sql, re.I)
+            and re.search(r"\bWHERE\s+\w+\s*=\s*1\b", sql, re.I)):
         out.append(("latest-on", "last row per key with row_number(): use LATEST ON ts PARTITION BY key"))
     if "GROUP BY" in up and "OVER" not in up:
         names = {m.lower() for m in re.findall(r"\b([A-Za-z_]+)\s*\(", sql)} & AGGS
