@@ -147,7 +147,13 @@ def run(db, params):
   `s.flush(wait=True)`), then `db.query("SELECT wait_wal_table('<t>')")` so
   the rows are visible. The harness runs it twice and fails it if rows
   double, so it must be safe to rerun. Never drop or truncate a table the
-  port did not create.
+  port did not create. Name the target in one constant (`TABLE = ...`).
+  When the target already holds rows loaded from kdb+ (the job's past
+  output), validation must not write there: set `TABLE = "kdbmig_<table>"`
+  and compare it with the loaded table, so the reference stays kdb+'s.
+  Switching to the real table at cutover is that one constant. Every table
+  or view you create for checking is named `kdbmig_...`, so the finish
+  step's cleanup finds it.
 - Try it: `kdbmig run qpy translations/<id>.py --params <migration dir>/params.json`
   (`--allow-write` for a write-back port).
 

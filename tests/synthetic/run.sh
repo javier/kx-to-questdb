@@ -28,4 +28,11 @@ python3 -I "$S/idioms.py" "$ROOT/tests/synthetic/translations"
 python3 -I -c "import json,sys; s=json.load(open('$FX/runs/test/summary.json')); sys.exit(0 if s.get('PASS')==s['total'] else 1)"
 "$UV" run -q "$S/replay.py" --manifest "$FX/mig/manifest.json" --tables fx,orders,ticks \
   --from 2026-07-01T08:00 --to 2026-07-02T12:00 --host "$HOST"
+# replay's live tables are scratch objects (kdbmig_rt_*): cleanup lists and drops exactly those
+OUT="$(python3 -I "$S/cleanup.py" --host "$HOST" --drop)"
+echo "$OUT"
+for t in fx orders ticks; do
+  echo "$OUT" | grep -q "^TABLE kdbmig_rt_$t$" || { echo "cleanup missed kdbmig_rt_$t"; exit 1; }
+done
+python3 -I "$S/cleanup.py" --host "$HOST" | grep -q "no kdbmig_ objects" || { echo "scratch objects left"; exit 1; }
 echo "SYNTHETIC OK"

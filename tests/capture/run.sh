@@ -93,6 +93,17 @@ fi
 echo "$OUT"
 [ "$(echo "$OUT" | grep -c '^DRIFT')" = 2 ] || { echo "expected both queries to drift"; exit 1; }
 [ "$(wc -l < "$W/shadow/history.jsonl")" -eq 2 ] || { echo "history.jsonl should have two runs"; exit 1; }
+# schema.sql: replayable (export_schema replays every table, exit 1 if one fails), keyword
+# columns quoted, no scratch object: make one, it must be left out
+curl -sS -o /dev/null -G --data-urlencode "query=CREATE TABLE IF NOT EXISTS kdbmig_cap_scratch (ts TIMESTAMP, x INT) TIMESTAMP(ts) PARTITION BY DAY" "http://$HOST/exec"
 "$UV" run -q "$S/export_schema.py" --out "$W/schema.sql" --host "$HOST"
-python3 -I -c "import sys; t=open('$W/schema.sql').read(); sys.exit(0 if all(x in t for x in (\"CREATE TABLE 'cap_trade'\", \"CREATE TABLE 'cap_ref'\", 'SHOW CREATE DATABASE INCLUDE ALL')) else 1)"
+python3 -I - "$W/schema.sql" <<'EOF'
+import sys
+t = open(sys.argv[1]).read()
+for x in ("CREATE TABLE 'cap_trade'", "CREATE TABLE 'cap_ref'", "SHOW CREATE DATABASE INCLUDE ALL",
+          "replayed under a scratch name", '"as_of" TIMESTAMP', 'timestamp("as_of")'):
+    assert x in t, x
+assert "CREATE TABLE 'kdbmig_" not in t and "kdbmig_cap_scratch" in t.split("\n\n")[0], "scratch object not left out"
+EOF
+python3 -I "$S/cleanup.py" --host "$HOST" --drop
 echo "CAPTURE OK"

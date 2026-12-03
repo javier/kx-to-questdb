@@ -37,7 +37,7 @@ dashboards step.
 | `skills/kdb-to-questdb` | Type and query mapping knowledge, validated on 84 + 21 queries |
 | `agents/q-translator` | Translates q to QuestDB SQL (or a Python port when SQL cannot express it), blind to reference outputs |
 | `bin/kdbmig` | Runs the scripts locally or on a remote host over SSH |
-| `scripts/` | capture (with `q/kdbmig_capture.q`), workload (with `q/kdbmig_listen.q`), assess, stage, load, verify_load, idioms, harness, qsql, qpy, replay, bridge, shadow, convert_dashboard, fill_translations, permissions, export_schema; the `kdbmig/` library (IPC client, journal, subscriber) |
+| `scripts/` | capture (with `q/kdbmig_capture.q`), workload (with `q/kdbmig_listen.q`), assess, stage, load, verify_load, idioms, harness, qsql, qpy, replay, bridge, shadow, convert_dashboard, fill_translations, permissions, export_schema, cleanup; the `kdbmig/` library (IPC client, journal, subscriber) |
 
 Start with `/kdb-to-questdb:migrate`.
 

@@ -20,7 +20,7 @@ argument-hint: "<tables> <from> <to>"
 kdbmig run replay --manifest manifest.json --tables trade,quote --from 2026-07-01T09:30 --to 2026-07-01T10:00 [--views views.sql] [--speed 0]
 ```
 
-It creates `rt_<table>` with `CREATE TABLE ... (LIKE <table>)`, merges the
+It creates `kdbmig_rt_<table>` (a scratch name: `cleanup` drops it, `schema.sql` leaves it out) with `CREATE TABLE ... (LIKE <table>)`, merges the
 ticks of all tables by designated timestamp (ties keep export order),
 sends them over QWP, then compares each live table with the loaded history
 for the same window, row by row and in order. `RESULT OK` means a feed
@@ -47,6 +47,15 @@ CREATE MATERIALIZED VIEW {prefix}last_quote AS (
 Check view syntax with the `questdb` skill. Real-time q logic that is not
 SQL-shaped (custom CEP in the RDB) needs a rewrite in the feed handler or a
 client; list it for the user.
+
+Check every view against its query on the history, both ways, for the same
+window: `SELECT ... FROM view EXCEPT <query>` and `<query> EXCEPT SELECT
+... FROM view` must both count 0 (one direction alone proves only that no
+row is wrong, not that none is missing). For a latest-per-key view the
+query is `... LATEST ON time PARTITION BY sym`, not just the base table: a
+membership check would pass with any rows. Then create the same views on
+the real tables for production (`views.sql` with an empty prefix, a name
+without `kdbmig_`), check them the same way, and journal both checks.
 
 For production feed handlers, point them at the QuestDB client for their
 language (QWP); the replay script is the reference for column conversions

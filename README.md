@@ -449,14 +449,22 @@ administrator sets passwords or external authentication.
 ### 9. Finish: export the schema
 
 ```
+kdbmig run cleanup            # lists the migration's scratch objects; --drop on your yes
 kdbmig run export_schema --out schema.sql
 kdbmig journal render
 ```
 
-`SHOW CREATE DATABASE INCLUDE ALL` as a replayable SQL file: tables, views
-and materialized views in dependency order and, on QuestDB Enterprise, the
-users, groups, service accounts and grants. It holds no data and no
-passwords. With `schema.sql`, `MIGRATION_LOG.md` and `REPORT.md` you have
+Everything the plugin creates for checking (replay's live tables, copies a
+port writes to during validation) is named `kdbmig_`, so `cleanup` finds
+all of it and nothing else. `export_schema` writes `SHOW CREATE DATABASE
+INCLUDE ALL` as a replayable SQL file: tables, views and materialized views
+in dependency order and, on QuestDB Enterprise, the users, groups, service
+accounts and grants, without the `kdbmig_` objects. QuestDB prints column
+names that are SQL keywords bare and then rejects its own statement, so
+every column name is quoted, and every table statement is replayed under a
+scratch name before the file is written. It holds no data and no
+passwords. REPORT.md is brought up to date with the steps after
+validation. With `schema.sql`, `MIGRATION_LOG.md` and `REPORT.md` you have
 the target, how every object got there, and the proof.
 
 ### Connecting to QuestDB
@@ -642,7 +650,7 @@ replay comparison caught defects that all loaded the right number of rows
 | `permissions/`, `permissions.json`, `permissions.sql` | capture, agent with you, permissions | kdb+ user names and handler source; the reviewed mapping; what is applied |
 | `bridge_state.json` | bridge | per day and table: where QuestDB is complete from and the gaps (`coverage`), rows and messages (kept across restarts), last timestamp; the bridge's `pid`; a clean stop or not |
 | `shadow/` | shadow | each run's results on both sides; `history.jsonl` |
-| `schema.sql` | export_schema | the final QuestDB schema (and access control on Enterprise), replayable |
+| `schema.sql` | export_schema | the final QuestDB schema (and access control on Enterprise), column names quoted, every table checked to replay, no `kdbmig_` scratch objects |
 
 Load conversions in the manifest (`conv`): `copy`, `cast`, `date_plus`
 (time of day times its unit, plus the partition date), `scale` (to
@@ -729,6 +737,8 @@ with the same comparison.
 | an infinite double (`0w`) is stored and aggregates as infinity, but `x IS NULL` is true in WHERE and projections while `CASE WHEN x IS NULL` says not null, and REST's JSON/CSV print it as null (QWP returns it as infinity) | sentinel logic and output differ from q; REST clients see a null |
 | the CSV export writes a newline inside a value as `\n` | naive diffs fail |
 | `sym = 'X' AND sym IN (SELECT ...)` on an indexed SYMBOL drops the equality and returns every row the sub-query matches; the reverse order is correct, and so is the same filter through a view (probed 2026-12-03; fixed in the new planner, questdb/questdb#7710, not released yet) | wrong results; the idiom check rejects the pattern |
+| `SHOW CREATE TABLE` / `DATABASE` print column names that are SQL keywords bare (`limit DOUBLE`), and the same server rejects the statement (probed 2026-12-03) | `schema.sql` would not replay; export_schema quotes every column name and replays each table |
+| `wait_wal_table()` is one query, and QuestDB cancels queries after 60 s by default | a 104M-row load was reported failed while it was still being applied; the scripts poll `wal_tables()` |
 | `SAMPLE BY` and `timestamp_floor` align buckets to the epoch, q's `xbar` on a time of day to midnight: they agree only for strides that divide a day | `7 xbar` buckets would start at 09:25 instead of 09:27; the translator aligns those explicitly |
 
 ### In our own first versions (each caught by the checks)
@@ -937,7 +947,7 @@ for them.
 | `plugin/skills/` | `migrate`, `discover`, `capture`, `assess`, `load`, `translate`, `validate`, `replay`, `dashboards`, `clients`, `permissions`, and `kdb-to-questdb` (type and query mapping knowledge) |
 | `plugin/agents/q-translator.md` | The translator agent |
 | `plugin/bin/kdbmig` | Runs scripts locally or over SSH |
-| `plugin/scripts/` | `capture` (and `q/kdbmig_capture.q`), `workload` (and `q/kdbmig_listen.q`), `assess`, `stage`, `load`, `verify_load`, `idioms`, `harness`, `qsql`, `qpy`, `replay`, `bridge`, `shadow`, `convert_dashboard`, `fill_translations`, `permissions`, `export_schema`, and the `kdbmig/` library (`subscribe.py` replaces a tickerplant subscriber) |
+| `plugin/scripts/` | `capture` (and `q/kdbmig_capture.q`), `workload` (and `q/kdbmig_listen.q`), `assess`, `stage`, `load`, `verify_load`, `idioms`, `harness`, `qsql`, `qpy`, `replay`, `bridge`, `shadow`, `convert_dashboard`, `fill_translations`, `permissions`, `export_schema`, `cleanup`, and the `kdbmig/` library (`subscribe.py` replaces a tickerplant subscriber) |
 | `.claude-plugin/marketplace.json` | Marketplace entry for installing from this repository |
 | `tests/synthetic/`, `tests/schema2/` | Fixture generators, blind translations, end to end runners |
 | `tests/capture/` | Stand-in kdb+ over IPC and the end to end run from capture |

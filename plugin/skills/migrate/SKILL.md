@@ -109,12 +109,27 @@ Scripts run with `kdbmig run <script> [args]` from the migration directory
    `/kdb-to-questdb:permissions` (QuestDB Enterprise): users, groups,
    grants and row filters from the kdb+ user file, handlers and entitlement
    tables; applied and verified by a script.
-8. Finish: `kdbmig run export_schema --out schema.sql` writes the final
-   QuestDB schema (`SHOW CREATE DATABASE INCLUDE ALL`: tables, views,
-   materialized views and, on Enterprise, users, groups and grants) as
-   replayable SQL; then `kdbmig journal render`. Hand over schema.sql,
-   MIGRATION_LOG.md and REPORT.md. schema.sql holds no data or passwords,
-   but on Enterprise it shows who can read what: share it accordingly.
+8. Finish:
+   - `kdbmig run cleanup` lists the migration's scratch objects (everything
+     named `kdbmig_`: replay's live tables and views, validation copies).
+     Show the list to the user and drop them with `--drop` only on their
+     yes. Anything the plugin creates for checking must be named `kdbmig_`,
+     so this list is complete.
+   - `kdbmig run export_schema --out schema.sql` writes the final QuestDB
+     schema (`SHOW CREATE DATABASE INCLUDE ALL`: tables, views,
+     materialized views and, on Enterprise, users, groups and grants) as
+     replayable SQL, without the scratch objects, with every column name
+     quoted (QuestDB prints SQL keywords bare and then rejects them), and
+     with every CREATE TABLE replayed under a scratch name to prove it. A
+     statement that does not replay is marked in the file and fails the
+     command: report it, never fix schema.sql by hand.
+   - Bring REPORT.md up to date: it was written at validation, and later
+     steps (replay, the parallel run, clients, permissions) add findings.
+     Add a section per later step with its result and open items, from the
+     journal, then `kdbmig journal render`.
+   - Hand over schema.sql, MIGRATION_LOG.md and REPORT.md. schema.sql holds
+     no data or passwords, but on Enterprise it shows who can read what:
+     share it accordingly.
 
 ## Ground rules
 

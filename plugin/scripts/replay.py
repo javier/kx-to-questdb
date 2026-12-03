@@ -24,7 +24,7 @@ live tables and dropped first on rerun (DROP MATERIALIZED VIEW IF EXISTS of
 every view named in the file).
 
 Usage: uv run replay.py --manifest manifest.json --tables trade,quote
-          --from 2026-07-01T09:30 --to 2026-07-01T10:00 [--prefix rt_]
+          --from 2026-07-01T09:30 --to 2026-07-01T10:00 [--prefix kdbmig_rt_]
           [--views views.sql] [--speed 0] [--no-verify] [--host localhost:9000]
 --speed N replays at N x real time; 0 sends as fast as possible.
 """
@@ -130,7 +130,7 @@ def main() -> None:
     p.add_argument("--tables", required=True)
     p.add_argument("--from", dest="lo", required=True)
     p.add_argument("--to", dest="hi", required=True)
-    p.add_argument("--prefix", default="rt_")
+    p.add_argument("--prefix", default="kdbmig_rt_")
     p.add_argument("--views", type=Path)
     p.add_argument("--speed", type=float, default=0)
     p.add_argument("--rebase-now", action="store_true", help="shift ticks to the current time (no verify)")
