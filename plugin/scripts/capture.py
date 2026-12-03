@@ -45,6 +45,13 @@ client certificate. Usage:
 pages not yet on disk. --workers exports partitions over N connections.
   uv run capture.py script    --out kdbmig_capture.q
   uv run capture.py script    --kind listen --out kdbmig_listen.q   (see the discover skill)
+  uv run capture.py listen start  --kdb host:port --log /path/on/kdb/host/kdbmig_listen.log [--seconds 600]
+  uv run capture.py listen status|stop --kdb host:port
+  uv run capture.py listen fetch  --kdb host:port --log /path/on/kdb/host/kdbmig_listen.log --out kdbmig_listen.log
+`listen` writes kdbmig_listen.q on the kdb+ host through the connection, loads
+it and starts it (with --seconds it stops itself at the first message after
+the deadline), stops it and checks every handler is as it was before, and
+copies the log back: the whole workload capture runs over IPC.
 q facts used are from code.kx.com/q: tables, meta, .Q.qp, .Q.pf, .Q.pv,
 .Q.cn, .Q.ind (paging a partition with `i within`), \\f, key on `, value
 of a lambda (source is its last item), .Q.s1, .Q.qt.
@@ -562,6 +569,90 @@ def script(a):
     print(f"wrote {a.out}; read its header for how to run it on the kdb+ side")
 
 
+def q_str(s):
+    return QVector("c", s)
+
+
+def as_py(x):
+    if isinstance(x, QDict):
+        vals = [as_py(v) for v in x.values] if isinstance(x.values, list) else as_py(x.values)
+        return dict(zip(x.keys.data, vals))
+    if isinstance(x, QAtom):
+        if x.t == "b":
+            return bool(x.value)
+        if x.t == "p" and isinstance(x.value, int):  # ns since 2000.01.01; min long is null
+            return None if x.value == -2**63 else (dt.datetime(2000, 1, 1, tzinfo=dt.timezone.utc)
+                                                     + dt.timedelta(microseconds=x.value // 1000)).isoformat()
+        return None if x.value is None else (x.value.isoformat() if hasattr(x.value, "isoformat") else x.value)
+    if isinstance(x, QVector):
+        if x.t == "c":
+            return x.data
+        return [bool(v) for v in x.data] if x.t == "b" else (x.data.tolist() if hasattr(x.data, "tolist")
+                                                               else list(x.data))
+    return x
+
+
+LISTEN_WRITE = '{[path;lines] (hsym `$path) 0: lines; system "l ",path; path}'
+LISTEN_START = "{[path;secs] $[secs>0; .kdbmig.listenFor[path;secs]; .kdbmig.listen path]}"  # not `log`: a q keyword
+
+
+def listen(a):
+    """Run the workload listener on a kdb+ process over IPC: no one types q.
+    start: write kdbmig_listen.q on the kdb+ host (next to the log, through
+    the handle), load it and start it, with --seconds as a deadline it
+    enforces itself; status; stop: restore the handlers and check each is as
+    it was; fetch: copy the log here."""
+    with connect(a.kdb) as c:
+        if a.action == "start":
+            if not a.log:
+                sys.exit("listen start: --log (a path on the kdb+ host) is required")
+            lines = (Path(__file__).resolve().parent / "q" / "kdbmig_listen.q").read_text().splitlines()
+            path = a.script or str(Path(a.log).parent / "kdbmig_listen.q")
+            try:
+                c.call(LISTEN_WRITE, q_str(path), [q_str(x) for x in lines])
+            except QError as e:
+                sys.exit(f"listen start: could not write and load {path} on the kdb+ host ({e}); with -u, "
+                         f"use paths inside the process's working directory (--log, --script)")
+            st = as_py(c.call(LISTEN_START, q_str(a.log), QAtom("j", int(a.seconds or 0))))
+            print(f"listen: started on {a.kdb}: {st}", flush=True)
+            journal.record("discover", "listener loaded and started over IPC", subject="migration:listener",
+                           input={"kdb": a.kdb, "log": a.log, "script": path, "seconds": a.seconds},
+                           evidence=st, note="changes the process's message handlers until stopped; "
+                           + (f"stops itself at the first message after {a.seconds} s" if a.seconds else
+                              "runs until listen stop"), status="listening")
+        elif a.action == "status":
+            print(f"listen: {as_py(c.query('.kdbmig.status[]'))}")
+        elif a.action == "stop":
+            try:
+                check = as_py(c.query(".kdbmig.stop[]"))
+                how = "stopped"
+            except QError as e:
+                if "not listening" not in str(e):
+                    raise
+                check = as_py(c.query(".kdbmig.check[]"))  # it stopped itself at its deadline
+                how = "had already stopped at its deadline"
+            bad = [k for k, ok in check.items() if not ok]
+            msg = (f"listener {how}; handlers as before: {check}"
+                   + (f"; NOT restored: {bad}" if bad else ""))
+            print(("WARNING " if bad else "listen: ") + msg, flush=True)
+            journal.record("discover", "listener stopped, handlers checked", subject="migration:listener",
+                           input={"kdb": a.kdb}, evidence=check, note=msg,
+                           status="handlers restored" if not bad else "handlers NOT restored")
+            if bad:
+                sys.exit(1)
+        elif a.action == "fetch":
+            if not (a.log and a.out):
+                sys.exit("listen fetch: --log (on the kdb+ host) and --out (here) are required")
+            r = c.call("{read0 hsym `$x}", q_str(a.log))
+            rows = [v.data for v in r] if isinstance(r, list) else []
+            a.out.parent.mkdir(parents=True, exist_ok=True)
+            a.out.write_text("".join(x + "\n" for x in rows))
+            print(f"listen: {len(rows):,} lines -> {a.out}")
+            journal.record("discover", "fetch the listener log", subject="migration:listener",
+                           input=a.log, output=journal.file_ref(a.out), evidence={"lines": len(rows)},
+                           status="fetched")
+
+
 def kdb_address(spec):
     try:
         parse_address(spec)
@@ -601,9 +692,16 @@ def main():
     s.add_argument("--out", type=Path, required=True)
     s.add_argument("--kind", choices=["capture", "listen"], default="capture",
                    help="capture: kdbmig_capture.q (on-host capture); listen: kdbmig_listen.q (workload log)")
+    s = sub.add_parser("listen")
+    s.add_argument("action", choices=["start", "status", "stop", "fetch"])
+    s.add_argument("--kdb", required=True, type=kdb_address)
+    s.add_argument("--log", help="the log's path on the kdb+ host")
+    s.add_argument("--script", help="where to write kdbmig_listen.q on the kdb+ host (default: next to --log)")
+    s.add_argument("--seconds", type=float, help="start: stop by itself at the first message after this long")
+    s.add_argument("--out", type=Path, help="fetch: local file for the log")
     a = p.parse_args()
     run = {"discover": discover, "attach": attach, "reference": reference, "export": export,
-           "permissions": permissions, "script": script}
+           "permissions": permissions, "script": script, "listen": listen}
     try:
         run[a.cmd](a)
     except (QError, ConnectionError, TimeoutError) as e:

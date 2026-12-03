@@ -149,16 +149,25 @@ If nobody has the full list of q queries in use and the programs that
 connect to kdb+, the discover step logs what a kdb+ process receives for a
 day and summarises it. It changes that process's message handlers until it
 is stopped, so run it only where the process owner agrees: a replica, a
-test gateway, a chained tickerplant; not the critical path.
+test gateway, the HDB or RDB query clients use; not the critical path, and
+not a primary tickerplant (it would log every feed message).
 
 ```
-kdbmig run capture script --kind listen --out kdbmig_listen.q
-q)\l kdbmig_listen.q
-q).kdbmig.listen "/path/to/kdbmig_listen.log"
-q).kdbmig.stop[]                                    / at the end of the window
+kdbmig run capture listen start --kdb host:port --log /path/on/kdb/host/kdbmig_listen.log --seconds 86400
+kdbmig run capture listen stop  --kdb host:port      # at the end; checks every handler is as before
+kdbmig run capture listen fetch --kdb host:port --log /path/on/kdb/host/kdbmig_listen.log --out kdbmig_listen.log
 kdbmig run workload report --logs kdbmig_listen.log --out workload
 kdbmig run workload select --candidates workload/candidates.jsonl --min-count 10 --out queries.jsonl
 ```
+
+The plugin does all of it over the kdb+ connection it already has: it
+writes the listener script on the kdb+ host, loads it, and fetches the log
+back. With `--seconds` the listener stops itself at the first message after
+the deadline, so it never outlives the window even if the session that
+started it is gone. Stopping puts back exactly what was there (handlers the
+process did not have are removed, not replaced) and checks it. Where the
+plugin cannot connect, `capture script --kind listen` writes the script for
+the owner to load by hand.
 
 **What you get:** `WORKLOAD.md` with every distinct query shape (dates,
 symbols and other literals templated, so one shape covers all its

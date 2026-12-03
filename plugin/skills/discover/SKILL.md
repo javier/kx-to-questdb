@@ -18,10 +18,17 @@ with how often it ran and by whom), `workload/clients.json` and
 `.kdbmig.stop[]` puts the originals back. That is a change to a running
 kdb+ process, so tell the user, and have the process owner agree to:
 
-- **Where**: a replica, a test or secondary gateway, a chained tickerplant
-  (for feed and subscriber traffic). Not a process on the critical path.
-- **How long**: one full business day covers most queries; month end or
-  other periodic jobs need their day too.
+- **Where**: a replica, a test or secondary gateway, the HDB or RDB the
+  query clients use. Not a process on the critical path. Not a primary
+  tickerplant: it receives every feed message, and logging each one adds
+  work to the most latency-sensitive process there is. To learn a
+  tickerplant's subscribers, query `.u.w` once over IPC instead (its
+  documented subscription table); publishers show up as the handles that
+  connect to it (`.z.po`), which the owner can name.
+- **How long**: one full business day covers most queries. It misses jobs
+  that run weekly, at month end or quarter end, which are often the most
+  unusual q: ask the owner what runs on a schedule, and capture those
+  separately.
 - **What is written**: every query's text and the user and IP address of
   every client, to a file on the kdb+ host. Function arguments over a size
   limit and all published data are summarised as `<type count>`, never
@@ -35,31 +42,35 @@ long, who approved>"`.
 
 ## Run it
 
-```
-kdbmig run capture script --kind listen --out kdbmig_listen.q
-```
-
-Give the user these lines for the approved process (a q session on it, or
-their deployment tooling):
+The plugin does it over IPC, with the kdb+ login it already uses
+(`KDB_USER`/`KDB_PASSWORD`); never ask the user to type q:
 
 ```
-q)\l kdbmig_listen.q
-q).kdbmig.listen "/path/to/kdbmig_listen.log"
+kdbmig run capture listen start --kdb host:port --log /path/on/kdb/host/kdbmig_listen.log --seconds 86400
+kdbmig run capture listen status --kdb host:port
+kdbmig run capture listen stop --kdb host:port
+kdbmig run capture listen fetch --kdb host:port --log /path/on/kdb/host/kdbmig_listen.log --out kdbmig_listen.log
 ```
 
-and, at the end of the agreed window:
+- `start` writes `kdbmig_listen.q` on the kdb+ host next to the log,
+  through the connection, loads it and starts it. With `--seconds` the
+  listener stops itself at the first message after the deadline: the
+  safety does not depend on this session staying open. Always give one.
+- `stop` (at the end of the window, or to check after the deadline) puts
+  back exactly what was there: handlers the process had get their
+  originals, the ones it did not have are deleted (q's defaults apply, as
+  before). It then checks each handler and fails if one is not as it was.
+- `fetch` copies the log here over the same connection.
+- The log path is on the kdb+ host. On a process started with `-u` (file
+  access limited to its working directory), use a path inside it.
 
-```
-q).kdbmig.stop[]
-```
-
-`stop` restores the handlers that were there before (or the defaults, with
-`\x`). Read the script's header before handing it over; it lists every q
-construct used, from code.kx.com.
+Only when the agent cannot connect to the process (no network path, path C
+of the capture skill), write the script with
+`kdbmig run capture script --kind listen --out kdbmig_listen.q` for the
+owner to load; its header says how. Read the header before handing it
+over; it lists every q construct used, from code.kx.com.
 
 ## Report
-
-Copy the log(s) to the migration directory, then:
 
 ```
 kdbmig run workload report --logs kdbmig_listen.log --out workload
