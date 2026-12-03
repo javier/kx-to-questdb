@@ -122,7 +122,20 @@ REF_META = [("sym", "s", "u"), ("name", "C", ""), ("lot", "j", ""), ("listed", "
 FUNCTIONS = {
     "vwap": "{[s;d] .risk.adj select vwap:size wavg price by sym from cap_trade where date=d, sym in s}",
     ".risk.adj": "{[t] t}",
+    # access control: a custom handler, and kdb+'s own HTTP handler (written in k)
+    ".z.pg": "{[x] if[not .z.u in exec user from .perm.allowed; '\"access\"]; value x}",
+    ".z.ph": "k){x:uh$[@x;x;*x]}",
 }
+
+# a namespaced entitlement table (not in tables[], which lists the root only)
+ALLOWED = {
+    "user": QVector("s", ["alice", "alice", "desk_b"]),
+    "sym": QVector("s", ["AAPL", "IBM", "MSFT"]),
+}
+ALLOWED_META = [("user", "s", ""), ("sym", "s", "")]
+# the process's command line (.z.X) names a -U user file; the fake returns its user names
+ARGV = ["q", "hdb.q", "-p", "5010", "-U", "/etc/kdb/users.txt"]
+USER_FILE_NAMES = ["alice", "bob", "carol"]
 
 
 def meta_table(rows):
@@ -219,8 +232,11 @@ def answer(req):
             return QVector("s", {None: ["vwap"], ".risk": ["adj"]}.get(m.group(1), []))
         if m := re.fullmatch(r"select from cap_trade where date=(\d{4}\.\d\d\.\d\d), i within \((\d+);(-?\d+)\)", text):
             return trade_page(q_date(m.group(1)), int(m.group(2)), int(m.group(3)))
-        if m := re.fullmatch(r"0!select from (cap_ref|cap_splay) where i within \((\d+);(-?\d+)\)", text):
-            return ref_page(int(m.group(2)), int(m.group(3)), REF if m.group(1) == "cap_ref" else SPLAY)
+        if m := re.fullmatch(r"0!select from (cap_ref|cap_splay|\.perm\.allowed) where i within \((\d+);(-?\d+)\)", text):
+            table = {"cap_ref": REF, "cap_splay": SPLAY, ".perm.allowed": ALLOWED}[m.group(1)]
+            return ref_page(int(m.group(2)), int(m.group(3)), table)
+        if text == ".z.X":
+            return [QVector("c", s) for s in ARGV]
         raise KeyError(text)
     if isinstance(req, list) and req and isinstance(req[0], QLambda):
         fn, args = req[0].source, req[1:]
@@ -229,12 +245,15 @@ def answer(req):
             return {"cap_trade": QAtom("b", True), "cap_splay": QAtom("b", False)}.get(name, QAtom("j", 0))
         if fn == "{.Q.cn value x}" and name == "cap_trade":
             return QVector("j", np.array([len(TRADE[d]["sym"].data) for d in DATES], np.int64))
-        if fn == "{count value x}" and name in ("cap_ref", "cap_splay"):
-            return QAtom("j", len((REF if name == "cap_ref" else SPLAY)["sym"].data))
+        if fn == "{count value x}" and name in ("cap_ref", "cap_splay", ".perm.allowed"):
+            return QAtom("j", len({"cap_ref": REF, "cap_splay": SPLAY, ".perm.allowed": ALLOWED}[name]["sym"].data))
         if fn == "{0!meta x}":
-            return meta_table({"cap_trade": TRADE_META, "cap_ref": REF_META, "cap_splay": SPLAY_META}[name])
+            return meta_table({"cap_trade": TRADE_META, "cap_ref": REF_META, "cap_splay": SPLAY_META,
+                               ".perm.allowed": ALLOWED_META}[name])
         if fn.startswith("{f:get x;"):
-            return QVector("c", FUNCTIONS[name])
+            return QVector("c", FUNCTIONS[name])  # KeyError for a handler not defined: q signals an error
+        if fn.startswith("{`$first each \":\" vs'") and args[0].data == ARGV[-1]:
+            return QVector("s", USER_FILE_NAMES)  # names only: passwords never leave kdb+
         if fn.startswith("{r:value x;"):
             return CANNED[args[0].data]
         raise KeyError(f"{fn} {name}")

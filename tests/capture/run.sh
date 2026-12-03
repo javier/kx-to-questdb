@@ -33,6 +33,9 @@ printf 'not parquet' > "$W/export/cap_trade/2026.07.02/part-000007.parquet"
 OUT="$("$UV" run -q "$S/capture.py" export --kdb "$KDB" --out "$W/export" --chunk 100 --workers 3)"
 echo "$OUT"
 echo "$OUT" | grep -q "3 pages fetched, 30 kept" || { echo "resume fetched the wrong pages"; exit 1; }
+# access control: user names of the -U file, custom handlers; a namespaced entitlement table
+"$UV" run -q "$S/capture.py" permissions --kdb "$KDB" --out "$W"
+"$UV" run -q "$S/capture.py" export --kdb "$KDB" --out "$W/export" --tables .perm.allowed
 
 "$UV" run -q --with pyarrow python3 -I - "$W" <<'EOF'
 import json, sys
@@ -56,6 +59,11 @@ files = sorted((w / "export" / "cap_trade").rglob("*.parquet"))
 schemas = {str(pq.ParquetFile(f).schema_arrow) for f in files}
 assert len(schemas) == 1, schemas
 assert pq.ParquetFile(w / "export" / "cap_trade" / "2026.07.03" / "part-000000.parquet").metadata.num_rows == 0
+perm = json.loads((w / "permissions" / "found.json").read_text())
+assert perm["users"] == ["alice", "bob", "carol"] and perm["user_file"].startswith("-U "), perm
+assert perm["handlers"] == [".z.pg"] and perm["builtin"] == [".z.ph"], perm
+assert "exec user from .perm.allowed" in (w / "permissions" / "handlers" / "z.pg.q").read_text()
+assert pq.read_table(w / "export" / "perm_allowed" / "part-000000.parquet").num_rows == 3
 print("capture outputs as expected")
 EOF
 

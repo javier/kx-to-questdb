@@ -371,6 +371,11 @@ def reference(a):
     print(f"reference: {ok} of {len(lines)} captured -> {a.out}")
 
 
+def export_name(t: str) -> str:
+    """Directory (and so QuestDB table) name for a q table: .perm.users -> perm_users."""
+    return t.lstrip(".").replace(".", "_")
+
+
 def export(a):
     """One job per table, or per partition of a partitioned table. Jobs run
     on --workers connections; each page is written atomically and kept on a
@@ -379,7 +384,11 @@ def export(a):
     jobs, tables = [], []
     with connect(a.kdb) as c:
         tables = [t for t in table_vec(c.query("tables[]")) if not only or t in only]
+        # tables[] lists the root namespace only; namespaced tables (entitlements such as
+        # .perm.users) are exported when named in --tables
+        tables += sorted(x for x in (only or ()) if x.startswith(".") and x not in tables)
         for t in tables:
+            d = a.out / export_name(t)
             meta = c.call("{0!meta x}", sym(t))
             qtypes = dict(zip(table_vec(meta.data[0]), table_vec(meta.data[1])))
             parted = c.call("{.Q.qp value x}", sym(t))
@@ -390,10 +399,10 @@ def export(a):
                 for v, n in zip(pvv.data, counts):
                     part = q_text(pvv.t, v).rstrip("m")
                     sel = f"{lit(pf)}={q_text(pvv.t, v)}"
-                    jobs.append((t, f"select from {lit(t)} where {sel}", int(n), a.out / t / part, pf, qtypes))
+                    jobs.append((t, f"select from {lit(t)} where {sel}", int(n), d / part, pf, qtypes))
             else:
                 n = int(c.call("{count value x}", sym(t)).value)
-                jobs.append((t, f"0!select from {lit(t)}", n, a.out / t, None, qtypes))
+                jobs.append((t, f"0!select from {lit(t)}", n, d, None, qtypes))
 
     local = threading.local()
     conns, lock = [], threading.Lock()
@@ -413,7 +422,7 @@ def export(a):
         for c in conns:
             c.close()
     for t in tables:
-        align_empty_files(t, a.out / t)
+        align_empty_files(t, a.out / export_name(t))
     fetched, kept = sum(d[0] for d in done), sum(d[1] for d in done)
     print(f"export: {len(tables)} tables, {len(jobs)} parts, {fetched} pages fetched, {kept} kept -> {a.out}")
 
@@ -435,6 +444,58 @@ def align_empty_files(t, tdir: Path):
             journal.record("capture", "align empty file schema", subject=f"table:{t}", output=str(f),
                            note="empty partition: column types taken from the table's files with rows, "
                                 "since meta gives none for list columns of an empty latest partition")
+
+
+HANDLERS = (".z.pw", ".z.pg", ".z.ps", ".z.po", ".z.pc", ".z.ph", ".z.pp", ".z.pm", ".z.ws", ".z.wo", ".z.wc",
+            ".z.ac")
+USER_NAMES = '{`$first each ":" vs\' read0 hsym `$x}'  # names only: passwords never leave the kdb+ host
+
+
+def permissions(a):
+    """What access control in kdb+ is made of: the user names of the -u/-U
+    file (q/basics/cmdline: one user:password per line; only the names are
+    read, on the kdb+ side), and the source of the message handlers that
+    check users and queries (q/ref/dotz). Writes permissions/."""
+    out = a.out / "permissions"
+    (out / "handlers").mkdir(parents=True, exist_ok=True)
+    found = {"kdb": a.kdb, "user_file": None, "users": [], "handlers": [], "notes": []}
+    with connect(a.kdb) as c:
+        args = [x.data if isinstance(x, QVector) else str(x) for x in c.query(".z.X")]
+        for flag in ("-U", "-u"):
+            if flag in args and args.index(flag) + 1 < len(args) and args[args.index(flag) + 1] != "1":
+                found["user_file"] = f"{flag} {args[args.index(flag) + 1]}"
+                try:
+                    found["users"] = table_vec(c.call(USER_NAMES, args[args.index(flag) + 1]))
+                except QError as e:
+                    found["notes"].append(
+                        f"could not read the user file over IPC ({e}); -u blocks file access for remote "
+                        f"handles: run kdbmig_capture.q on the host, which reads it locally")
+                break
+        if not found["user_file"]:
+            found["notes"].append("no -u/-U user file on the command line (.z.X): users may be checked by "
+                                  ".z.pw, by an external system, or not at all")
+        for h in HANDLERS:
+            try:
+                src = c.call(FN_SOURCE, sym(h))
+            except QError:
+                continue  # not defined: kdb+'s default
+            text = src.data if isinstance(src, QVector) else str(src)
+            if text.startswith("k)"):  # kdb+'s own definition (written in k), not the customer's
+                found.setdefault("builtin", []).append(h)
+                continue
+            (out / "handlers" / f"{h.lstrip('.')}.q").write_text(f"{h}:{text}\n", encoding="utf-8")
+            found["handlers"].append(h)
+            journal.record("capture", "access control handler source", subject=f"permission:{h}", output=text,
+                           note="custom handler: read it for user and query checks to map", status="captured")
+    (out / "found.json").write_text(json.dumps(found, indent=1) + "\n")
+    journal.record("capture", "kdb+ access control", subject="permission:kdb+",
+                   output={k: found[k] for k in ("user_file", "handlers")},
+                   evidence={"users": len(found["users"])}, note="; ".join(found["notes"]) or None,
+                   status="captured")
+    print(f"permissions: {len(found['users'])} users ({found['user_file'] or 'no user file'}), "
+          f"handlers {found['handlers'] or 'none'}, kdb+ built-ins {found.get('builtin') or 'none'} -> {out}")
+    for n in found["notes"]:
+        print("  note:", n)
 
 
 STATE = "_kdbmig_export.json"
@@ -529,12 +590,16 @@ def main():
     s.add_argument("--workers", type=int, default=1,
                    help="parallel connections to kdb+ (each one is load on it: agree the number with its owner)")
     s.add_argument("--restart", action="store_true", help="export everything again instead of resuming")
+    s = sub.add_parser("permissions")
+    s.add_argument("--kdb", required=True, type=kdb_address)
+    s.add_argument("--out", type=Path, required=True)
     s = sub.add_parser("script")
     s.add_argument("--out", type=Path, required=True)
     s.add_argument("--kind", choices=["capture", "listen"], default="capture",
                    help="capture: kdbmig_capture.q (on-host capture); listen: kdbmig_listen.q (workload log)")
     a = p.parse_args()
-    run = {"discover": discover, "attach": attach, "reference": reference, "export": export, "script": script}
+    run = {"discover": discover, "attach": attach, "reference": reference, "export": export,
+           "permissions": permissions, "script": script}
     try:
         run[a.cmd](a)
     except (QError, ConnectionError, TimeoutError) as e:

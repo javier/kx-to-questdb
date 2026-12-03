@@ -18,7 +18,11 @@ Point it at your kdb+ and a QuestDB instance, and it will:
 7. list the applications that talk to kdb+ (optionally by logging a
    replica's traffic for a day, which also finds the q in use) and draft
    what each becomes: feed handlers, subscribers, query clients;
-8. write the final QuestDB schema as replayable SQL, with a log of how
+8. on QuestDB Enterprise, map kdb+ access control (its user file, the
+   checks in its message handlers, entitlement tables that filter rows) to
+   users, groups, grants and row-level security, and verify it as each
+   user;
+9. write the final QuestDB schema as replayable SQL, with a log of how
    every object got there.
 
 **The rule throughout: the model never moves or checks data.** The agent
@@ -335,7 +339,38 @@ Python code for each is in `plugin/skills/clients/SKILL.md`; other
 languages use QuestDB's QWP clients (Java, C/C++, .NET, Go, Rust, Node.js).
 Each plan goes to `clients/<name>.md` and the journal.
 
-### 8. Finish: export the schema
+### 8. Permissions (QuestDB Enterprise)
+
+```
+kdbmig run capture permissions --kdb kdbhost:5010 --out .
+kdbmig run permissions plan --spec permissions.json --out permissions.sql
+kdbmig run permissions apply --spec permissions.json
+kdbmig run permissions entitlements --spec permissions.json
+kdbmig run permissions verify --spec permissions.json
+```
+
+Capture reads the user names of the kdb+ `-u`/`-U` file (on the kdb+ side;
+passwords never leave it) and the source of the custom `.z` handlers that
+check users and queries. The agent turns those, and the entitlement tables
+they read, into `permissions.json`, which **you review**: users, groups,
+service accounts, endpoint and table or column grants, row filters, and
+every rule with no QuestDB equivalent (time-of-day limits, throttling,
+calls to an external entitlement service) listed for a person.
+
+Row filters follow QuestDB's row-level security recipe: one view per
+filtered table, `rls_<table>`, returning the rows whose filter column is in
+the caller's entitlements (`current_user()` against `rls_entitlements`,
+the copy of the kdb+ entitlement table, refreshed with `permissions
+entitlements`). Users under a filter read `rls_<table>`, never the table.
+
+**Proof:** `verify` checks every grant against `SHOW PERMISSIONS`, flags any
+principal that could read a filtered table directly, and for each entitled
+user logs in as a temporary service account holding that user's
+entitlements: it must see exactly the allowed rows and no base table.
+Passwords are not migrated: users are created without one, and the
+administrator sets passwords or external authentication.
+
+### 9. Finish: export the schema
 
 ```
 kdbmig run export_schema --out schema.sql
@@ -391,9 +426,11 @@ ALTER SERVICE ACCOUNT kdb_migration CREATE TOKEN TYPE REST WITH TTL '30d';
 
 Put the token in `QDB_TOKEN`. The replay's QWP ingestion was checked as SQL
 `INSERT` into the account's own tables, not with the sender as a
-minimal account. Whoever grants permissions to other accounts (as a
-permissions mapping would) needs the grant option on what it hands out
-(`... WITH GRANT OPTION`); `DATABASE ADMIN` without it is not enough.
+minimal account. The permissions step (`permissions apply` and `verify`)
+grants permissions to other accounts, so the principal running it needs the
+grant option on what it hands out (`GRANT DATABASE ADMIN TO ... WITH GRANT
+OPTION`, or each permission `WITH GRANT OPTION`); `DATABASE ADMIN` without it
+is not enough.
 Granting `DROP VIEW` database-wide is `GRANT DROP VIEW ON ALL TABLES`.
 
 ---
@@ -690,6 +727,7 @@ uv run --with numpy python3 tests/unit/test_qipc_compressed.py
 uv run --with numpy python3 tests/unit/test_qipc_tls.py
 uv run --with pyarrow --with numpy python3 tests/unit/test_journal.py
 python3 tests/unit/test_workload.py
+uv run --with pyarrow python3 tests/unit/test_permissions.py
 ```
 
 The first decodes and encodes every byte example on KX's serialization
@@ -718,7 +756,25 @@ shape for the same query with other dates and symbols, identifiers with
 digits left alone, publisher, subscriber and query-client roles, a reused
 handle, errors, and selection that never takes publishes as queries.
 `kdbmig_listen.q` itself, like `kdbmig_capture.q`, has no automated test
-here (it would need q).
+here (it would need q). The sixth checks the permissions spec (unknown
+principals, group members that are not users, malformed grants), the order
+of the SQL plan, that a filtered table is never granted directly, and how
+entitlements are read (groups expanded, CSV or a Parquet export).
+
+### Permissions on QuestDB Enterprise
+
+```
+QDB_TOKEN=... uv run tests/permissions/test_permissions.py "wss::addr=host:9000;"
+```
+
+Needs an Enterprise instance and an admin principal with the grant option.
+It creates two small tables, three users in two groups and a service
+account, and an entitlement export where a group grants rows to its
+members; plan, apply, entitlements and verify must pass (each principal
+sees exactly its rows); a second apply must refuse without `--replace`;
+then two faults verify must report: a group granted the base table, and a
+view with its filter removed. Everything it creates is dropped. Checked on
+QuestDB Enterprise 4.1.
 
 ### TAQ benchmark
 
@@ -751,11 +807,12 @@ for them.
 | `plugin/skills/` | `migrate`, `assess`, `load`, `translate`, `validate`, `replay`, `dashboards`, and `kdb-to-questdb` (type and query mapping knowledge) |
 | `plugin/agents/q-translator.md` | The translator agent |
 | `plugin/bin/kdbmig` | Runs scripts locally or over SSH |
-| `plugin/scripts/` | `capture` (and `q/kdbmig_capture.q`), `workload` (and `q/kdbmig_listen.q`), `assess`, `stage`, `load`, `verify_load`, `harness`, `qsql`, `qpy`, `replay`, `convert_dashboard`, `fill_translations`, `export_schema`, and the `kdbmig/` library (`subscribe.py` replaces a tickerplant subscriber) |
+| `plugin/scripts/` | `capture` (and `q/kdbmig_capture.q`), `workload` (and `q/kdbmig_listen.q`), `assess`, `stage`, `load`, `verify_load`, `harness`, `qsql`, `qpy`, `replay`, `convert_dashboard`, `fill_translations`, `permissions`, `export_schema`, and the `kdbmig/` library (`subscribe.py` replaces a tickerplant subscriber) |
 | `.claude-plugin/marketplace.json` | Marketplace entry for installing from this repository |
 | `tests/synthetic/`, `tests/schema2/` | Fixture generators, blind translations, end to end runners |
 | `tests/capture/` | Stand-in kdb+ over IPC and the end to end run from capture |
 | `tests/clients/` | The subscriber replacement against a QuestDB |
+| `tests/permissions/` | The access control mapping applied and verified on QuestDB Enterprise |
 | `tests/unit/` | IPC decoder checked against the byte examples in KX's serialization docs, decompression against messages compressed by javakdb, TLS against a local server that speaks the kdb+ handshake, the migration journal, and the workload report |
 | `examples/taq/` | TAQ as a plugin migration: overrides, views, parameters, assessment, verify report, dashboards fixture, runners |
 | `translations/` | TAQ translation sets (`v0-blind`, `v1`, held-out with and without the skill) and the agents' notes |
@@ -812,6 +869,15 @@ for them.
   tested here; other languages follow QuestDB's own client documentation.
   A subscriber becomes polling: rows later than its lookback window are
   missed, so the window must cover the feed's worst delay.
+- Permissions: `verify` proves that QuestDB does what `permissions.json`
+  says; that the spec matches what the kdb+ handlers did rests on the
+  review with you, since checking it in kdb+ would mean logging in as each
+  user. Rules with no QuestDB equivalent are listed, not enforced. A row
+  filter column must be SYMBOL. QuestDB checks a table read in an
+  `IN (SELECT ...)` subquery inside a view against the caller's own
+  permissions (a JOIN is not checked that way), so the filter reads the
+  entitlements through `rls_my_entitlements`, which every filtered
+  principal is granted and which returns only the caller's rows.
 - q functions become Python ports only when their source is provided; the
   two tested here are a stateful scan and an end of day write. Event-driven
   q (`.u.upd` handlers, timers, complex event processing in the RDB) and q

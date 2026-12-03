@@ -72,6 +72,10 @@ kdbmig run capture export    --kdb host:port --out <copy_root>/export   # path A
   partitions over N connections; agree N with the kdb+ owner, since each
   connection is a query running on their process, and prefer a replica.
 
+For QuestDB Enterprise targets with access control to carry over, also run
+`capture permissions` (user names and custom `.z` handlers) and export the
+entitlement tables the handlers read: see the permissions skill.
+
 ## Path B, C and D: on the kdb+ host
 
 Write the script and hand the user exactly one command:

@@ -2,6 +2,33 @@
 
 Newest first. Times UTC.
 
+## 2026-12-03: access control mapping (QuestDB Enterprise)
+
+- `capture permissions`: user names of the `-u`/`-U` file found in `.z.X`
+  (q/basics/cmdline: one user:password per line; names only, split on the
+  kdb+ side), and the source of custom `.z` handlers (`.z.pw`, `.z.pg`,
+  `.z.ps`, HTTP and websocket); kdb+'s own k definitions are listed as
+  built-ins. Under `-u`, a remote read of the user file is refused and the
+  note points to `kdbmig_capture.q`, which now writes the same
+  `permissions/` on the host. `export --tables` takes namespaced tables
+  (`.perm.allowed` becomes `perm_allowed`).
+- `permissions.py`: a reviewed `permissions.json` becomes `permissions.sql`
+  (users without passwords, service accounts, groups, memberships,
+  endpoint and table or column grants, `rls_entitlements`,
+  `rls_my_entitlements` filtered by `current_user()`, one `rls_<table>`
+  view per filtered table, and grants on the views only); `apply` refuses
+  taken names and non-SYMBOL filter columns; `entitlements` truncates and
+  reloads the entitlements from the kdb+ export, expanding groups;
+  `verify` checks every grant with `SHOW PERMISSIONS`, flags direct access
+  to filtered tables, and checks each user's rows as a temporary service
+  account holding that user's entitlements.
+- Checked on QuestDB Enterprise 4.1 (`tests/permissions/test_permissions.py`):
+  22 statements applied, 6 entitlement rows, verify 19 checks and no
+  problem; a second apply refused; a group granted the base table and a
+  view with no filter both reported. Unit test for the spec, plan and
+  entitlement reading; the capture suite covers capture permissions and a
+  namespaced export through the stand-in kdb+.
+
 ## 2026-12-03: listener on processes started with -U or -u
 
 - `-U` disables `\x` (q/basics/cmdline), which `.kdbmig.stop[]` used to

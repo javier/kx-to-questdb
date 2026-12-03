@@ -18,6 +18,8 @@
 /   export/<table>/<partition>/<table>.csv   partitioned tables, one file per partition
 /   export/<table>.csv        other tables
 /   reference/<id>.csv        result of each query in -queries (JSON lines with id and q)
+/   permissions/              user names of the -u/-U file (no passwords) and
+/                             the source of custom .z handlers
 / Copy the -out directory to the migration host and continue with the plugin.
 / .
 / q used, from code.kx.com/q: \P (precision), .Q.opt, tables, meta, .Q.qp,
@@ -105,9 +107,27 @@
       -1 "reference ",id,": result is not a table, skipped"];
     }[out] each read0 hsym `$qfile;}
 
+/ access control: the user names of the -u/-U file (one user:password per line,
+/ q/basics/cmdline; only the names are written, passwords stay here), and the
+/ source of the message handlers that check users and queries (q/ref/dotz),
+/ except kdb+'s own definitions, which are written in k
+.kdbmig.perms:{[out]
+  a:.z.X; i:first where a in ("-u";"-U");
+  f:$[(not null i) and (i+1)<count a; a i+1; ""];
+  users:$[(count f) and not f~enlist "1"; @[{`$first each ":" vs' read0 hsym `$x};f;{`$()}]; `$()];
+  hs:`.z.pw`.z.pg`.z.ps`.z.po`.z.pc`.z.ph`.z.pp`.z.pm`.z.ws`.z.wo`.z.wc`.z.ac;
+  hs:hs where {@[{get x;1b};x;0b]} each hs;
+  srcs:.kdbmig.src each hs;
+  k:{"k)"~2#x} each srcs;
+  {[out;h;s] .kdbmig.file[out;"permissions/handlers/",(1_string h),".q"] 0: enlist string[h],":",s}[out]'[hs where not k;srcs where not k];
+  info:`user_file`users`handlers`builtin!(f;users;hs where not k;hs where k);
+  .kdbmig.file[out;"permissions/found.json"] 0: enlist .j.j info;
+  -1 "permissions: ",string[count users]," users, handlers: ",", " sv string hs where not k;}
+
 .kdbmig.run:{[o]
   out:o`out;
   .kdbmig.meta out;
+  .kdbmig.perms out;
   if[not `noexport in key o; .kdbmig.export[out;$[`tables in key o; `$"," vs o`tables; `$()]]];
   if[`queries in key o; .kdbmig.reference[out;o`queries]];
   -1 "kdbmig capture written to ",out;}

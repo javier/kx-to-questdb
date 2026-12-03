@@ -29,6 +29,9 @@ journal.jsonl      everything the migration did, one record per action
 MIGRATION_LOG.md   the journal for people (`kdbmig journal render`)
 workload/          discover output: query candidates, clients, WORKLOAD.md
 clients/<name>.md  replacement plan per client application
+permissions/       capture output: kdb+ user names, custom .z handler source
+permissions.json   access control mapping, reviewed with the user
+permissions.sql    what permissions.py applies
 schema.sql         the final QuestDB schema (export_schema)
 ```
 
@@ -103,6 +106,9 @@ Scripts run with `kdbmig run <script> [args]` from the migration directory
 6. `/kdb-to-questdb:dashboards`: KX Dashboards to Web Console notebooks.
 7. `/kdb-to-questdb:clients`: what each feed handler, subscriber and query
    client becomes, with the code drafted for its owner.
+   `/kdb-to-questdb:permissions` (QuestDB Enterprise): users, groups,
+   grants and row filters from the kdb+ user file, handlers and entitlement
+   tables; applied and verified by a script.
 8. Finish: `kdbmig run export_schema --out schema.sql` writes the final
    QuestDB schema (`SHOW CREATE DATABASE INCLUDE ALL`: tables, views,
    materialized views and, on Enterprise, users, groups and grants) as

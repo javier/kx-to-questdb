@@ -32,6 +32,7 @@ dashboards step.
 | `skills/replay` | Feed handler replay over QWP, views, comparison with history |
 | `skills/dashboards` | KX Dashboards to Web Console notebooks |
 | `skills/clients` | What each feed handler, subscriber and query client becomes, with code for its owner |
+| `skills/permissions` | kdb+ users, handler checks and entitlement tables to QuestDB Enterprise users, groups, grants and row filters, applied and verified |
 | `skills/kdb-to-questdb` | Type and query mapping knowledge, validated on 84 + 21 queries |
 | `agents/q-translator` | Translates q to QuestDB SQL (or a Python port when SQL cannot express it), blind to reference outputs |
 | `bin/kdbmig` | Runs the scripts locally or on a remote host over SSH |
