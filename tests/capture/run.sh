@@ -61,4 +61,6 @@ python3 -I "$S/load.py" --manifest "$W/mig/manifest.json" --replace --host "$HOS
 "$UV" run -q "$S/harness.py" --queries "$W/queries.jsonl" --translations "$T/translations" \
   --reference "$W/reference" --out "$W/runs/test" --host "$HOST"
 python3 -I -c "import json,sys; s=json.load(open('$W/runs/test/summary.json')); sys.exit(0 if s.get('PASS')==s['total'] else 1)"
+"$UV" run -q "$S/export_schema.py" --out "$W/schema.sql" --host "$HOST"
+python3 -I -c "import sys; t=open('$W/schema.sql').read(); sys.exit(0 if all(x in t for x in (\"CREATE TABLE 'cap_trade'\", \"CREATE TABLE 'cap_ref'\", 'SHOW CREATE DATABASE INCLUDE ALL')) else 1)"
 echo "CAPTURE OK"

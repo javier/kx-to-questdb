@@ -23,6 +23,7 @@ dashboards step.
 | Part | What it does |
 |---|---|
 | `skills/migrate` | The end to end flow, the migration directory layout, `kdbmig.json` |
+| `skills/discover` | Optional: log a day of a replica's traffic to find the q in use and the clients (needs the owner's agreement) |
 | `skills/capture` | Collect tables, meta, data, q functions and reference outputs from kdb+: over IPC, or with one generated q command on the kdb+ host |
 | `skills/assess` | Plan the schema from a kdb+ export plus `meta` output |
 | `skills/load` | Restage, load with server-side SQL, verify every column |
@@ -30,6 +31,7 @@ dashboards step.
 | `skills/validate` | Harness against kdb+ output, fix rounds, report |
 | `skills/replay` | Feed handler replay over QWP, views, comparison with history |
 | `skills/dashboards` | KX Dashboards to Web Console notebooks |
+| `skills/clients` | What each feed handler, subscriber and query client becomes, with code for its owner |
 | `skills/kdb-to-questdb` | Type and query mapping knowledge, validated on 84 + 21 queries |
 | `agents/q-translator` | Translates q to QuestDB SQL (or a Python port when SQL cannot express it), blind to reference outputs |
 | `bin/kdbmig` | Runs the scripts locally or on a remote host over SSH |

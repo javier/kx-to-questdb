@@ -25,9 +25,10 @@ from pathlib import Path
 
 MARK = "@@kdbmig-journal "
 ACTORS = ("script", "agent", "user")
-SUBJECT_KINDS = ("table", "query", "function", "dashboard", "permission", "view", "run", "migration")
+SUBJECT_KINDS = ("table", "query", "function", "dashboard", "permission", "view", "client", "run", "migration")
 HEADINGS = {"table": "Tables", "query": "Queries", "function": "q functions", "dashboard": "Dashboards",
-            "permission": "Permissions", "view": "Views", "run": "Script runs", "migration": "Migration"}
+            "permission": "Permissions", "view": "Views", "client": "Clients", "run": "Script runs",
+            "migration": "Migration"}
 
 
 def now() -> str:

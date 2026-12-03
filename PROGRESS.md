@@ -2,6 +2,36 @@
 
 Newest first. Times UTC.
 
+## 2026-12-03: workload discovery, clients, final schema export
+
+- `q/kdbmig_listen.q` (discover skill): wraps `.z.pg`, `.z.ps`, `.z.po`,
+  `.z.pc` as q/kb/using-dotz describes (saving the originals, or the
+  defaults), logs each message and connection as a JSON line (time, event,
+  handle, user, address, message, ms, error), re-signals errors unchanged,
+  never lets logging fail a request, summarises large arguments as
+  `<type count>` so published data is never written, and
+  `.kdbmig.stop[]` restores the handlers (`\x` where there were none).
+  Meant for a replica or a process whose owner agrees; no automated test
+  here (it would need q).
+- `workload.py`: `report` templates the literals of every message (dates,
+  times, symbols, numbers, strings; identifiers with digits untouched),
+  groups shapes with counts, users, timings, errors and the values seen,
+  and classifies clients (publisher, subscriber, query client, other
+  async); `select` writes the chosen shapes to queries.jsonl.
+  `tests/unit/test_workload.py`, checked to fail when the identifier rule
+  is removed.
+- Clients (clients skill): what each role becomes, Python code for each;
+  `kdbmig/subscribe.py` replaces a tickerplant subscriber with polling over
+  QWP that reads back a lookback window and hands each row over once. A
+  plain `ts > last` poll was checked to lose a late row; the subscriber
+  delivers new, same-timestamp and late rows once each
+  (`tests/clients/test_subscribe.py`). Query binds on a SYMBOL column
+  checked.
+- `export_schema.py` writes `SHOW CREATE DATABASE INCLUDE ALL` to
+  schema.sql with the server build; on QuestDB Enterprise the dump has
+  users, groups, service accounts and grants and no credentials. The
+  capture suite ends with it.
+
 ## 2026-12-03: Enterprise permissions; remote journal; q text fixes
 
 - Minimal QuestDB Enterprise grants per step, measured with one service

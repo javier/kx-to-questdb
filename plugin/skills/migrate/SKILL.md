@@ -27,6 +27,9 @@ runs/<n>/          harness results per validation round
 REPORT.md          final validation report
 journal.jsonl      everything the migration did, one record per action
 MIGRATION_LOG.md   the journal for people (`kdbmig journal render`)
+workload/          discover output: query candidates, clients, WORKLOAD.md
+clients/<name>.md  replacement plan per client application
+schema.sql         the final QuestDB schema (export_schema)
 ```
 
 ## The journal
@@ -82,7 +85,11 @@ Scripts run with `kdbmig run <script> [args]` from the migration directory
 
 ## Steps
 
-0. `/kdb-to-questdb:capture`: get tables, meta, data, q functions and
+0. `/kdb-to-questdb:discover` (optional): when nobody has the list of q in
+   use, log what a replica or approved process receives for a day; it gives
+   the query candidates and the client inventory. Needs the process
+   owner's agreement.
+   `/kdb-to-questdb:capture`: get tables, meta, data, q functions and
    reference outputs from kdb+, over IPC or with one command on the kdb+
    host. The user chooses the path; nobody writes q.
 1. `/kdb-to-questdb:assess`: plan the schema from the export and `meta`.
@@ -94,6 +101,14 @@ Scripts run with `kdbmig run <script> [args]` from the migration directory
 5. `/kdb-to-questdb:replay`: feed handlers over QWP instead of the
    tickerplant, checked against history.
 6. `/kdb-to-questdb:dashboards`: KX Dashboards to Web Console notebooks.
+7. `/kdb-to-questdb:clients`: what each feed handler, subscriber and query
+   client becomes, with the code drafted for its owner.
+8. Finish: `kdbmig run export_schema --out schema.sql` writes the final
+   QuestDB schema (`SHOW CREATE DATABASE INCLUDE ALL`: tables, views,
+   materialized views and, on Enterprise, users, groups and grants) as
+   replayable SQL; then `kdbmig journal render`. Hand over schema.sql,
+   MIGRATION_LOG.md and REPORT.md. schema.sql holds no data or passwords,
+   but on Enterprise it shows who can read what: share it accordingly.
 
 ## Ground rules
 

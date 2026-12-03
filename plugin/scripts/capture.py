@@ -41,6 +41,7 @@ client certificate. Usage:
   uv run capture.py reference --kdb host:port --queries queries.jsonl --out reference
   uv run capture.py export    --kdb host:port --out export [--tables a,b] [--chunk 1000000]
   uv run capture.py script    --out kdbmig_capture.q
+  uv run capture.py script    --kind listen --out kdbmig_listen.q   (see the discover skill)
 q facts used are from code.kx.com/q: tables, meta, .Q.qp, .Q.pf, .Q.pv,
 .Q.cn, .Q.ind (paging a partition with `i within`), \\f, key on `, value
 of a lambda (source is its last item), .Q.s1, .Q.qt.
@@ -436,8 +437,9 @@ def export_rows(c, t, select, n, dest: Path, chunk: int, drop=None, qtypes=None)
 
 
 def script(a):
-    shutil.copy(Path(__file__).resolve().parent / "q" / "kdbmig_capture.q", a.out)
-    print(f"wrote {a.out}; run it on the kdb+ host, see its header for the command line")
+    name = {"capture": "kdbmig_capture.q", "listen": "kdbmig_listen.q"}[a.kind]
+    shutil.copy(Path(__file__).resolve().parent / "q" / name, a.out)
+    print(f"wrote {a.out}; read its header for how to run it on the kdb+ side")
 
 
 def kdb_address(spec):
@@ -469,6 +471,8 @@ def main():
     s.add_argument("--chunk", type=int, default=1_000_000)
     s = sub.add_parser("script")
     s.add_argument("--out", type=Path, required=True)
+    s.add_argument("--kind", choices=["capture", "listen"], default="capture",
+                   help="capture: kdbmig_capture.q (on-host capture); listen: kdbmig_listen.q (workload log)")
     a = p.parse_args()
     run = {"discover": discover, "attach": attach, "reference": reference, "export": export, "script": script}
     try:

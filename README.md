@@ -14,7 +14,12 @@ Point it at your kdb+ and a QuestDB instance, and it will:
    what kdb+ returned, fixing what differs;
 5. replace the tickerplant path with QuestDB ingestion and prove the live
    tables match history;
-6. convert KX Dashboards to QuestDB Web Console notebooks.
+6. convert KX Dashboards to QuestDB Web Console notebooks;
+7. list the applications that talk to kdb+ (optionally by logging a
+   replica's traffic for a day, which also finds the q in use) and draft
+   what each becomes: feed handlers, subscribers, query clients;
+8. write the final QuestDB schema as replayable SQL, with a log of how
+   every object got there.
 
 **The rule throughout: the model never moves or checks data.** The agent
 decides and writes code; deterministic scripts load, convert and compare.
@@ -126,6 +131,30 @@ decisions and yours with `kdbmig journal add`.
 What each step does, what the agent asks you, and what proves it worked.
 Each step is a skill (`/kdb-to-questdb:<step>`); the commands shown are what
 the agent runs, and you can run them yourself with `kdbmig run`.
+
+### Before you start: which q, which clients? (optional)
+
+If nobody has the full list of q queries in use and the programs that
+connect to kdb+, the discover step logs what a kdb+ process receives for a
+day and summarises it. It changes that process's message handlers until it
+is stopped, so run it only where the process owner agrees: a replica, a
+test gateway, a chained tickerplant; not the critical path.
+
+```
+kdbmig run capture script --kind listen --out kdbmig_listen.q
+q)\l kdbmig_listen.q
+q).kdbmig.listen "/path/to/kdbmig_listen.log"
+q).kdbmig.stop[]                                    / at the end of the window
+kdbmig run workload report --logs kdbmig_listen.log --out workload
+kdbmig run workload select --candidates workload/candidates.jsonl --min-count 10 --out queries.jsonl
+```
+
+**What you get:** `WORKLOAD.md` with every distinct query shape (dates,
+symbols and other literals templated, so one shape covers all its
+parameters), how often it ran, by whom, its timing and errors; and every
+client, with its role read from what it sends: publisher (async `.u.upd`),
+subscriber (`.u.sub`), query client. Published data is never written to the
+log: large arguments are summarised as `<type count>`.
 
 ### 0. Capture: get everything from kdb+
 
@@ -277,6 +306,37 @@ Layout, charts, tables, variables and refresh convert mechanically; each q
 data source becomes a placeholder the translator fills; the agent applies
 the result to your Web Console. `plugin/skills/dashboards/MAPPING.md` lists
 every KX component and how it maps.
+
+### 7. Clients: what your applications become
+
+The plugin does not change your applications; it tells their owners what
+each one becomes and drafts the code. From the discover step's client list,
+plus whatever you add:
+
+| Today | In QuestDB |
+|---|---|
+| Feed handler calling `.u.upd` | A QWP sender in the same program, one row per tick, DEDUP keys so a resend does not duplicate |
+| Subscriber (`.u.sub` and an `upd` callback) | Polling over QWP with `kdbmig/subscribe.py`: each new row handed over once, including late and same-timestamp rows within a lookback window. QuestDB has no push: latency is the poll interval |
+| Query client | The validated SQL, over QWP with bind parameters |
+| BI tools | PGWire |
+| Gateway | Usually not needed: one table spans today and history |
+
+Python code for each is in `plugin/skills/clients/SKILL.md`; other
+languages use QuestDB's QWP clients (Java, C/C++, .NET, Go, Rust, Node.js).
+Each plan goes to `clients/<name>.md` and the journal.
+
+### 8. Finish: export the schema
+
+```
+kdbmig run export_schema --out schema.sql
+kdbmig journal render
+```
+
+`SHOW CREATE DATABASE INCLUDE ALL` as a replayable SQL file: tables, views
+and materialized views in dependency order and, on QuestDB Enterprise, the
+users, groups, service accounts and grants. It holds no data and no
+passwords. With `schema.sql`, `MIGRATION_LOG.md` and `REPORT.md` you have
+the target, how every object got there, and the proof.
 
 ### Connecting to QuestDB
 
@@ -590,7 +650,17 @@ with strings, an empty nested item and old dates; and a function that
 calls a namespaced one. Capture discovers it, attaches function source,
 captures five references and exports 15 pages per partition; then assess,
 stage, load, verify_load and the harness run on what capture wrote
-(`CAPTURE OK`).
+(`CAPTURE OK`), and the final schema is exported with `export_schema`.
+
+```
+uv run tests/clients/test_subscribe.py [host:9000]
+```
+
+checks the subscriber replacement against a QuestDB: rows published after
+it starts are handed over once each, in order, including a row sharing a
+timestamp with one already seen and a row arriving late with an older
+timestamp; rows already there at start, and rows later than the lookback,
+are not.
 
 The references in these suites are computed by the generators in plain
 Python following q semantics, and written in q's CSV text formats. No KX
@@ -607,6 +677,7 @@ uv run --with numpy python3 tests/unit/test_qipc.py
 uv run --with numpy python3 tests/unit/test_qipc_compressed.py
 uv run --with numpy python3 tests/unit/test_qipc_tls.py
 uv run --with pyarrow --with numpy python3 tests/unit/test_journal.py
+python3 tests/unit/test_workload.py
 ```
 
 The first decodes and encodes every byte example on KX's serialization
@@ -629,7 +700,13 @@ server requiring a client certificate, and a plain client against a
 TLS-only server. The fourth runs a script through `kdbmig run` and checks
 the journal: the run's start and end, the script's own records (and none
 of them left in its output), user and agent decisions, refusal of an
-unknown actor, and the rendered `MIGRATION_LOG.md`.
+unknown actor, and the rendered `MIGRATION_LOG.md`. The fifth feeds
+`workload.py` a listener log in `kdbmig_listen.q`'s format: one query
+shape for the same query with other dates and symbols, identifiers with
+digits left alone, publisher, subscriber and query-client roles, a reused
+handle, errors, and selection that never takes publishes as queries.
+`kdbmig_listen.q` itself, like `kdbmig_capture.q`, has no automated test
+here (it would need q).
 
 ### TAQ benchmark
 
@@ -662,11 +739,12 @@ for them.
 | `plugin/skills/` | `migrate`, `assess`, `load`, `translate`, `validate`, `replay`, `dashboards`, and `kdb-to-questdb` (type and query mapping knowledge) |
 | `plugin/agents/q-translator.md` | The translator agent |
 | `plugin/bin/kdbmig` | Runs scripts locally or over SSH |
-| `plugin/scripts/` | `capture` (and `q/kdbmig_capture.q`), `assess`, `stage`, `load`, `verify_load`, `harness`, `qsql`, `qpy`, `replay`, `convert_dashboard`, `fill_translations`, and the `kdbmig/` library |
+| `plugin/scripts/` | `capture` (and `q/kdbmig_capture.q`), `workload` (and `q/kdbmig_listen.q`), `assess`, `stage`, `load`, `verify_load`, `harness`, `qsql`, `qpy`, `replay`, `convert_dashboard`, `fill_translations`, `export_schema`, and the `kdbmig/` library (`subscribe.py` replaces a tickerplant subscriber) |
 | `.claude-plugin/marketplace.json` | Marketplace entry for installing from this repository |
 | `tests/synthetic/`, `tests/schema2/` | Fixture generators, blind translations, end to end runners |
 | `tests/capture/` | Stand-in kdb+ over IPC and the end to end run from capture |
-| `tests/unit/` | IPC decoder checked against the byte examples in KX's serialization docs, decompression against messages compressed by javakdb, TLS against a local server that speaks the kdb+ handshake, and the migration journal |
+| `tests/clients/` | The subscriber replacement against a QuestDB |
+| `tests/unit/` | IPC decoder checked against the byte examples in KX's serialization docs, decompression against messages compressed by javakdb, TLS against a local server that speaks the kdb+ handshake, the migration journal, and the workload report |
 | `examples/taq/` | TAQ as a plugin migration: overrides, views, parameters, assessment, verify report, dashboards fixture, runners |
 | `translations/` | TAQ translation sets (`v0-blind`, `v1`, held-out with and without the skill) and the agents' notes |
 | `heldout/` | The 21 held-out q queries, metadata, and their q-semantics DuckDB references |
@@ -715,6 +793,13 @@ for them.
   binary files directly is not supported.
 - Types without a rule load as VARCHAR with a note to review (mixed lists,
   nested lists beyond numeric ones, enumerations other than sym).
+- Applications are not changed by the plugin. It lists the ones that talk
+  to kdb+ (from a day's listener log and from you) and drafts what each
+  becomes; their owners make the change. Clients quiet during the listening
+  window do not appear in the log. Only the Python replacement code is
+  tested here; other languages follow QuestDB's own client documentation.
+  A subscriber becomes polling: rows later than its lookback window are
+  missed, so the window must cover the feed's worst delay.
 - q functions become Python ports only when their source is provided; the
   two tested here are a stateful scan and an end of day write. Event-driven
   q (`.u.upd` handlers, timers, complex event processing in the RDB) and q
