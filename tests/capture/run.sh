@@ -26,6 +26,12 @@ cp "$T/queries.jsonl" "$W/queries.jsonl"
 "$UV" run -q "$S/capture.py" discover --kdb "$KDB" --out "$W"
 "$UV" run -q "$S/capture.py" attach --functions "$W/functions" --queries "$W/queries.jsonl"
 "$UV" run -q "$S/capture.py" reference --kdb "$KDB" --queries "$W/queries.jsonl" --out "$W/reference"
+# per-user references (an entitled user's own view): the password comes only from the environment
+KDB_PASSWORD_ALICE=test-only "$UV" run -q "$S/capture.py" reference --kdb "$KDB" --queries "$W/queries.jsonl" \
+  --out "$W/reference_alice" --ids n_by_sym --as-user alice
+[ -s "$W/reference_alice/n_by_sym.csv" ] || { echo "no per-user reference"; exit 1; }
+if "$UV" run -q "$S/capture.py" reference --kdb "$KDB" --queries "$W/queries.jsonl" --out "$W/reference_bob" \
+    --ids n_by_sym --as-user bob 2>/dev/null; then echo "--as-user without its password must fail"; exit 1; fi
 "$UV" run -q "$S/capture.py" export --kdb "$KDB" --out "$W/export" --chunk 100 --workers 3
 # resume: lose two pages and damage a third, as an interrupted export would; a rerun fetches only those
 rm "$W/export/cap_trade/2026.07.01/part-000003.parquet" "$W/export/cap_trade/2026.07.02/part-000014.parquet"
@@ -53,7 +59,8 @@ assert sorted(inv["functions"]) == [".risk.adj", "vwap"], inv["functions"]
 q = {x["id"]: x for x in map(json.loads, (w / "queries.jsonl").read_text().splitlines())}
 assert ".risk.adj:" in q["vwap_pair"]["functions"] and "vwap:" in q["vwap_pair"]["functions"], q["vwap_pair"]
 assert "functions" not in q["ref_names"]
-assert len(list((w / "reference").glob("*.csv"))) == 5
+assert len(list((w / "reference").glob("*.csv"))) == 6
+assert q["last_px_by_sym"]["result"] == "key_value" and "result" not in q["n_by_sym"], q["last_px_by_sym"]
 pages = sorted(p.name for p in (w / "export" / "cap_trade" / "2026.07.01").glob("*.parquet"))
 assert len(pages) == 15 and pages[0] == "part-000000.parquet" and pages[-1] == "part-000014.parquet", pages
 # the empty latest partition has the same schema as the others, though meta types no list column there

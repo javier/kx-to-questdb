@@ -29,7 +29,11 @@ The prompt names a migration directory and a list of query ids. In it:
 - `queries.jsonl`: one line per query, `{"id", "q", "ordered", "description"}`,
   plus `functions` (q source of the functions the query calls) when the
   kdb+ side provided it. `ordered: false` means the q result has no defined
-  order.
+  order. `result`, when present, says the q returned a dictionary and how
+  capture made it a table, which your SQL must return: `key_value` two
+  columns named `key` and `value`; `keyed_rows` (a dictionary of per-key
+  dictionaries, the pivot idiom) the key columns then the value columns;
+  `columns` (a column dictionary) its keys as columns.
 - `assessment.md`: every table as loaded in QuestDB: q type and QuestDB type
   of each column, the designated timestamp, the export's row order and how
   time of day columns were combined with the partition date. Read it first.

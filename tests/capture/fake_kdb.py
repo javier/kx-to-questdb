@@ -11,7 +11,7 @@ capture.py sends, as KX's documentation defines them:
                                     virtual partition column comes first (q/ref/meta)
   key `                             namespaces; system "f [.ns]": function names
   {f:get x; $[100h=type f; ...]}    a function's source (the last item of value f)
-  {r:value x; $[.Q.qt r; 0!r; r]}   evaluates a query: answered from canned results
+  {r:value x; ...}                  evaluates a query: (shape; table) from canned results
   select ... where i within (a;b)   pages of a table (q/ref/dotq .Q.ind)
 Anything else gets a kdb+ error, so the test fails if capture sends new q.
 
@@ -32,7 +32,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "plugin" / "scripts"))
-from kdbmig.qipc import (NULL_INT, QAtom, QLambda, QTable, QVector, _uncompress, decode,  # noqa: E402
+from kdbmig.qipc import (NULL_INT, QAtom, QDict, QLambda, QTable, QVector, _uncompress, decode,  # noqa: E402
                          encode, encode_error)
 
 DAY0 = dt.date(2000, 1, 1)
@@ -217,7 +217,25 @@ def canned():
     a = [i for i, s in enumerate(SPLAY["sym"].data) if s == "A"]
     r["select time, px from cap_splay where sym=`A"] = QTable(
         ["time", "px"], [QVector("t", SPLAY["time"].data[a]), QVector("f", SPLAY["px"].data[a])])
+
+    # a dictionary result (exec ... by): sym -> last price, keys in sorted order (q/ref/exec)
+    c1 = TRADE[d1]
+    last = {}
+    for s, p in zip(c1["sym"].data, c1["price"].data):
+        last[s] = p
+    ks = sorted(last)
+    r["exec last price by sym from select from cap_trade where date=2026.07.01"] = QDict(
+        QVector("s", ks), QVector("f", np.array([last[k] for k in ks])))
     return r
+
+
+def shaped(x):
+    """What capture's FN_SHAPED returns: (kind; table), the q rules for the shapes used here."""
+    if isinstance(x, QTable):
+        return [QAtom("s", "table"), x]
+    if isinstance(x, QDict) and isinstance(x.keys, QVector) and isinstance(x.values, QVector):
+        return [QAtom("s", "key_value"), QTable(["key", "value"], [x.keys, x.values])]
+    return [QAtom("s", "value"), x]
 
 
 CANNED = canned()
@@ -267,8 +285,10 @@ def answer(req):
             return QVector("c", FUNCTIONS[name])  # KeyError for a handler not defined: q signals an error
         if fn.startswith("{`$first each \":\" vs'") and args[0].data == ARGV[-1]:
             return QVector("s", USER_FILE_NAMES)  # names only: passwords never leave kdb+
-        if fn.startswith("{r:value x;"):
-            return CANNED[args[0].data]
+        if fn.startswith("{r:value x;"):  # capture's FN_SHAPED: (kind; table)
+            return shaped(CANNED[args[0].data])
+        if fn.startswith("{last {r:value x;"):  # FN_RESULT: the table only (shadow)
+            return shaped(CANNED[args[0].data])[1]
         raise KeyError(f"{fn} {name}")
     raise KeyError(repr(req)[:80])
 

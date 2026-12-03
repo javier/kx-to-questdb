@@ -238,9 +238,17 @@ dashboards and scripts. The agent builds `queries.jsonl` from it with you;
 
 **What you get:** every table's `meta` (q types and attributes), partitions
 and row counts, every q function's source, the data, and the kdb+ result of
-every query, which becomes the ground truth for validation. Capture only
-reads; the one exception is a query that itself writes (an end of day job),
-which the agent flags and runs only on a copy.
+every query, which becomes the ground truth for validation. A query that
+returns a dictionary (`exec ... by`, the pivot idiom) is turned into a
+table by fixed rules, and the shape is recorded for the translator.
+Capture only reads; the one exception is a query that itself writes (an end
+of day job), which the agent flags and runs only on a copy (a scratch q
+process loading the same HDB), or validates against the job's past output.
+A query that mixes history with today's data is referenced for its history
+only; its live part is checked by the shadow comparison during the parallel
+run. For entitlement-filtered queries, `reference --as-user` captures what
+a given user sees (password from `KDB_PASSWORD_<USER>`), the ground truth
+for that user's row filters.
 
 ### 1. Assess: plan the QuestDB schema
 

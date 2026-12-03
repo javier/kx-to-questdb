@@ -61,6 +61,7 @@ import csv
 import datetime as dt
 import json
 import math
+import os
 import re
 import shutil
 import sys
@@ -74,13 +75,24 @@ import pyarrow.parquet as pq
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kdbmig import journal  # noqa: E402
-from kdbmig.qipc import NULL_INT, QAtom, QDict, QError, QTable, QVector, connect, parse_address  # noqa: E402
+from kdbmig.qipc import (NULL_INT, Connection, QAtom, QDict, QError, QTable, QVector, connect,  # noqa: E402
+                         parse_address, tls_context)
 
 EPOCH_DAYS = 10957                      # 2000.01.01 - 1970.01.01 in days
 EPOCH_NS = EPOCH_DAYS * 86_400 * 10**9
 
 FN_SOURCE = "{f:get x; $[100h=type f; last value f; .Q.s1 f]}"
-FN_RESULT = "{r:value x; $[.Q.qt r; 0!r; r]}"
+# A query's result as a table, with how it was made one (q/ref/dict, q/ref/flip, q/ref/join):
+#   table       a table; a keyed table unkeyed (0!)
+#   keyed_rows  a dictionary keyed by a table whose values are per-key dictionaries (the pivot
+#               idiom `exec P#(k!v) by s from t`): each key row joined to its value row
+#   columns     a column dictionary (`a`b!(...;...)): flipped
+#   key_value   any other dictionary (`exec last p by s`): two columns, key and value
+#   value       an atom or a list, as is
+FN_SHAPED = ("{r:value x; $[.Q.qt r; (`table;0!r); 99h<>type r; (`value;r);"
+             " 98h=type key r; @[{(`keyed_rows;(key x),'value x)};r;{[r;e] (`key_value;flip `key`value!(key r;value r))}[r]];"
+             " @[{flip x;1b};r;0b]; (`columns;flip r); (`key_value;flip `key`value!(key r;value r))]}")
+FN_RESULT = "{last " + FN_SHAPED + " x}"
 
 
 def sym(s: str) -> QAtom:
@@ -356,25 +368,51 @@ def attach(a):
     print(f"attach: function source added to {n} of {len(lines)} queries")
 
 
+SHAPE_NOTE = {
+    "keyed_rows": "kdb+ returned a dictionary of per-key dictionaries (pivot): captured as the key columns "
+                  "followed by the value columns",
+    "columns": "kdb+ returned a column dictionary: captured flipped into a table",
+    "key_value": "kdb+ returned a dictionary: captured as two columns, key and value",
+}
+
+
+def connect_as(spec, user):
+    """Log in as another kdb+ user, the password from KDB_PASSWORD_<USER> (never an argument)."""
+    var = "KDB_PASSWORD_" + re.sub(r"\W", "_", user).upper()
+    if var not in os.environ:
+        sys.exit(f"--as-user {user}: set {var} in the environment")
+    host, port, tls = parse_address(spec)
+    return Connection(host, port, user=user, password=os.environ[var], tls=tls_context() if tls else None)
+
+
 def reference(a):
     lines = [json.loads(x) for x in a.queries.read_text().splitlines() if x.strip()]
-    ok = 0
-    with connect(a.kdb) as c:
+    ok, shaped = 0, False
+    if a.as_user:  # an entitled user's own view: the ground truth for that user's row filters
+        shaped = None  # the shape is the query's, recorded by the run as the main user
+    with (connect_as(a.kdb, a.as_user) if a.as_user else connect(a.kdb)) as c:
         for q in lines:
             if a.ids and q["id"] not in a.ids:
                 continue
             try:
-                r = c.call(FN_RESULT, q["q"])
+                kind, r = c.call(FN_SHAPED, q["q"])
                 n = write_q_csv(r, a.out / f"{q['id']}.csv")
-                print(f"{q['id']}: {n} rows")
+                kind = kind.value
+                note = SHAPE_NOTE.get(kind)
+                if note and shaped is not None:  # metadata, not output: the translator returns the same shape
+                    q["result"], shaped = kind, True
+                print(f"{q['id']}: {n} rows" + (f" ({note})" if note else ""))
                 ok += 1
-                journal.record("capture", "reference output from kdb+", subject=f"query:{q['id']}",
-                               input=q["q"], output=journal.file_ref(a.out / f"{q['id']}.csv"),
-                               status="reference captured", evidence={"rows": n})
+                journal.record("capture", "reference output from kdb+" + (f" as {a.as_user}" if a.as_user else ""),
+                               subject=f"query:{q['id']}", input=q["q"],
+                               output=journal.file_ref(a.out / f"{q['id']}.csv"),
+                               note=note, status="reference captured", evidence={"rows": n})
             except (QError, ValueError) as e:
                 print(f"{q['id']}: not captured ({e})")
                 journal.record("capture", "reference output from kdb+", subject=f"query:{q['id']}",
                                input=q["q"], status="reference not captured", evidence=str(e))
+    if shaped:
+        a.queries.write_text("".join(json.dumps(q) + "\n" for q in lines))
     print(f"reference: {ok} of {len(lines)} captured -> {a.out}")
 
 
@@ -675,6 +713,8 @@ def main():
     s.add_argument("--queries", type=Path, required=True)
     s.add_argument("--out", type=Path, required=True)
     s.add_argument("--ids", type=lambda x: set(x.split(",")))
+    s.add_argument("--as-user", help="run the queries as this kdb+ user (password from KDB_PASSWORD_<USER>): "
+                                     "per-user references for entitlement-filtered queries")
     s = sub.add_parser("export")
     s.add_argument("--kdb", required=True, type=kdb_address)
     s.add_argument("--out", type=Path, required=True)

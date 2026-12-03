@@ -17,9 +17,35 @@ export/...            the data, in the layout assess reads
 reference/<id>.csv    kdb+ output of each query in queries.jsonl
 ```
 
+## Connect first, ask with numbers
+
+Do the cheap work before asking the user anything, so every question comes
+with the facts that decide it:
+
+1. **Which process.** Ask for the kdb+ process that holds the history and
+   the functions: the HDB, or a gateway that sees it. Say what the other
+   processes are for, so it is clear nothing is being left out: the
+   tickerplant and RDB come in later, at the replay step, when the bridge
+   subscribes to the tickerplant and catches up from the RDB. Write their
+   addresses in STATUS.md for then.
+2. **Credentials** (below), then connect with a plain address. Do not ask
+   about TLS first: if kdb+ is TLS-only, the login gets no reply and the
+   error says to try `tcps://`; only then ask for the TLS settings (below).
+3. **Discover** (meta, row counts, functions; cheap, no data moved), then
+   choose the path with the user, giving: the total rows and the largest
+   tables, where kdb+ runs relative to this machine (the same host, the
+   same network, across a WAN), and an estimate. The client side of an
+   export handles about 1M rows a second per worker (decode, convert,
+   write Parquet; measured on a laptop, one worker); the network adds rows times row
+   width (8 bytes per numeric or temporal column, about 4 per symbol, the
+   average length for strings) divided by the link speed. When kdb+ is on
+   this machine or the estimate is under about 10 minutes, do not ask:
+   say "path A, about N minutes" and go on.
+
 ## Choose the path with the user
 
-Ask which of these fits; recommend the first that applies.
+When it is not obvious, ask which of these fits, with the numbers above;
+recommend the first that applies.
 
 | Path | When | What runs where |
 |---|---|---|
@@ -32,7 +58,8 @@ Credentials for IPC: ask the user to set `KDB_USER` and `KDB_PASSWORD` in
 the shell that runs Claude. Never put them on a command line or in a file
 (`capture` refuses an address with credentials in it).
 
-TLS: ask whether kdb+ runs with `-E 1` or `-E 2`. If it does, use
+TLS, only when a plain login fails with the "try tcps://" hint (or the
+user says kdb+ runs with `-E 1` and wants TLS used): use
 `--kdb tcps://host:port`, and the user sets what a q client would
 (code.kx.com/q/kb/ssl): nothing for a public CA; `KX_SSL_CA_CERT_FILE` for
 a private CA; `SSL_VERIFY_SERVER=HOSTIP` to also check the host name;
@@ -61,9 +88,34 @@ kdbmig run capture export    --kdb host:port --out <copy_root>/export   # path A
   run, from gateway code, dashboards, scripts. `attach` then adds to each
   query the source of the functions it calls, following calls between
   functions, so the translator can port them.
-- `reference` runs each query on kdb+ and saves the result. A query whose
-  q writes (an end of day job) changes the kdb+ process it runs on: run
-  those on a copy, and tell the user before running them.
+- `reference` runs each query on kdb+ and saves the result as a table. A
+  dictionary result is made one deterministically (keyed tables unkeyed;
+  the pivot idiom's dictionary of dictionaries joined row by row; a column
+  dictionary flipped; any other dictionary as `key` and `value` columns),
+  and the shape is recorded as `"result"` in queries.jsonl for the
+  translator. Never wrap a query by hand to make its result a table.
+- A query whose q writes (an end of day job) changes the process it runs
+  on. Offer the user the choice, before running anything:
+  - run it on a copy: a scratch q process that loads the same HDB
+    (`q /path/to/hdb -p <port>` on its host), so the write lands in that
+    process's memory, and `reference --kdb copyhost:port --ids <id>`; this
+    also validates the write itself. Best when the HDB loads quickly;
+  - or no reference run: when the job has already written its output for a
+    past date, that output (exported with the table) is the reference;
+  - or translate only, with the write validated later.
+  Never run it on the live HDB.
+- A query whose q mixes history with today's data (a function that opens a
+  handle to the tickerplant or RDB, or reads `.z.d`/`.z.D`): propose the
+  split yourself. Capture the reference for the history part only (the
+  dates up to the last HDB partition), and note the live part for the
+  shadow comparison during the parallel run (validate skill). A reference
+  of the whole result would not match later by construction.
+- Entitlement-filtered queries (the q filters by `.z.u`): the reference as
+  the capture user shows what that user sees. When the user can provide
+  the logins of a few entitled users (password in `KDB_PASSWORD_<USER>`,
+  never on a command line), also capture theirs:
+  `reference --as-user alice --ids <ids> --out reference_alice`. After the
+  permissions step these are the ground truth for each user's row filters.
 - `export` pages through each table (`--chunk` rows per request) and writes
   Parquet in the plugin's layout, one directory per table and partition.
   It resumes: after an interruption, run the same command again and it
