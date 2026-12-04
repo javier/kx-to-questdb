@@ -49,6 +49,11 @@ Then build a map `{source name: sql}` from the translations and fill it in:
 kdbmig run fill_translations map.json dashboards/<stem>.*.apply.json --set "Filters_sym='ABC'"
 ```
 
+KX defaults often name a date or symbol QuestDB has no rows for (an old
+demo date): pick values with data and pass them with `--set`; they become
+the notebook's defaults, in its variables, its Parameters note and the
+import file. Never edit the payloads by hand for this.
+
 It replaces each placeholder, runs every read query with a DECLARE block of
 the notebook variables, and writes `*.translated.apply.json`, and the
 filled console import file `<stem>.translated.export.json` (the untranslated

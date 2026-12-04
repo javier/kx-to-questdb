@@ -8,7 +8,10 @@ TODO marker becomes "translated". Sources without a translation stay TODO.
 
 Validation runs each SELECT over REST with a DECLARE block built from the
 notebook variables, with --set overrides (how the console applies notebook
-variables). Writes (INSERT/UPDATE) are not executed. A highlight rule whose
+variables). --set values also become the notebook's defaults: its
+variables, the Parameters note cell and the import file all show them
+(the KX defaults often name dates or symbols with no data in QuestDB).
+Writes (INSERT/UPDATE) are not executed. A highlight rule whose
 column the query does not return is fixed when only the case differs (the
 translation renamed it) and an error otherwise.
 
@@ -95,12 +98,28 @@ def fix_highlight(hc, cols, sql=""):
     return sorted(set(changes)), sorted(set(missing))
 
 
-def fill_export(path: Path, tr: dict, outdir):
+def set_defaults(variables: list, cells: list, overrides: dict):
+    """Make --set values the notebook's defaults: its variables and the
+    Parameters note cell, which lists each variable with its value."""
+    for v in variables:
+        if v["name"] in overrides:
+            v["value"] = overrides[v["name"]]
+    for cell in cells:
+        if cell.get("type") == "markdown" and (cell.get("value") or "").startswith("**Parameters**"):
+            for name, value in overrides.items():
+                cell["value"] = re.sub(rf"(`@{re.escape(name)}` = )`[^`]*`",
+                                       lambda m: m.group(1) + f"`{value}`", cell["value"])
+
+
+def fill_export(path: Path, tr: dict, outdir, overrides=None):
     exp = json.loads(path.read_text())
     filled = 0
     for table in exp.get("data", {}).get("data", []):
         for row in table.get("rows", []):
-            for cell in (row.get("notebookViewState") or {}).get("cells", []):
+            state = row.get("notebookViewState") or {}
+            if overrides:
+                set_defaults((state.get("settings") or {}).get("variables", []), state.get("cells", []), overrides)
+            for cell in state.get("cells", []):
                 if cell.get("type") == "markdown" or not cell.get("value"):
                     continue
                 cell["value"], done, _ = fill(cell["value"], tr)
@@ -118,7 +137,9 @@ def main() -> None:
     p.add_argument("translations", type=Path)
     p.add_argument("apply", type=Path, nargs="+")
     p.add_argument("--host", help="host:port or connect string (default $QDB_CLIENT_CONF, else localhost:9000)")
-    p.add_argument("--set", action="append", default=[], help="name=value variable override")
+    p.add_argument("--set", action="append", default=[],
+                   help="name=value: the variable's value for validation and the notebook's new default "
+                        "(variables, Parameters note, import file)")
     p.add_argument("-o", "--outdir", type=Path)
     a = p.parse_args()
 
@@ -132,6 +153,7 @@ def main() -> None:
         stem = path.name.split(".")[0]
         exports.add(path.parent / f"{stem}.export.json")
         nb = json.loads(path.read_text())
+        set_defaults(nb.get("variables", []), nb["cells"], overrides)
         variables = {v["name"]: v["value"] for v in nb.get("variables", [])}
         variables.update(overrides)
         declare = "DECLARE " + ", ".join(f"@{k} := {v}" for k, v in variables.items()) + " "
@@ -168,7 +190,7 @@ def main() -> None:
         print(f"wrote {out}")
     for e in sorted(exports):
         if e.exists():
-            fill_export(e, tr, a.outdir)
+            fill_export(e, tr, a.outdir, overrides)
     sys.exit(1 if failures else 0)
 
 

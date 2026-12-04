@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "plugin" / "scripts"))
-from fill_translations import fill, fix_highlight  # noqa: E402
+from fill_translations import fill, fix_highlight, set_defaults  # noqa: E402
 
 SQL = 'SELECT time AS "Time", sym AS "Symbol", ex AS "Exch", price AS "Price", size FROM trade'
 
@@ -49,6 +49,21 @@ class TestHighlight(unittest.TestCase):
         _, missing = fix_highlight(h, ["Bid size"], 'SELECT bsize AS "Bid size" FROM quote')
         self.assertEqual(missing, [])
         self.assertEqual(h["rules"][0]["column"], "Bid size")
+
+
+class TestDefaults(unittest.TestCase):
+    def test_variables_and_note(self):
+        variables = [{"name": "Filters_date", "value": "'2024-01-02'"}, {"name": "Filters_sym", "value": "'ZION'"}]
+        note = ("**Parameters** (Variables popover):\n"
+                "- `@Filters_date` = `'2024-01-02'` (DatePicker Date:, ViewState `Filters/date`, date)\n"
+                "- `@Filters_sym` = `'ZION'` (Dropdown Symbol:, ViewState `Filters/sym`, symbol)")
+        cells = [{"type": "markdown", "value": note}, {"type": "sql", "value": "SELECT @Filters_sym"}]
+        set_defaults(variables, cells, {"Filters_date": "'2026-12-02'"})
+        self.assertEqual(variables[0]["value"], "'2026-12-02'")
+        self.assertEqual(variables[1]["value"], "'ZION'")
+        self.assertIn("`@Filters_date` = `'2026-12-02'` (DatePicker", cells[0]["value"])
+        self.assertIn("`@Filters_sym` = `'ZION'`", cells[0]["value"])
+        self.assertEqual(cells[1]["value"], "SELECT @Filters_sym")
 
 
 if __name__ == "__main__":
