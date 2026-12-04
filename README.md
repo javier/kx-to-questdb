@@ -81,7 +81,8 @@ plugin's capture step does that; see [Limits](#limits-and-open-items)).
   installs them, and a matching Python if the machine has none. To move to
   newer versions, change the pins in the script headers and run the tests.
 - Recommended: the `questdb` skill and the QuestDB MCP server (the latter
-  only to apply converted dashboards to a live console).
+  only to apply converted dashboards to a live console; set it up as in
+  [Dashboards](#dashboards-point-the-questdb-mcp-at-this-questdb)).
 
 ### Install
 
@@ -114,6 +115,33 @@ Credentials never go in this file; set them in your shell:
 - QuestDB: nothing for open source with default settings. QuestDB
   Enterprise takes `QDB_TOKEN`, or `QDB_USERNAME` and `QDB_PASSWORD`; for
   TLS and tokens see [Connecting to QuestDB](#connecting-to-questdb).
+
+### Dashboards: point the QuestDB MCP at this QuestDB
+
+Only if you have KX Dashboards to migrate. The QuestDB MCP server applies
+the converted notebooks to a Web Console you pair it with, and it pairs
+with the console in its own setting `CONSOLE_ORIGIN`, not with
+`kdbmig.json`'s host. Check it from the migration directory:
+
+```
+claude mcp get questdb
+```
+
+If it is missing, or its `CONSOLE_ORIGIN` is not your migration's QuestDB,
+add a server for this directory only (`--scope local`: it takes precedence
+over a server of the same name in your user settings, so your other
+projects keep theirs). Run it in the migration directory, before starting
+Claude Code, or after `/exit` and then `claude --continue`:
+
+```
+claude mcp add --scope local questdb -e CONSOLE_ORIGIN=http://localhost:9000 -- npx -y @questdb/mcp-server-questdb@0.5.0
+```
+
+Use your QuestDB's address and the same command your existing server
+runs, if you have one (`claude mcp get questdb` shows it). Then open the
+console in your browser; the agent gives you the pairing link when it gets
+to dashboards. Without the MCP, the agent writes an export file you import
+from the console's tab menu instead.
 
 ### Start
 

@@ -69,8 +69,11 @@ QuestDB (`http://<kdbmig.json host>`).
   takes precedence over a user-scope one, so their other projects keep
   theirs:
   1. `/exit`
-  2. `claude mcp add --scope local questdb -e CONSOLE_ORIGIN=http://<host> -- <command and args of their existing server, from claude mcp get>`
-     (with none, the package from the QuestDB MCP docs)
+  2. In this same folder (local scope is tied to it):
+     `claude mcp add --scope local questdb -e CONSOLE_ORIGIN=http://<host> -- <command and args of their existing server, from claude mcp get>`
+     (with none: `npx -y @questdb/mcp-server-questdb@0.5.0`). Write the
+     whole command with every value filled in, ready to paste: the
+     command after `--` is required, and a placeholder left in it fails.
   3. `claude --continue`, then open `http://<host>` in the browser.
   Then check again with `claude mcp get questdb`, and pair.
 - Or, without pairing: import the export file from the console's tab menu
