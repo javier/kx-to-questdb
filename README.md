@@ -1176,13 +1176,24 @@ for them.
 
 Apache License 2.0 (`LICENSE`); attributions in `NOTICE`.
 
-This project uses two KX repositories under Apache 2.0, referenced as git
-submodules, not copied: **NYSETAQBenchmarks** (queries, parameters, data
-pipeline and DuckDB runner used for the TAQ tests; our translations of its
-q queries and our corrections of its DuckDB queries are derived works) and
-**kx-skills** (KX Dashboards semantics used for the dashboard mapping). No
-KX code, binary or documentation is included. kdb+, q and KX are trademarks
-of KX Systems, Inc.; this project is not affiliated with or endorsed by KX.
+This project uses three KX repositories under Apache 2.0:
+
+- **[NYSETAQBenchmarks](https://github.com/KxSystems/NYSETAQBenchmarks)**,
+  a git submodule: queries, parameters, data pipeline and DuckDB runner
+  used for the TAQ tests and the scale check. Our translations of its q
+  queries and our corrections of its DuckDB queries are derived works.
+- **[kx-skills](https://github.com/KxSystems/kx-skills)**, a git
+  submodule: KX Dashboards semantics, rewritten as the dashboard mapping.
+- **[javakdb](https://github.com/KxSystems/javakdb)**: the reference KX's
+  documentation names for IPC compression. Our Python decompressor is an
+  independent implementation, tested against messages javakdb serialized
+  (used as a library, not copied).
+
+The kdb+ IPC client and the capture script are written from KX's public
+documentation at [code.kx.com](https://code.kx.com). `NOTICE` lists exactly
+what derives from each. No KX code, binary or documentation is included.
+kdb+, q and KX are trademarks of KX Systems, Inc.; this project is not
+affiliated with or endorsed by KX.
 
 No result, reference or test in this repository was produced with a KX
 binary, and running the tests needs none: every reference comes from DuckDB

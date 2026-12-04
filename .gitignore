@@ -11,3 +11,5 @@ tests/unit/javakdb_fixtures/out/
 # local only
 CLAUDE.local.md
 local/
+.codex/
+AGENTS.md
