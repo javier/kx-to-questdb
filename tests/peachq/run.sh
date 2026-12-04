@@ -8,8 +8,9 @@
 #   tp.q    a tickerplant that publishes deterministic ticks and keeps its rows
 # Steps: capture (discover, attach, references as admin and as alice, export,
 # permissions, the listener with an exact restore), assess, stage, load,
-# verify, the harness against the captured references, then the bridge with a
-# catch-up from the tickerplant and an end of day.
+# verify, the harness against the captured references; path C (the on-host
+# capture script) loaded and validated the same way; then the bridge with a
+# catch-up from the tickerplant, a restart and an end of day.
 # PeachQ is not kdb+: its results are not ground truth for translations. This
 # suite tests the plugin's protocol work (IPC, handlers, logins, HDB layout,
 # tickerplant) against processes that behave like q.
@@ -91,6 +92,19 @@ python3 -I "$S/idioms.py" "$T/translations"
   --reference "$W/reference" --out "$W/runs/test" --host "$HOST"
 python3 -I -c "import json,sys; s=json.load(open('$W/runs/test/summary.json')); sys.exit(0 if s.get('PASS')==s['total'] else 1)"
 
+# path C: the on-host script over the HDB directory, as run where there is no
+# network path to kdb+. Its CSV export replaces the tables loaded over IPC and
+# must verify and give the same results as the references captured over IPC
+"$Q" "$S/q/kdbmig_capture.q" -db "$W/hdb" -out "$W/hostcap" < /dev/null
+"$UV" run -q "$S/assess.py" --source "$W/hostcap/export" --copy-root "$CR" --meta "$W/hostcap/meta" \
+  --overrides "$W/overrides.json" --live pq_trade,pq_quote --out "$W/hostcap/mig"
+"$UV" run -q "$S/stage.py" --manifest "$W/hostcap/mig/manifest.json" --force
+python3 -I "$S/load.py" --manifest "$W/hostcap/mig/manifest.json" --replace --host "$HOST"
+"$UV" run -q "$S/verify_load.py" --manifest "$W/hostcap/mig/manifest.json" --host "$HOST"
+"$UV" run -q "$S/harness.py" --queries "$W/queries.jsonl" --translations "$T/translations" \
+  --reference "$W/reference" --out "$W/runs/hostcap" --host "$HOST"
+python3 -I -c "import json,sys; s=json.load(open('$W/runs/hostcap/summary.json')); sys.exit(0 if s.get('PASS')==s['total'] else 1)"
+
 # the bridge: the tickerplant has been publishing since it started, so the
 # day so far comes from its own tables (--catch-up-from), then live updates;
 # publishing is paused before the bridge stops, so both sides hold the same rows
@@ -121,4 +135,10 @@ wait $BR
 "$UV" run -q "$T/check.py" snapshot "$TP" "$W/day2.json"
 "$UV" run -q "$T/check.py" compare "$W/day1.json" "$HOST"
 "$UV" run -q "$T/check.py" compare "$W/day2.json" "$HOST"
+
+# the shadow comparison of the parallel run: the same question to the
+# tickerplant's day in q and to the bridged table in QuestDB, over a window
+# the bridge state says QuestDB holds completely
+"$UV" run -q "$S/shadow.py" --kdb "$TP" --queries "$T/shadow.jsonl" --translations "$T/shadow_translations" \
+  --out "$W/shadow" --to 2026-07-05T09:30:01 --bridge-state "$W/bridge_state.json" --host "$HOST"
 echo "PEACHQ OK"

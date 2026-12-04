@@ -1,0 +1,1 @@
+{"id": "live_by_sym", "q": "select n:count i, vol:sum size by sym from pq_trade where time<{shadow_to_time}", "description": "the tickerplant's day so far (it keeps its rows, as an RDB): count and volume per sym up to the window's end"}
