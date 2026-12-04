@@ -107,10 +107,13 @@ plugin copies its scripts there and runs them over SSH):
  "remote": {"ssh": ["ssh", "-i", "~/.ssh/key.pem", "ubuntu@10.0.0.5"], "dir": "/data/work/kdbmig"}}
 ```
 
-For QuestDB Enterprise, TLS and tokens, see [Connecting to QuestDB](#connecting-to-questdb).
-Credentials never go in this file: set them in your shell (`QDB_TOKEN`, or
-`QDB_USERNAME` and `QDB_PASSWORD`, and `KDB_USER` and `KDB_PASSWORD` for
-kdb+).
+Credentials never go in this file; set them in your shell:
+
+- kdb+: `KDB_USER` and `KDB_PASSWORD` whenever a kdb+ process asks for a
+  login (`-u` or `-U`), on any edition.
+- QuestDB: nothing for open source with default settings. QuestDB
+  Enterprise takes `QDB_TOKEN`, or `QDB_USERNAME` and `QDB_PASSWORD`; for
+  TLS and tokens see [Connecting to QuestDB](#connecting-to-questdb).
 
 ### Start
 
