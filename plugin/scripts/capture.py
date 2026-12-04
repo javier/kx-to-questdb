@@ -712,8 +712,14 @@ def listen(a):
                            + (f"stops itself at the first message after {a.seconds} s" if a.seconds else
                               "runs until listen stop"), status="listening")
         elif a.action == "status":
-            print(f"listen: {as_py(c.query('.kdbmig.status[]'))}")
+            if not as_py(c.query("`status in key `.kdbmig")):
+                print("listen: the listener is not loaded on this process")
+            else:
+                print(f"listen: {as_py(c.query('.kdbmig.status[]'))}")
         elif a.action == "stop":
+            if not as_py(c.query("`check in key `.kdbmig")):
+                print("listen: the listener is not loaded on this process (already stopped and removed)")
+                return
             try:
                 check = as_py(c.query(".kdbmig.stop[]"))
                 how = "stopped"
@@ -723,8 +729,16 @@ def listen(a):
                 check = as_py(c.query(".kdbmig.check[]"))  # it stopped itself at its deadline
                 how = "had already stopped at its deadline"
             bad = [k for k, ok in check.items() if not ok]
+            removed = ""
+            if not bad:
+                # leave nothing behind: delete every .kdbmig member (q keeps the empty
+                # context name; deleting the namespace itself is not possible with delete)
+                left = as_py(c.query("![`.kdbmig;();0b;`symbol$()]; count key `.kdbmig"))
+                removed = ("; .kdbmig functions removed" if left == 0
+                           else f"; {left} .kdbmig members could not be removed")
             msg = (f"listener {how}; handlers as before: {check}"
-                   + (f"; NOT restored: {bad}" if bad else ""))
+                   + (f"; NOT restored: {bad}" if bad else "") + removed
+                   + (f"; the script and log stay at {Path(a.log).parent} on the kdb+ host" if a.log else ""))
             print(("WARNING " if bad else "listen: ") + msg, flush=True)
             journal.record("discover", "listener stopped, handlers checked", subject="migration:listener",
                            input={"kdb": a.kdb}, evidence=check, note=msg,

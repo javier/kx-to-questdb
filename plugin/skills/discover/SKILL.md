@@ -69,6 +69,11 @@ kdbmig run capture listen fetch --kdb host:port --log /path/on/kdb/host/kdbmig_l
   back exactly what was there: handlers the process had get their
   originals, the ones it did not have are deleted (q's defaults apply, as
   before). It then checks each handler and fails if one is not as it was.
+  When they all are, it deletes the `.kdbmig` functions (only the empty
+  context name stays: q cannot delete a namespace itself). Run it also
+  after a deadline stop: that leaves the functions loaded. Running it again
+  is harmless. The script and the log stay on the kdb+ host; tell the
+  owner where, once the log is fetched.
 - `fetch` copies the log here over the same connection.
 - The log path is on the kdb+ host. On a process started with `-u` (file
   access limited to its working directory), use a path inside it.
