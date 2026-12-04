@@ -63,6 +63,11 @@ Read the handlers and the entitlement data, then write `permissions.json`
   grant `SELECT` on every table (and the views); add write grants only for
   writes the log shows. Propose `DATABASE ADMIN` only for the people who
   will administer QuestDB, and say why.
+- Names that collide with QuestDB Enterprise's built-in administrator
+  (`acl.admin.user`, `admin` by default; ask the QuestDB administrator if
+  it was changed): `CREATE USER IF NOT EXISTS admin` does nothing, and the
+  grants would land on the superuser. Propose a new name (`kdb_admin`) for
+  the kdb+ user (question F6), and update the client plans to match.
 - Async messages: a `.z.pg` check applies to synchronous calls only. If the
   process leaves `.z.ps` at its default, any user can run any q
   asynchronously. Report that as a finding about the current estate; it is

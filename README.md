@@ -225,6 +225,7 @@ first one you see may well be C4.
 | F3 | Approve the access mapping (Enterprise) | Which kdb+ rules map, which cannot (listed with what they leave open). An admin gets what the log shows they did. | |
 | F4 | Drop the migration's scratch tables (`kdbmig_*`)? | Nothing of yours is named `kdbmig_`. | yes |
 | F5 | (Only for dashboards, if the QuestDB MCP opens another console) Point the QuestDB MCP at this QuestDB? | Pairing uses the MCP server's `CONSOLE_ORIGIN`, not `kdbmig.json`. A `local`-scope server of the same name changes it for this folder only: `/exit`, `claude mcp add --scope local questdb -e CONSOLE_ORIGIN=http://<host> -- <command>`, `claude --continue`. | yes, local scope; or import the export file instead |
+| F6 | (Only if a kdb+ user is named like QuestDB's built-in administrator, `admin` by default) What does that kdb+ user become? | The built-in administrator has full rights; the kdb+ user usually needs only what the log shows. | a new user, `kdb_admin`, with those grants |
 
 ---
 
