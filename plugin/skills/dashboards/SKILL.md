@@ -50,9 +50,15 @@ kdbmig run fill_translations map.json dashboards/<stem>.*.apply.json --set "Filt
 ```
 
 It replaces each placeholder, runs every read query with a DECLARE block of
-the notebook variables, and writes `*.translated.apply.json`. Keep one
-statement per chart query; chart columns must match the column names in
-the cell header or the chart_config must change.
+the notebook variables, and writes `*.translated.apply.json`, and the
+filled console import file `<stem>.translated.export.json` (the untranslated
+`<stem>.export.json` has placeholder cells: never hand that one over). It
+also points highlight rules at the columns each query returns: through the
+SQL's alias (`ex AS "Exch"`) or a match that differs only in case, printed
+as `highlight columns renamed`; a rule naming a column the query does not
+return is an error to fix in the translation. Keep one statement per chart
+query; chart columns must match the column names in the cell header or the
+chart_config must change.
 
 ## 3. Apply
 

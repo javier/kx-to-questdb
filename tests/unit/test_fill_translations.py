@@ -1,0 +1,55 @@
+"""fill_translations: placeholders filled, highlight rules pointed at the
+columns the translated query returns."""
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "plugin" / "scripts"))
+from fill_translations import fill, fix_highlight  # noqa: E402
+
+SQL = 'SELECT time AS "Time", sym AS "Symbol", ex AS "Exch", price AS "Price", size FROM trade'
+
+
+def hc(*cols, identity=()):
+    return {"identity_columns": list(identity), "rules": [{"column": c} for c in cols]}
+
+
+class TestFill(unittest.TestCase):
+    def test_fill(self):
+        text = "-- TODO(translate) data source \"a\"\nSELECT 'TODO(translate): a' AS todo"
+        out, done, left = fill(text, {"a": "SELECT 1"})
+        self.assertEqual(done, ["a"])
+        self.assertEqual(left, [])
+        self.assertIn("SELECT 1", out)
+        self.assertIn('translated data source "a"', out)
+
+    def test_left_todo(self):
+        out, done, left = fill("SELECT 'TODO(translate): b' AS todo", {})
+        self.assertEqual((done, left), ([], ["b"]))
+
+
+class TestHighlight(unittest.TestCase):
+    COLS = ["Time", "Symbol", "Exch", "Price", "size"]
+
+    def test_alias_case_and_identity(self):
+        h = hc("price", "ex", "size", identity=["sym"])
+        changes, missing = fix_highlight(h, self.COLS, SQL)
+        self.assertEqual(missing, [])
+        self.assertEqual([r["column"] for r in h["rules"]], ["Price", "Exch", "size"])
+        self.assertEqual(h["identity_columns"], ["Symbol"])
+        self.assertIn("ex -> Exch", changes)
+
+    def test_missing(self):
+        h = hc("bsize")
+        changes, missing = fix_highlight(h, self.COLS, SQL)
+        self.assertEqual(missing, ["bsize"])
+
+    def test_spaces_in_alias(self):
+        h = hc("bsize")
+        _, missing = fix_highlight(h, ["Bid size"], 'SELECT bsize AS "Bid size" FROM quote')
+        self.assertEqual(missing, [])
+        self.assertEqual(h["rules"][0]["column"], "Bid size")
+
+
+if __name__ == "__main__":
+    unittest.main()
