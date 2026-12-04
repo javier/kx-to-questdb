@@ -1008,8 +1008,12 @@ Python following q semantics, and written in q's CSV text formats. No KX
 code is used. They are our reading of q, not output of a q process, so
 they test the pipeline and the translator against our understanding of q;
 a misunderstanding shared by the generator and the translator would not be
-caught (both come from the same model). Only references captured from your
-own kdb+ system close that gap.
+caught (both come from the same model). `tests/peachq/crosscheck.py` gives
+a second opinion: it rebuilds the synthetic export as a q HDB, runs the
+suite's q on PeachQ, an implementation of q written independently of this
+project, and compares the results with the Python references under the
+harness's rules; all nine agree (CI runs it after the synthetic suite).
+Only references captured from your own kdb+ system close the gap fully.
 
 ### Against real q processes, on PeachQ
 
