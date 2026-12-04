@@ -684,6 +684,7 @@ Three different schemas, all run through the same generic scripts.
 | Load through the generic pipeline | every column verified against the Parquet export |
 | Blind translation of the 84 q queries (the agent saw no other engine's translation and no reference output) | 67/84 against KX's DuckDB outputs; **84/84** against the reference corrected to q semantics, with no fix needed (`v0-blind.psv`). The idiom check later sent back 12 that built time buckets with `timestamp_floor`; rewritten with `SAMPLE BY` (`v1.psv`), **84/84** again |
 | Held-out set: 21 new q queries written for this project (`heldout/`) | 21/21 with the skill, 21/21 without |
+| The same translations against q itself, on PeachQ (`tests/peachq/taq/run.sh`, a one-off check, not in CI): KX's q queries and ours run on PeachQ, the translations on QuestDB, over the same data (all Z trades of the day; quotes cut to three time windows that cover every time filter) | **84/84** (`v1.psv`) and **21/21** (`heldout-skill.psv`), with no DuckDB in between |
 | KX's own DuckDB reference outputs | **17 of 84 depart from the q queries** (pivot column names, NaN from 0/0, missing or unstable ORDER BY, a sum over reals done in double); 16 corrected in `scripts/duckdb_qsemantics.py`, the last compared at float32 tolerance |
 | Tick replay over QWP, 09:30 to 10:00 | 1,220,923 ticks in 7.4 s from one Python sender; live tables identical to history row by row, in order; materialized views populated |
 | Index variants (posting, `/*+ no_index */`, covering) | 84/84 identical results in all three (`results/index-experiment-table.md`) |
@@ -1063,6 +1064,18 @@ This suite found two bugs the stand-ins could not: the listener tested
 which handlers a process had with ``key `.z``, which not every q fills (so
 it could delete an access handler instead of restoring it), and per-user
 capture could not send a call with no arguments (its `::`).
+
+```
+bash tests/peachq/taq/run.sh WORK path/to/q host:9000 /path/to/copy_root
+```
+
+is a one-off check of the TAQ translations against q itself, not run in
+CI because it downloads about 4.6 GB from NYSE (the whole-market trade
+file is filtered to Z symbols as it streams, so about 700 MB stays on
+disk). The same data goes into PeachQ and, through the plugin's pipeline,
+into QuestDB; KX's 84 q queries and the 21 held-out ones run on PeachQ, the
+translations on QuestDB: 84/84 and 21/21 agree. PeachQ is still a second
+opinion here, not ground truth.
 
 ### Unit tests (no QuestDB or kdb+ needed)
 

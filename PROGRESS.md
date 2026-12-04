@@ -2,6 +2,27 @@
 
 Newest first. Times UTC.
 
+## 2026-12-04 (evening): TAQ translations checked against q on PeachQ
+
+The TAQ references were KX's DuckDB outputs corrected to q semantics by
+our own script, so they carried our reading of q. `tests/peachq/taq/run.sh`
+removes DuckDB from the loop: the same NYSE data (2026-07-01, Z symbols)
+goes into PeachQ, typed as KX's taq schemas, and through KX's Parquet
+converter functions and the plugin's pipeline into QuestDB; KX's 84 q
+queries and our 21 held-out queries run on PeachQ, `translations/v1.psv`
+and `heldout-skill.psv` on QuestDB. 84/84 and 21/21 agree; a value changed
+by hand in a PeachQ result is reported.
+
+- Data: the Z quote file and the reference master as published; the
+  whole-market trade file streamed and filtered to Z rows on the fly
+  (762,667 of 154.9M rows kept, 759,435 after test symbols, as in the
+  original load), with a cap on what is written. Quotes are cut to
+  07:50-08:40, 09:59:50-10:00:20 and 16:15-16:35, which cover every time
+  filter in the queries; trades stay whole.
+- A one-off check, not in CI: it downloads about 4.6 GB.
+- `examples/taq/stream_convert.py`, the streaming driver around KX's
+  converter functions used for the scale run, is now in the repository.
+
 ## 2026-12-04 (evening): cross-check covers 20 of 21 references
 
 `tests/peachq/crosscheck.py` now also checks schema 2's three queries on
