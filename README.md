@@ -1009,11 +1009,16 @@ code is used. They are our reading of q, not output of a q process, so
 they test the pipeline and the translator against our understanding of q;
 a misunderstanding shared by the generator and the translator would not be
 caught (both come from the same model). `tests/peachq/crosscheck.py` gives
-a second opinion: it rebuilds the synthetic export as a q HDB, runs the
-suite's q on PeachQ, an implementation of q written independently of this
-project, and compares the results with the Python references under the
-harness's rules; all nine agree (CI runs it after the synthetic suite).
-Only references captured from your own kdb+ system close the gap fully.
+a second opinion: it rebuilds a suite's data in q, runs the suite's q on
+PeachQ, an implementation of q written independently of this project, and
+compares the results with the Python references under the harness's
+rules. All 9 synthetic references and the 6 schema 2 references on flat
+tables agree (`wavg`, `xbar` on a time of day across dates, `like`,
+`within` on timespans, `lj` onto strings with commas, quotes and newlines,
+infinities); CI runs it after both suites. Not covered: schema 2's
+month-partitioned table (PeachQ 0.92 does not take month partition
+values) and its Python ports. Only references captured from your own kdb+
+system close the gap fully.
 
 ### Against real q processes, on PeachQ
 

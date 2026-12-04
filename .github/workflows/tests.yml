@@ -73,8 +73,10 @@ jobs:
       - name: q process suite (on PeachQ)
         run: bash tests/peachq/run.sh "$CR" "$HOST" "$RUNNER_TEMP/peachq/q"
 
-      - name: Synthetic references cross-checked on PeachQ
-        run: uv run -q tests/peachq/crosscheck.py "$CR/synthetic" "$RUNNER_TEMP/peachq/q"
+      - name: Generated references cross-checked on PeachQ
+        run: |
+          uv run -q tests/peachq/crosscheck.py synthetic "$CR/synthetic" "$RUNNER_TEMP/peachq/q"
+          uv run -q tests/peachq/crosscheck.py schema2 "$CR/schema2" "$RUNNER_TEMP/peachq/q"
 
       - name: QuestDB log on failure
         if: failure()
