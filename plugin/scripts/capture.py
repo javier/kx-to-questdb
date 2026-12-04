@@ -555,7 +555,8 @@ def permissions(a):
     file (q/basics/cmdline: one user:password per line; only the names are
     read, on the kdb+ side), and the source of the message handlers that
     check users and queries (q/ref/dotz). Writes permissions/."""
-    out = a.out / "permissions"
+    # --out is the migration directory; a path already named permissions/ is taken as the target
+    out = a.out if a.out.name == "permissions" else a.out / "permissions"
     (out / "handlers").mkdir(parents=True, exist_ok=True)
     found = {"kdb": a.kdb, "user_file": None, "users": [], "handlers": [], "notes": []}
     with connect(a.kdb) as c:
@@ -779,7 +780,8 @@ def main():
                    help="only these partitions of partitioned tables, as q writes them: 2026.07.02,2026.07.03")
     s = sub.add_parser("permissions")
     s.add_argument("--kdb", required=True, type=kdb_address)
-    s.add_argument("--out", type=Path, required=True)
+    s.add_argument("--out", type=Path, required=True,
+                   help="the migration directory; output goes to its permissions/")
     s = sub.add_parser("script")
     s.add_argument("--out", type=Path, required=True)
     s.add_argument("--kind", choices=["capture", "listen"], default="capture",
