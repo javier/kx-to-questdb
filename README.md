@@ -160,6 +160,7 @@ first one you see may well be C4.
 | C5 | Where may the listener log, and for how long? | A replica, a test gateway, the HDB or RDB clients query; never a primary tickerplant. One business day; scheduled weekly or month-end jobs separately. | an HDB or replica, one day |
 | C6 | A query writes a table (an end of day job): run it on a copy of the HDB, use its past output, or translate only? | How fast a scratch q process can load the HDB, and whether the job's output for a past date exists. | its past output when there is one |
 | C7 | Logins of a few entitled users? | Only if queries filter by user (`.z.u`): their own results become the reference for their row filters. | optional |
+| C8 | (Only if no caller is found) Migrate functions nobody called while the listener ran? | The agent first checks dashboards, scheduled jobs and other functions for callers; one with a caller is migrated without asking. | yes, unless you know it is retired |
 
 **Assess**
 

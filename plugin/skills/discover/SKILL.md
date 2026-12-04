@@ -15,12 +15,17 @@ send. It produces `workload/candidates.jsonl` (every distinct query shape,
 with how often it ran and by whom), `workload/clients.json` and
 `workload/WORKLOAD.md`. Clients feed the clients skill.
 
-## Agree where and how long, before anything runs
+## Where and how long, agreed before anything runs
 
 `kdbmig_listen.q` replaces the process's message handlers (`.z.pg`, `.z.ps`,
 `.z.po`, `.z.pc`) with wrappers that log each message, until
 `.kdbmig.stop[]` puts the originals back. That is a change to a running
-kdb+ process, so tell the user, and have the process owner agree to:
+kdb+ process, so the owner must agree to running it at all (C4's "log the
+traffic" answer is that agreement). Where and how long are C5: when the
+facts settle them (one process the clients query; traffic every few
+seconds, so a short window sees every caller), state your choice with
+those facts and go on; ask C5 when they do not. Either way the user knows,
+before it starts:
 
 - **Where**: a replica, a test or secondary gateway, the HDB or RDB the
   query clients use. Not a process on the critical path. Not a primary
@@ -89,6 +94,14 @@ Walk the user through `WORKLOAD.md`:
   templated, so one shape stands for every parameter value seen. Most
   frequent first, with errors and timings. Publishes and subscriptions are
   listed for the clients, not as queries.
+
+**Functions nobody called in the window.** Before asking about them (C8),
+look for other callers: the data sources of every dashboard export (KX
+Dashboards call functions directly, not through the logged clients),
+scheduled jobs the owner named (`.z.ts`, cron, end of day), and other
+functions that call them (`attach` gives their source). A function with a
+caller is in use: say who calls it and migrate it without asking. Ask C8
+only for the ones left, with what you checked.
 
 Choose the queries to migrate with the user (frequent ones, the ones behind
 dashboards and reports, anything with errors to understand), then:
