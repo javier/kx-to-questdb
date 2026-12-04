@@ -60,6 +60,23 @@ jobs:
       - name: Subscriber
         run: uv run -q tests/clients/test_subscribe.py "$HOST"
 
+      # PeachQ: an MIT implementation of q (github.com/peachq-org/peachq), pinned
+      # to a release and checked against the SHA-256 published with it
+      - name: PeachQ
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/peachq.tar.gz" \
+            https://github.com/peachq-org/peachq/releases/download/v0.92.20261125/peachq-linux-x86_64.tar.gz
+          echo "f38c046214b78563ff343968a55d19ebdd620ffc8c1144dd132d982c871b2ded  $RUNNER_TEMP/peachq.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/peachq"
+          tar -xzf "$RUNNER_TEMP/peachq.tar.gz" -C "$RUNNER_TEMP/peachq"
+
+      - name: q process suite (on PeachQ)
+        run: bash tests/peachq/run.sh "$CR" "$HOST" "$RUNNER_TEMP/peachq/q"
+
       - name: QuestDB log on failure
         if: failure()
         run: docker logs --tail 200 questdb
+
+      - name: q process logs on failure
+        if: failure()
+        run: tail -n 50 "$CR"/peachq_test/hdb.log "$CR"/peachq_test/tp.log || true

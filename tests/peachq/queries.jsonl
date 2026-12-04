@@ -1,0 +1,5 @@
+{"id": "daily", "q": ".api.daily[2026.07.02]", "description": "an entitled API call: count, sum and wavg by sym"}
+{"id": "trades_aapl", "q": ".api.trades[2026.07.02;`AAPL]", "description": "an entitled API call: one sym's rows, HDB table order"}
+{"id": "last", "q": ".api.last[2026.07.02]", "description": "last per sym"}
+{"id": "limits", "q": ".risk.limits[]", "description": "a call with no arguments (passes ::); keyword column names; traders are refused"}
+{"id": "count_by_date", "q": "select n:count i by date from pq_trade", "description": "free-form q, admin only: rows per partition"}

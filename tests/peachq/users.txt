@@ -1,0 +1,3 @@
+admin:test-only-admin
+alice:test-only-alice
+bob:test-only-bob
