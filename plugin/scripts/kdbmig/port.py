@@ -72,7 +72,26 @@ def result(db, mod, params):
 
 
 def run_to_csv(db, path: Path, params: dict, out: Path) -> float:
-    """Run a port for the harness and write its result as CSV. Seconds."""
+    """Run a port for the harness and write its result as CSV. Seconds of the
+    port's own work: loading its module and one-off imports are not counted."""
+    _warm_imports()
+    mod = load(path)
     t0 = time.perf_counter()
-    table_csv(result(db, load(path), params), out)
+    table_csv(result(db, mod, params), out)
     return time.perf_counter() - t0
+
+
+_warm = False
+
+
+def _warm_imports():
+    """pyarrow imports pandas on first use of some conversions; on a cold start
+    that takes seconds, which would be counted against whichever port came
+    first and flag it as slow."""
+    global _warm
+    if not _warm:
+        _warm = True
+        try:
+            import pandas  # noqa: F401
+        except ImportError:
+            pass
