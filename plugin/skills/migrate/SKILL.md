@@ -144,6 +144,10 @@ Scripts run with `kdbmig run <script> [args]` from the migration directory
   the questions a user prepares for, from the README: keep to them, and
   start each one with its ID and that wording ("C4. Where does the list of
   q queries come from?"), so the user can look it up.
+- End every step's report with the next step and a question to go ahead
+  ("Next is clients: shall I start?"), or with what you are waiting for.
+  A list of steps left is not enough: the user should never have to ask
+  what is next.
 - Never ask the user to type q or run a command the plugin can run itself
   over its connections (the listener, a reference, a check).
 - Never read the plugin's script sources to learn how a step works: the
