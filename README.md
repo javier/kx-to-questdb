@@ -1012,13 +1012,16 @@ caught (both come from the same model). `tests/peachq/crosscheck.py` gives
 a second opinion: it rebuilds a suite's data in q, runs the suite's q on
 PeachQ, an implementation of q written independently of this project, and
 compares the results with the Python references under the harness's
-rules. All 9 synthetic references and the 6 schema 2 references on flat
-tables agree (`wavg`, `xbar` on a time of day across dates, `like`,
-`within` on timespans, `lj` onto strings with commas, quotes and newlines,
-infinities); CI runs it after both suites. Not covered: schema 2's
-month-partitioned table (PeachQ 0.92 does not take month partition
-values) and its Python ports. Only references captured from your own kdb+
-system close the gap fully.
+rules. All 20 references agree, 9 synthetic and 11 schema 2 (`wavg`,
+`xbar` on a time of day across dates, `like`, `within` on timespans, `lj`
+onto strings with commas, quotes and newlines, infinities, `select by`,
+`first each` over arrays, `aj`, and the two q functions ported to Python,
+run from their q source); CI runs it after both suites. Schema 2's
+month-partitioned table is given to PeachQ as one flat table with a real
+`month` column, in the order a partitioned HDB returns rows, because PeachQ
+0.92 does not take month partition values. Not covered: the function whose
+source is withheld, which has no reference by design. Only references
+captured from your own kdb+ system close the gap fully.
 
 ### Against real q processes, on PeachQ
 

@@ -2,6 +2,18 @@
 
 Newest first. Times UTC.
 
+## 2026-12-04 (evening): cross-check covers 20 of 21 references
+
+`tests/peachq/crosscheck.py` now also checks schema 2's three queries on
+the month-partitioned `book` (`select by`, `first each` over arrays, `aj`
+after `xasc`) and its two functions ported to Python, run on PeachQ from
+the q source the fixture provides. PeachQ 0.92 does not take month
+partition values, so `book` is loaded as one flat table with a real
+`month` column, rows in partition then file order, as a partitioned HDB
+returns them. All 20 agree; a reference changed by hand is reported. The
+one left out, `risk_report`, has no reference by design (its source is
+withheld and the translator must skip it).
+
 ## 2026-12-04 (afternoon): real q processes in CI, on PeachQ
 
 PeachQ (github.com/peachq-org/peachq, MIT) is an independent implementation

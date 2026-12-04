@@ -19,11 +19,13 @@ SUITE_DIR is what the suite's run.sh leaves in the copy root (export/,
 reference/, queries.jsonl, params.json). Exit 1 on any difference.
 
 synthetic: all nine queries, on a date-partitioned HDB built from the export.
-schema2: the six queries on its flat tables (executions, sensors, accounts,
-empty), built from q source literals so that strings with commas, quotes and
-newlines survive. Not covered: the month-partitioned book (PeachQ 0.92 does
-not take month partition values), the Python ports and the function whose
-source is withheld.
+schema2: eleven of its twelve queries, on tables built from q source
+literals so that strings with commas, quotes and newlines survive. The
+month-partitioned book becomes one flat table with a real month column, rows
+in partition then file order (PeachQ 0.92 does not take month partition
+values). The two functions ported to Python run from the q source the
+fixture provides. Not covered: the function whose source is withheld, which
+has no reference by design.
 """
 import csv
 import datetime as dt
@@ -139,6 +141,14 @@ def vec(vals, t):
         return f'"{t}"$' + one + " ".join("0N" if v is None else str(int(v)) for v in vals) + "j"
     if t == "d":
         return '"d"$' + one + " ".join("0N" if v is None else str(int(v)) for v in vals) + "i"
+    if t == "m":  # month literals, "2026.07"
+        return one + " ".join(vals) + "m"
+    if t == "j":
+        return one + " ".join("0N" if v is None else str(int(v)) for v in vals) + "j"
+    if t == "F":  # a float vector per row; empty and one-item rows need their own forms
+        cell = lambda xs: ('"f"$()' if not xs else "enlist " + qfloat(xs[0]) + "f" if len(xs) == 1  # noqa: E731
+                           else " ".join(qfloat(x) for x in xs) + "f")
+        return one + "(" + ";".join(cell(v) for v in vals) + ")"
     raise ValueError(t)
 
 
@@ -146,8 +156,10 @@ def table(name, cols):
     return f"{name}:flip `" + "`".join(c for c, _, _ in cols) + "!(" + ";".join(vec(v, t) for _, t, v in cols) + ");\n"
 
 
-SCHEMA2_IDS = ["fills_vwap_by_user_day", "fills_like", "fills_qty_15m", "fills_per_account_lj",
-               "sensors_avg_window", "empty_select"]
+SCHEMA2_IDS = ["book_last_by_instrument", "book_best_eth", "fills_vwap_by_user_day", "fills_like",
+               "fills_qty_15m", "fills_aj_book", "fills_per_account_lj", "sensors_avg_window", "empty_select",
+               "risk_breaches", "risk_eod"]
+EPOCH2000 = 946_684_800 * 10**9
 
 
 def build_schema2(suite: Path, w: Path, q: str) -> str:
@@ -168,7 +180,28 @@ def build_schema2(suite: Path, w: Path, q: str) -> str:
         ("country", "s", [r["country"] for r in rows]),
         ("limit", "f", [float("inf") if r["limit"] == "0w" else float(r["limit"]) if r["limit"] else None for r in rows]),
         ("date", "d", [day(r["date"]) for r in rows])])
-    return src + "accounts:`user xkey accounts;\n"
+    src += "accounts:`user xkey accounts;\n"
+    # book: month partitions on disk in the fixture. PeachQ 0.92 does not take
+    # month partition values, so it gets one flat table with the virtual month
+    # column made real, rows in the order a partitioned HDB returns them
+    # (partition order, then file order).
+    parts = sorted((suite / "export" / "book").glob("*/book.parquet"))
+    bk = {c: [] for c in ("month", "index", "exchTime", "recvTime", "instrument", "bidPx", "bidSz", "askPx",
+                          "askSz", "venue")}
+    for f in parts:
+        t = pq.read_table(f)
+        bk["month"] += [f.parent.name] * t.num_rows
+        for c in ("exchTime", "recvTime"):
+            bk[c] += [v - EPOCH2000 for v in t.column(c).cast("int64").to_pylist()]
+        for c in ("index", "instrument", "bidPx", "bidSz", "askPx", "askSz", "venue"):
+            bk[c] += [str(v) if c in ("instrument", "venue") else v for v in t.column(c).to_pylist()]
+    types = {"month": "m", "index": "j", "exchTime": "p", "recvTime": "p", "instrument": "s", "bidPx": "F",
+             "bidSz": "F", "askPx": "F", "askSz": "F", "venue": "s"}
+    src += table("book", [(c, types[c], v) for c, v in bk.items()])
+    # the q functions the risk queries call, as the fixture provides them
+    funcs = {x["functions"] for x in map(json.loads, (suite / "queries.jsonl").read_text().splitlines())
+             if x.get("functions")}
+    return src + "".join(funcs)
 
 
 # ---------------------------------------------------------------- run and compare
