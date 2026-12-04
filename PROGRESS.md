@@ -2,6 +2,40 @@
 
 Newest first. Times UTC.
 
+## 2026-12-04 (afternoon): real q processes in CI, on PeachQ
+
+PeachQ (github.com/peachq-org/peachq, MIT) is an independent implementation
+of q: kdb+ IPC server and client, `-u`/`-U` logins, custom `.z` handlers, a
+tickerplant's timers and async messages, and kdb+ partitioned and segmented
+HDBs on disk. CI downloads a pinned release (v0.92.20261125, SHA-256
+checked); nothing of it is in this repository. It is not kdb+, so it is
+used for the plugin's protocol work and as a second opinion on references,
+never as ground truth for translations.
+
+- `tests/peachq/run.sh` (about 30 s): an HDB with logins and an access
+  handler (admins run any q; traders call `.api` functions only, as lists,
+  and see their entitled symbols), a tickerplant that keeps its rows, and a
+  segmented HDB. Capture over IPC (references as admin and as an entitled
+  user, export, permissions, the listener), path C (`kdbmig_capture.q` on
+  the HDB directory, then loaded and validated), assess to harness, the
+  bridge (catch-up, restart, end of day: every row of both days), and the
+  shadow comparison over a covered window.
+- Two bugs found that the stand-ins could not show:
+  - the listener recorded which handlers a process had with ``key `.z``,
+    which PeachQ leaves empty; stop then deleted the process's own `.z.pg`
+    (its access handler) and the check, using the same test, passed. Both
+    now read the handler and trap the error;
+  - per-user capture could not send a call with no arguments: `f[]`
+    passes the generic null `::`, which the IPC encoder refused.
+- `tests/peachq/crosscheck.py`: the synthetic suite's 9 references and
+  schema 2's 6 flat-table references, computed in Python from our reading
+  of q, agree with PeachQ running the same q on the same data.
+- `tests/peachq/estate.sh` leaves the estate running, so the plugin can be
+  tried without kdb+ (README, "Try it without kdb+").
+- Not covered on PeachQ 0.92: month partition values, and a TLS server on
+  the macOS build (handshakes reset); TLS stays tested against the local
+  TLS server in `tests/unit`.
+
 ## 2026-12-04: questions a user can prepare for; refill, cleanup and dashboards hardened
 
 Questions
