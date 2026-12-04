@@ -35,7 +35,8 @@
 / q used, from code.kx.com/q: .z.pg .z.ps .z.po .z.pc .z.a .z.u .z.w .z.p
 / (q/ref/dotz); saving and restoring handlers as q/kb/using-dotz describes;
 / hopen and appending text to a file handle (q/ref/hopen); .j.j; .Q.s1;
-/ sublist; vs; get; set; key of a namespace (q/ref/key); functional delete of
+/ sublist; vs; get (trapped, to test whether a handler is defined); set;
+/ key of a namespace (q/ref/key); functional delete of
 / a name from a namespace (q/basics/funsql, q/ref/delete); . and @ (Apply and Trap).
 
 .kdbmig.MAXQ:4000;
@@ -44,6 +45,10 @@ if[not `lh in key `.kdbmig; .kdbmig.lh:0Ni];   / reloading the script keeps a ru
 .kdbmig.n:0;
 .kdbmig.path:"";
 .kdbmig.H:`pg`ps`po`pc;
+/ is .z.<k> defined? Read it and trap the error, rather than look in key `.z:
+/ not every q lists handlers there, and a handler wrongly thought absent
+/ would be deleted on stop instead of restored
+.kdbmig.isset:{[k] @[{get x; 1b}; `$".z.",string k; 0b]};
 
 .kdbmig.ip:{"." sv string "i"$0x0 vs x};
 
@@ -81,7 +86,7 @@ if[not `lh in key `.kdbmig; .kdbmig.lh:0Ni];   / reloading the script keeps a ru
 .kdbmig.listen:{[path]
   if[not null .kdbmig.lh; '"kdbmig: already listening; .kdbmig.stop[] first"];
   ks:.kdbmig.H;
-  .kdbmig.had:ks!{x in key `.z} each ks;
+  .kdbmig.had:ks!.kdbmig.isset each ks;
   .kdbmig.orig:ks!(@[get;`.z.pg;{[e] value}]; @[get;`.z.ps;{[e] value}];
     @[get;`.z.po;{[e] {[h]}}]; @[get;`.z.pc;{[e] {[h]}}]);
   .kdbmig.lh:hopen hsym `$path;
@@ -113,6 +118,6 @@ if[not `lh in key `.kdbmig; .kdbmig.lh:0Ni];   / reloading the script keeps a ru
   .kdbmig.check[]}
 
 / per handler: is it what it was before .kdbmig.listen (the original, or absent)?
-.kdbmig.check:{.kdbmig.H!{[k] $[.kdbmig.had k; .kdbmig.orig[k]~get `$".z.",string k; not k in key `.z]} each .kdbmig.H}
+.kdbmig.check:{.kdbmig.H!{[k] $[.kdbmig.had k; .kdbmig.orig[k]~get `$".z.",string k; not .kdbmig.isset k]} each .kdbmig.H}
 
 .kdbmig.status:{`listening`log`until`lines!(not null .kdbmig.lh; .kdbmig.path; .kdbmig.until; .kdbmig.n)}
