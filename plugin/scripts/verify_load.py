@@ -250,11 +250,20 @@ def close(a, b) -> bool:
     return a == b
 
 
-def verify_table(db, root, name, t):
+def verify_table(db, root, name, t, dates=None):
+    """dates: only these days (ISO), on both sides: the export's files for those
+    dates and QuestDB's rows in them, as after a refill of one day."""
     cols = [c for c in t["columns"] if not c.get("synthetic")]  # as_of is not in the export
     accs = [Acc(c) for c in cols]
     rows = 0
-    for f in t["files"]:
+    where = ""
+    files = t["files"]
+    if dates:
+        if not t.get("designated") or t["designated"] == "none":
+            raise SystemExit(f"--dates: {name} has no designated timestamp")
+        files = [f for f in files if f.get("date") in dates]
+        where = f" WHERE {ident(t['designated'])} IN '[{', '.join(sorted(dates))}]'"
+    for f in files:
         tbl = pq.read_table(root / (f.get("staged") or f["path"]),
                             columns=[c["name"] for c in cols])
         rows += tbl.num_rows
@@ -267,7 +276,7 @@ def verify_table(db, root, name, t):
         for stat, e in qdb_exprs(acc.col).items():
             exprs.append(e)
             keys.append((acc.col["name"], stat))
-    got = query_row(db, f"SELECT {', '.join(exprs)} FROM {ident(name)}")
+    got = query_row(db, f"SELECT {', '.join(exprs)} FROM {ident(name)}{where}")
     problems = []
     if got[0] != rows:
         problems.append({"column": "*", "stat": "rows", "export": rows, "questdb": got[0]})
@@ -289,7 +298,13 @@ def main() -> None:
     p.add_argument("--host", help="host:port or connect string (default $QDB_CLIENT_CONF, else localhost:9000)")
     p.add_argument("--tables")
     p.add_argument("--json", type=Path)
+    p.add_argument("--dates", help="only these days, ISO, comma separated (after a refill): "
+                                   "the export's files for them against QuestDB's rows in them")
     a = p.parse_args()
+    dates = set(a.dates.split(",")) if a.dates else None
+    if dates:
+        for d in dates:
+            dt.date.fromisoformat(d)  # a bad date fails here, not as a TICK error
     m = json.loads(a.manifest.read_text())
     root = Path(m["copy_root"])
     only = set(a.tables.split(",")) if a.tables else None
@@ -298,7 +313,7 @@ def main() -> None:
         for name, t in m["tables"].items():
             if (only and name not in only) or t.get("skip"):
                 continue
-            r = verify_table(db, root, name, t)
+            r = verify_table(db, root, name, t, dates)
             results.append(r)
             print(json.dumps(r), flush=True)
             journal.record("verify", "verify every column against the export", subject=f"table:{name}",

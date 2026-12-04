@@ -115,7 +115,11 @@ kdbmig run capture export --kdb hdbhost:5012 --tables trade --partitions 2026.07
 kdbmig run assess --source <copy_root>/refill --copy-root <copy_root> --meta meta --overrides overrides.json --out refill
 kdbmig run stage --manifest refill/manifest.json
 kdbmig run load --manifest refill/manifest.json --append
+kdbmig run verify_load --manifest refill/manifest.json --dates 2026-07-02
 ```
+
+`--dates` compares the refilled day only, on both sides; without it the
+one-day export is compared with the whole table and fails by construction.
 
 Dropping a partition invalidates every materialized view on that table
 (`invalidation_reason` "drop partition operation"), and an invalid view
