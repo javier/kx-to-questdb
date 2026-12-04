@@ -59,6 +59,14 @@ script's choice as the default:
   reloading a snapshot replaces its rows. A plain table without a designated
   timestamp only on the user's explicit request (`"designated": "none"`),
   with the reason recorded: QuestDB discourages it.
+- DEDUP compared with q. q's `upsert` replaces rows by key only on a keyed
+  table (`([k:...] ...)`); on an unkeyed table it appends, like `insert`,
+  so a job run twice for a date leaves its rows twice. DEDUP keys on a
+  table that is unkeyed in q change that: a rerun replaces. Usually wanted
+  (an idempotent rerun), but say so when you propose it, record it in the
+  journal as a deliberate difference from q, and expect a validation that
+  runs the job twice to differ by design. Check `meta` or the table's
+  definition for keys; do not assume `upsert` means replace.
 - Export not sorted by the designated timestamp (usually `p#sym` HDBs):
   translations will need `ORDER BY sym, time` where q returns table order.
   Confirm the export's order is the order of the tables the q queries run
