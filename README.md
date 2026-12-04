@@ -1,5 +1,7 @@
 # kx-to-questdb
 
+[![tests](https://github.com/javier/kx-to-questdb/actions/workflows/tests.yml/badge.svg)](https://github.com/javier/kx-to-questdb/actions/workflows/tests.yml)
+
 Move a kdb+ system to QuestDB with an agent doing the judgement work and
 scripts doing everything that touches data. This is a Claude Code plugin.
 Point it at your kdb+ and a QuestDB instance, and it will:
@@ -35,8 +37,9 @@ translate, validate, replay, dashboards) has been run end to end on QuestDB
 against three different schemas (see [Results](#results)). Capture, the
 tickerplant bridge and the shadow comparison are tested against stand-ins
 for kdb+ written from KX's documentation, and the permissions mapping on
-QuestDB Enterprise. No result,
-reference or test in this repository was produced with q (kdb+, KDB-X or
+QuestDB Enterprise. The unit tests and the end to end suites run on every
+push ([Tests](#tests-and-how-to-reproduce-them)). No result, reference or
+test in this repository was produced with q (kdb+, KDB-X or
 PyKX), and none of them needs a KX binary: the references come from DuckDB
 queries corrected to q semantics or from Python. Before relying on a
 translation, validate it against output captured from your own kdb+ (the
