@@ -53,7 +53,7 @@ plugin's capture step does that; see [Limits](#limits-and-open-items)).
 
 ## Contents
 
-1. [Quick start](#quick-start), with [what the agent will ask you](#what-the-agent-will-ask-you)
+1. [Quick start](#quick-start), with [what the agent will ask you](#what-the-agent-will-ask-you) and how to [try it without kdb+](#try-it-without-kdb)
 2. [A migration, step by step](#a-migration-step-by-step)
 3. [Results](#results)
 4. [How it works](#how-it-works)
@@ -172,6 +172,42 @@ translation (an `ORDER BY` added for q's table order, a port, a skip, a
 type or partitioning choice) carries a note. Scripts record their own
 actions, also when they run on a remote host; the agent records its
 decisions and yours with `kdbmig journal add`.
+
+### Try it without kdb+
+
+No kdb+ at hand? The repository has a small estate that runs on
+[PeachQ](https://github.com/peachq-org/peachq), an independent MIT
+implementation of q: an HDB with logins, an access handler and q functions,
+and a tickerplant that publishes all the time. It is the estate the test
+suite uses, so every step of a migration works on it.
+
+1. Download PeachQ's `q` for your platform from its
+   [latest release](https://github.com/peachq-org/peachq/releases/latest)
+   and unpack it (on macOS: `xattr -dr com.apple.quarantine .` in its
+   directory).
+2. Clone this repository and start the estate (it stays running):
+   ```
+   bash tests/peachq/estate.sh start ~/kdbmig-demo /path/to/peachq/q
+   ```
+   HDB on `localhost:5012`, tickerplant on `localhost:5010`.
+3. Start QuestDB with a copy root, for example
+   `docker run -d --name kdbmig-demo -p 9000:9000 -e QDB_CAIRO_SQL_COPY_ROOT=/import -v ~/kdbmig-demo/import:/import questdb/questdb:10.2.0`.
+4. In an empty migration directory, write `kdbmig.json` with
+   `{"host": "localhost:9000"}`, then, before starting Claude Code:
+   ```
+   export KDB_USER=admin KDB_PASSWORD=test-only-admin
+   export KDB_PASSWORD_ALICE=test-only-alice KDB_PASSWORD_BOB=test-only-bob
+   ```
+5. Run `/kdb-to-questdb:migrate`. Answers: capture from the HDB
+   (`localhost:5012`); the copy root is `~/kdbmig-demo/import`; the
+   tickerplant publishes `pq_trade` and `pq_quote` and keeps the day's
+   rows, so it is also the RDB to catch up from; alice and bob are the
+   entitled users. Nothing queries the estate on its own, so for the list
+   of queries (C4) point the agent at `tests/peachq/queries.jsonl`. There
+   are no client programs or dashboards to migrate.
+
+Stop it with `bash tests/peachq/estate.sh stop ~/kdbmig-demo`. PeachQ is
+not kdb+: use it to see how the plugin works, not to judge translations.
 
 ### What the agent will ask you
 
