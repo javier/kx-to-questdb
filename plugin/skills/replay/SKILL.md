@@ -81,6 +81,15 @@ kdbmig run bridge --tp tphost:5010 --manifest manifest.json [--tables trade,quot
 - It is one more subscriber: agree it with the tickerplant's owner (it
   receives everything the RDB receives; `--syms` narrows it), and run it as
   a service on a host near QuestDB.
+- Started from this session, it is a child of this session: when Claude
+  Code exits (`/exit`, a restart to add a variable, a closed terminal), the
+  bridge is stopped and QuestDB falls behind until it is restarted. For a
+  parallel run longer than this session, give the user the command to run
+  it themselves, detached (`nohup kdbmig run bridge ... > bridge.log 2>&1 &`
+  in the migration directory, or under their service manager), and say so
+  before any step that ends the session. After a session restart, check the
+  state file: `clean_stop: true` with an old last row means it was stopped
+  with the session; restart it with `--catch-up-from`.
 - Timestamps are `.u.d` plus the `time` column (the tickerplant's time of
   day), as the HDB stores them, so live rows equal what a load of that day
   gives. End of day (`.u.end`) moves to the next date; nothing else to do.
