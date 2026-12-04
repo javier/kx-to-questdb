@@ -117,6 +117,22 @@ kdbmig run stage --manifest refill/manifest.json
 kdbmig run load --manifest refill/manifest.json --append
 ```
 
+Dropping a partition invalidates every materialized view on that table
+(`invalidation_reason` "drop partition operation"), and an invalid view
+stays invalid. Before the drop, tell the user which views will need a full
+rebuild. After the load, rebuild each view on the refilled tables and check
+that they are all valid again:
+
+```
+kdbmig run qsql "SELECT view_name, base_table_name FROM materialized_views()"
+kdbmig run qsql "REFRESH MATERIALIZED VIEW trade_bars_1m FULL"   # one per view on trade, quote, ...
+kdbmig run qsql "SELECT view_name, view_status, invalidation_reason FROM materialized_views()"
+```
+
+A full refresh recomputes the view from all of its base table, so on a
+large table it takes a while: wait until `view_status` is `valid` for
+every view, then run the view checks again (both directions).
+
 For tables partitioned by week or coarser, dropping the partition removes
 other days too: export and reload the whole partition instead. Journal the
 refill (`kdbmig journal add --step replay --actor agent --subject table:trade
