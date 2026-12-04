@@ -129,6 +129,11 @@ Scripts run with `kdbmig run <script> [args]` from the migration directory
      steps (replay, the parallel run, clients, permissions) add findings.
      Add a section per later step with its result and open items, from the
      journal, then `kdbmig journal render`.
+   - REPORT.md ends with what the migration left on disk, for the owner to
+     delete or keep on purpose: the export and staging directories under
+     the copy root (a full copy of the data), refill exports, per-user
+     references (each user's rows), the listener's script and log on the
+     kdb+ host (`capture listen stop` printed where). Paths and sizes.
    - Hand over schema.sql, MIGRATION_LOG.md and REPORT.md. schema.sql holds
      no data or passwords, but on Enterprise it shows who can read what:
      share it accordingly.
