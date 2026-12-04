@@ -56,6 +56,26 @@ the cell header or the chart_config must change.
 
 ## 3. Apply
 
+Before pairing, check which console the QuestDB MCP server opens: it
+pairs with `CONSOLE_ORIGIN` from its own configuration, not with
+`kdbmig.json`'s host. Ask the user to run `! claude mcp get questdb` (the
+`!` puts its output here) and compare the origin with the migration's
+QuestDB (`http://<kdbmig.json host>`).
+
+- Same origin: pair (the MCP's own pairing steps).
+- Different origin, or no QuestDB MCP server: do not pair with the other
+  console. Give the user these steps, with the real values filled in. A
+  `local`-scope server of the same name is used only in this folder and
+  takes precedence over a user-scope one, so their other projects keep
+  theirs:
+  1. `/exit`
+  2. `claude mcp add --scope local questdb -e CONSOLE_ORIGIN=http://<host> -- <command and args of their existing server, from claude mcp get>`
+     (with none, the package from the QuestDB MCP docs)
+  3. `claude --continue`, then open `http://<host>` in the browser.
+  Then check again with `claude mcp get questdb`, and pair.
+- Or, without pairing: import the export file from the console's tab menu
+  (`<stem>.export.json`).
+
 With the QuestDB MCP paired to the console: `create_notebook`, then
 `apply_notebook_state` with each translated payload. Or import the export
 file from the console's tab menu. If the console is opened from a remote
