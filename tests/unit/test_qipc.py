@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "plugin" / "scripts"))
-from kdbmig.qipc import QAtom, QDict, QLambda, QTable, QVector, decode, encode  # noqa: E402
+from kdbmig.qipc import QAtom, QDict, QLambda, QOther, QTable, QVector, decode, encode  # noqa: E402
 
 DOC = {  # q expression -> bytes from the documentation page
     "-8!1i": "010000000d000000fa01000000",
@@ -65,6 +65,14 @@ def main():
     assert enc == b("-8!{x+y}"), enc.hex()
     enc = encode(QLambda("d", "{x+y}"), msg_type=0)
     assert enc == b("-8!.d.test"), enc.hex()
+    # the generic null :: (type 101, one byte 0) is what a call f[] passes as its
+    # argument; per-user capture sends such calls as (`f;::), so it must encode
+    null = bytes.fromhex("010000000a0000006500")
+    x = decode(null)
+    assert isinstance(x, QOther) and x.t == 101 and x.items == [0], x
+    assert encode(x, msg_type=0) == null, encode(x, msg_type=0).hex()
+    call = encode([QAtom("s", ".risk.limits"), x], msg_type=0)
+    assert call[8:] == bytes.fromhex("000002000000f52e7269736b2e6c696d6974730065 00".replace(" ", "")), call.hex()
     # every documented example: decode, then encode again, gives the published bytes
     for k in DOC:
         enc = encode(decode(b(k)), msg_type=0)

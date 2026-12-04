@@ -292,6 +292,9 @@ def _enc(x) -> bytes:
         return struct.pack("<b", 100) + x.context.encode() + b"\x00" + _enc(x.source)
     if isinstance(x, (list, tuple)):
         return struct.pack("<bBi", 0, 0, len(x)) + b"".join(_enc(i) for i in x)
+    if isinstance(x, QOther) and 101 <= x.t <= 103 and len(x.items) == 1:
+        # a primitive as it was received: the generic null :: (101 0) is what f[] passes
+        return struct.pack("<bB", x.t, x.items[0])
     raise TypeError(f"cannot send {type(x).__name__} to kdb+")
 
 
