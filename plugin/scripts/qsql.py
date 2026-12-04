@@ -72,7 +72,8 @@ def main() -> None:
         print(header)
     for r in shown:
         print(" | ".join(v if v != "" else "null" for v in r))
-    print(f"({rows} rows)")
+    more = f", first {len(shown)} shown: --limit N for more" if rows > len(shown) else ""
+    print(f"({rows} rows{more})")
 
 
 if __name__ == "__main__":

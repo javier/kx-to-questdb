@@ -61,7 +61,7 @@ SCRIPTS = PLUGIN / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 from kdbmig import journal  # noqa: E402
 TAKES_HOST = {"load", "verify_load", "harness", "qsql", "qpy", "replay", "fill_translations", "export_schema",
-              "permissions", "bridge", "shadow"}
+              "permissions", "bridge", "shadow", "cleanup"}
 SECRETS = ("QDB_TOKEN", "QDB_USERNAME", "QDB_PASSWORD", "KDB_USER", "KDB_PASSWORD")
 # kdb+ TLS settings, as a q client reads them (code.kx.com/q/kb/ssl); paths are paths on the runner
 KDB_TLS = tuple(p + n for n in ("SSL_VERIFY_SERVER", "SSL_CA_CERT_FILE", "SSL_CA_CERT_PATH", "SSL_KEY_FILE")
