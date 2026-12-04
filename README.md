@@ -34,14 +34,18 @@ model's opinion.
 
 **Status: proof of concept.** The migration path (assess, load, verify,
 translate, validate, replay, dashboards) has been run end to end on QuestDB
-against three different schemas (see [Results](#results)). Capture, the
-tickerplant bridge and the shadow comparison are tested against stand-ins
-for kdb+ written from KX's documentation, and the permissions mapping on
-QuestDB Enterprise. The unit tests and the end to end suites run on every
-push ([Tests](#tests-and-how-to-reproduce-them)). No result, reference or
-test in this repository was produced with q (kdb+, KDB-X or
-PyKX), and none of them needs a KX binary: the references come from DuckDB
-queries corrected to q semantics or from Python. Before relying on a
+against three different schemas (see [Results](#results)). Capture (over
+IPC and with the on-host script), the workload listener, the tickerplant
+bridge and the shadow comparison are tested against real q processes run
+on [PeachQ](https://github.com/peachq-org/peachq), an independent MIT
+implementation of q, as well as against stand-ins written from KX's
+documentation; the permissions mapping on QuestDB Enterprise. The unit
+tests and the end to end suites run on every push
+([Tests](#tests-and-how-to-reproduce-them)). No result, reference or test
+in this repository was produced with a KX binary (kdb+, KDB-X or PyKX),
+and none needs one: translation references come from DuckDB queries
+corrected to q semantics or from Python; the PeachQ suite checks the
+plugin's protocol work, not translation semantics. Before relying on a
 translation, validate it against output captured from your own kdb+ (the
 plugin's capture step does that; see [Limits](#limits-and-open-items)).
 
@@ -899,8 +903,9 @@ benchmark's q tables are time-sorted), so the assess step asks.
 ## Tests and how to reproduce them
 
 Every push to `main` and every pull request runs the unit tests, the four
-end to end suites and the subscriber test on GitHub Actions, against
-QuestDB 10.2.0 in Docker (`.github/workflows/tests.yml`). The Enterprise
+end to end suites, the subscriber test and the suite against q processes
+on PeachQ on GitHub Actions, against QuestDB 10.2.0 in Docker
+(`.github/workflows/tests.yml`). The Enterprise
 permissions test and the TAQ benchmark stay manual: they need an Enterprise
 instance and a large download.
 
@@ -970,6 +975,44 @@ a misunderstanding shared by the generator and the translator would not be
 caught (both come from the same model). Only references captured from your
 own kdb+ system close that gap.
 
+### Against real q processes, on PeachQ
+
+```
+bash tests/peachq/run.sh /path/to/copy_root [host:9000] [path/to/q]
+```
+
+runs the plugin against q processes instead of stand-ins, on
+[PeachQ](https://github.com/peachq-org/peachq), an independent MIT
+implementation of q (CI downloads a pinned release and checks its SHA-256;
+locally, pass its `q` or set `PEACHQ`). PeachQ is not kdb+: this suite
+tests the plugin's protocol work (IPC, logins, message handlers, the HDB
+layout, the tickerplant protocol), not translation semantics. About 30 s.
+
+- `gen.q` writes a date-partitioned HDB with a sym file (`pq_trade`,
+  `pq_quote`, three days) and reference tables, one keyed and one with
+  keyword column names. `hdb.q` serves it with `-U` logins and an access
+  handler like many production HDBs have: admins run any q; traders may
+  only call `.api` functions, as lists, and see only their entitled
+  symbols. `tp.q` is a tickerplant that publishes deterministic ticks and
+  keeps the day's rows, as an RDB does.
+- Capture over IPC: discover, attach, references as admin and as an
+  entitled user (her symbols only; calls the handler refuses recorded as
+  her reference, including a call with no arguments), export, permissions,
+  and the workload listener, after which the access handler must be the
+  process's own again (a trader's free-form q refused).
+- Assess, stage, load, verify_load and the harness on that export; then
+  path C: `kdbmig_capture.q` over the HDB directory, whose CSV export must
+  load, verify and give the same results.
+- The bridge: a catch-up of the day so far from the tickerplant, live
+  updates, a restart, and an end of day; QuestDB must hold exactly the
+  tickerplant's rows of both days. Last, the shadow comparison over a
+  window the bridge state covers (`PEACHQ OK`).
+
+This suite found two bugs the stand-ins could not: the listener tested
+which handlers a process had with ``key `.z``, which not every q fills (so
+it could delete an access handler instead of restoring it), and per-user
+capture could not send a call with no arguments (its `::`).
+
 ### Unit tests (no QuestDB or kdb+ needed)
 
 ```
@@ -1009,8 +1052,8 @@ unknown actor, and the rendered `MIGRATION_LOG.md`. The fifth feeds
 shape for the same query with other dates and symbols, identifiers with
 digits left alone, publisher, subscriber and query-client roles, a reused
 handle, errors, and selection that never takes publishes as queries.
-`kdbmig_listen.q` itself, like `kdbmig_capture.q`, has no automated test
-here (it would need q). The sixth checks the permissions spec (unknown
+`kdbmig_listen.q` itself, like `kdbmig_capture.q`, runs in the PeachQ
+suite below. The sixth checks the permissions spec (unknown
 principals, group members that are not users, malformed grants), the order
 of the SQL plan, that a filtered table is never granted directly, and how
 entitlements are read (groups expanded, CSV or a Parquet export).
@@ -1066,6 +1109,7 @@ for them.
 | `tests/synthetic/`, `tests/schema2/` | Fixture generators, blind translations, end to end runners |
 | `tests/capture/` | Stand-in kdb+ over IPC and the end to end run from capture |
 | `tests/bridge/` | Stand-in tickerplant and the bridge end to end, with a refill |
+| `tests/peachq/` | A q estate (HDB with logins and an access handler, tickerplant) run on PeachQ, and the plugin end to end against it |
 | `tests/clients/` | The subscriber replacement against a QuestDB |
 | `tests/permissions/` | The access control mapping applied and verified on QuestDB Enterprise |
 | `tests/unit/` | IPC decoder checked against the byte examples in KX's serialization docs, decompression against messages compressed by javakdb, TLS against a local server that speaks the kdb+ handshake, the migration journal, the workload report, and the idiom check |
@@ -1093,11 +1137,12 @@ for them.
   is written from KX's protocol and q documentation; its IPC decoder and
   encoder are checked against the byte examples on code.kx.com, and
   `capture.py` runs end to end against a stand-in kdb+ that answers as the
-  documentation defines (`tests/capture`). No test here runs a kdb+
-  process, so check the first capture against your system: the row counts
-  in `inventory.json` against your own, and a few references by eye.
-  The two scripts that run inside q, `kdbmig_capture.q` (the on-host path)
-  and `kdbmig_listen.q` (discovery), have no automated test here.
+  documentation defines (`tests/capture`), and against q processes on
+  PeachQ (`tests/peachq`), where the two scripts that run inside q,
+  `kdbmig_capture.q` (the on-host path) and `kdbmig_listen.q` (discovery),
+  run too. No test here runs kdb+ itself, so check the first capture
+  against your system: the row counts in `inventory.json` against your
+  own, and a few references by eye.
 - HDB layouts: date-partitioned, splayed and in-memory tables are covered
   by the capture test, including an empty latest partition. Segmented
   HDBs (`par.txt`) should work, since queries over segments are
@@ -1128,7 +1173,7 @@ for them.
   missed, so the window must cover the feed's worst delay.
 - The bridge follows the subscription protocol KX documents for `u.q` and
   `tick.q` and is tested against a stand-in written from that
-  documentation; a tickerplant customised away from it (another `upd`
+  documentation and against a tickerplant on PeachQ; a tickerplant customised away from it (another `upd`
   signature, no `time` column first, a different end of day) needs the
   bridge adapted. It does not replay the tickerplant log: it catches up
   from an RDB, or a missed day is refilled from the HDB, by day for tables
@@ -1199,5 +1244,7 @@ kdb+, q and KX are trademarks of KX Systems, Inc.; this project is not
 affiliated with or endorsed by KX.
 
 No result, reference or test in this repository was produced with a KX
-binary, and running the tests needs none: every reference comes from DuckDB
-queries checked against q semantics or from Python.
+binary, and running the tests needs none: every translation reference comes
+from DuckDB queries checked against q semantics or from Python. The q
+process suite runs on [PeachQ](https://github.com/peachq-org/peachq) (MIT),
+which CI downloads from its release page; no PeachQ code is included here.
