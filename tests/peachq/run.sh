@@ -105,6 +105,37 @@ python3 -I "$S/load.py" --manifest "$W/hostcap/mig/manifest.json" --replace --ho
   --reference "$W/reference" --out "$W/runs/hostcap" --host "$HOST"
 python3 -I -c "import json,sys; s=json.load(open('$W/runs/hostcap/summary.json')); sys.exit(0 if s.get('PASS')==s['total'] else 1)"
 
+# a segmented HDB (par.txt, partitions over two directories), captured over
+# IPC and with the on-host script: same rows per partition either way, and
+# the IPC export loads and verifies
+"$Q" "$T/gen_seg.q" "$W/seg/root" "$W/seg/s1" "$W/seg/s2"
+"$Q" "$T/serve.q" "$W/seg/root" -p 15013 < /dev/null > "$W/seg.log" 2>&1 &
+SEGPID=$!
+trap 'kill $HDBPID $TPPID $SEGPID 2>/dev/null' EXIT
+"$UV" run -q "$T/check.py" wait localhost:15013
+"$UV" run -q "$S/capture.py" discover --kdb localhost:15013 --out "$W/segcap"
+"$UV" run -q "$S/capture.py" export --kdb localhost:15013 --out "$W/segcap/export" --chunk 60
+"$Q" "$S/q/kdbmig_capture.q" -db "$W/seg/root" -out "$W/seghost" < /dev/null
+kill $SEGPID
+python3 -I - "$W" <<'EOF'
+import json, sys
+from pathlib import Path
+w = Path(sys.argv[1])
+want = {"2026.07.01": 100, "2026.07.02": 101, "2026.07.03": 102, "2026.07.06": 103}
+ipc = json.loads((w / "segcap" / "inventory.json").read_text())["tables"]["seg_trade"]
+assert ipc["partitioned"] and ipc["partitions"] == want and ipc["rows"] == 406, ipc
+host = json.loads((w / "seghost" / "inventory.json").read_text())
+assert host["partitions"] == sorted(want) and host["rows"][host["tables"].index("seg_trade")] == 406, host
+csv = {p.parent.name: len(p.read_text().splitlines()) - 1 for p in (w / "seghost" / "export" / "seg_trade").glob("*/seg_trade.csv")}
+assert csv == want, csv
+print("segmented HDB: same partitions over IPC and on the host")
+EOF
+"$UV" run -q "$S/assess.py" --source "$W/segcap/export" --copy-root "$CR" --meta "$W/segcap/meta" \
+  --out "$W/segcap/mig"
+"$UV" run -q "$S/stage.py" --manifest "$W/segcap/mig/manifest.json" --force
+python3 -I "$S/load.py" --manifest "$W/segcap/mig/manifest.json" --replace --host "$HOST"
+"$UV" run -q "$S/verify_load.py" --manifest "$W/segcap/mig/manifest.json" --host "$HOST"
+
 # the bridge: the tickerplant has been publishing since it started, so the
 # day so far comes from its own tables (--catch-up-from), then live updates;
 # publishing is paused before the bridge stops, so both sides hold the same rows

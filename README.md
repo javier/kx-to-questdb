@@ -1003,6 +1003,9 @@ layout, the tickerplant protocol), not translation semantics. About 30 s.
 - Assess, stage, load, verify_load and the harness on that export; then
   path C: `kdbmig_capture.q` over the HDB directory, whose CSV export must
   load, verify and give the same results.
+- A segmented HDB (`gen_seg.q`: `par.txt`, four dates over two segment
+  directories), captured over IPC and on the host: the same partitions and
+  rows both ways, and the export loads and verifies.
 - The bridge: a catch-up of the day so far from the tickerplant, live
   updates, a restart, and an end of day; QuestDB must hold exactly the
   tickerplant's rows of both days. Last, the shadow comparison over a
@@ -1144,10 +1147,10 @@ for them.
   against your system: the row counts in `inventory.json` against your
   own, and a few references by eye.
 - HDB layouts: date-partitioned, splayed and in-memory tables are covered
-  by the capture test, including an empty latest partition. Segmented
-  HDBs (`par.txt`) should work, since queries over segments are
-  transparent in q and capture only uses `.Q.pv`, `.Q.cn` and
-  `select ... where date=`, but no segmented HDB has been tested. Columns
+  by the capture test, including an empty latest partition. A segmented
+  HDB (`par.txt`, partitions over two directories) is captured over IPC
+  and with the on-host script in the PeachQ suite, with the same rows per
+  partition either way. Columns
   enumerated against other sym files arrive as symbols over IPC (KX's IPC
   page: enumerations are converted to values before sending), and the
   on-host script resolves them with `value`; untested with several sym
