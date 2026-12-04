@@ -2,6 +2,104 @@
 
 Newest first. Times UTC.
 
+## 2026-12-04: questions a user can prepare for; refill, cleanup and dashboards hardened
+
+Questions
+- Every question the agent may ask has an ID (C1-C8 capture, A1-A6 assess,
+  T1-T2 translate and validate, R1-R3 replay, F1-F6 clients to finish).
+  `plugin/skills/migrate/QUESTIONS.md` holds the same tables as the README;
+  `tests/unit/test_questions.py` keeps them equal. The agent starts each
+  question with its ID and the README's wording, asks only what it cannot
+  work out, and ends every step by proposing the next one.
+- New questions: C8 (functions nobody called while the listener ran: the
+  agent first looks for callers in dashboards, scheduled jobs and other
+  functions), F5 (point the QuestDB MCP at the migration's console), F6 (a
+  kdb+ user named like QuestDB Enterprise's built-in `admin` gets a new
+  name, so grants never land on the superuser).
+- README: kdb+ and QuestDB credentials explained separately; how to add an
+  environment variable mid-session (`/exit`, export, `claude --continue`);
+  setting up the QuestDB MCP for dashboards, with the full command.
+
+Capture and discover
+- Per-user references send a call to a named function as the list a
+  client sends (``(`.api.trades;d;`AAPL)``), arguments evaluated and the
+  result shaped by the capture login: entitlement handlers commonly refuse
+  text and lambdas from non-admin users. A call kdb+ refuses for that user
+  is recorded as `<id>.refused`, the user's reference. Tested in
+  `tests/capture` (list form, refusal, text fallback).
+- `capture listen stop` also deletes the `.kdbmig` functions once every
+  handler checks out as restored (q keeps only the empty context name);
+  `stop` and `status` are safe to repeat.
+- `capture permissions --out permissions` no longer nests a second level.
+
+Assess and validate
+- DEDUP keys on a table that is unkeyed in q change rerun behaviour: q's
+  `upsert` appends there. The assess skill says to propose it as a
+  deliberate difference and journal it.
+- The harness no longer counts one-off imports (pyarrow loading pandas on
+  first use) or loading the port's module in a port's time, which flagged
+  fast ports as slow.
+
+Replay
+- Refilling a day drops its partition, which invalidates every
+  materialized view on the table. The procedure now rebuilds them
+  (`REFRESH ... FULL`), waits until all are valid and reruns the view checks.
+- `verify_load --dates` checks a refilled day against its export only.
+- A bridge started from the agent's session stops with it: the skill says
+  so before any step that ends the session and offers a detached start.
+
+Dashboards
+- `fill_translations` also fills the console import file
+  (`<stem>.translated.export.json`), points highlight rules at the columns
+  each query returns (through the SQL alias or a case-only match; an
+  unknown column is an error), and makes `--set` values the notebook's
+  defaults, in its variables, Parameters note and import file.
+- Before pairing, the skill checks the MCP's `CONSOLE_ORIGIN` against the
+  migration's QuestDB.
+
+Finish and tooling
+- `kdbmig run` passed `kdbmig.json`'s host to every script taking `--host`
+  except `cleanup`, which therefore looked at `localhost:9000` (and with
+  `--drop` would have dropped there). Fixed; `tests/unit/test_takes_host.py`
+  checks the list. `qsql` says when it shows only part of a result.
+- The final report lists what the migration left on disk (exports, staged
+  data, per-user references, the listener's script and log).
+- README: credits all three KX repositories, as NOTICE does; CI badge.
+
+## 2026-12-03 (later): idiomatic SQL, live tables, scale
+
+- Dependencies pinned (Python 3.12+, questdb 6.1.0, pyarrow 26.0.1, numpy
+  2.5.5, pandas 3.1.1); CI runs the unit tests and the end to end suites
+  against QuestDB 10.2.0 on every push.
+- Translations are idiomatic QuestDB: `SAMPLE BY` for time buckets (except
+  strides that do not divide a day, where epoch alignment differs from q's
+  midnight), `LATEST ON` for last-per-key, TICK for time ranges.
+  `plugin/scripts/idioms.py` flags generic SQL that has an idiom; the TAQ
+  set was rewritten with `SAMPLE BY` and revalidated 84/84.
+- Every table gets a designated timestamp: reference tables without a time
+  column get `as_of`, their load time, and DEDUP on it plus their key.
+  Tables the bridge feeds are partitioned by DAY at most, so one day can be
+  reloaded.
+- Bridge: catches up the day so far from an RDB before going live, skips
+  rows the catch-up already wrote, records per-day coverage and gaps, and
+  saves its state after each update; the shadow comparison skips windows
+  QuestDB does not fully hold.
+- Loading waits for WAL apply by polling `wal_tables()`: one long
+  `wait_wal_table` query is cancelled by the 60 s query timeout.
+- Large exports sorted by sym are staged in time order (hourly buckets on
+  disk, then a stable sort) before loading.
+- `schema.sql` quotes column names and is replayed table by table as a
+  check; everything the plugin creates for checking is named `kdbmig_`, and
+  `cleanup.py` lists and drops it.
+- The workload listener is started and stopped over IPC, stops itself at a
+  deadline, and restores exactly the handlers the process had.
+- Capture turns dictionary results into tables with their shape recorded;
+  ports flag slow row loops; validation flags references made stale by
+  live rows; clients of entitled users fail closed until the row-filter
+  views exist.
+- Scale check (`results/scale/`): TAQ `small`, 104M quotes for one day,
+  loaded and verified; with time-order staging the quote load took 111 s.
+
 ## 2026-12-03: parallel run, part 2: scheduled shadow comparison
 
 - `shadow.py` runs chosen queries on kdb+ (usually the gateway) and their
