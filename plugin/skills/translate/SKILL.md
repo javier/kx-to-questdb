@@ -6,6 +6,10 @@ argument-hint: "[query ids, default all without a translation]"
 
 # Translate q queries
 
+Questions to the user: only those in `../migrate/QUESTIONS.md`, each
+started with its ID and wording there ("C4. Where does the list of
+q queries come from?"), and only when you cannot work out the answer.
+
 Inputs in the migration directory: `queries.jsonl`, `assessment.md`,
 `params.json`, loaded tables. Output: `translations/<id>.sql`, or
 `translations/<id>.py` (a Python port) for q that SQL cannot express.

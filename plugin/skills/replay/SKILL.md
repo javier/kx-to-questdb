@@ -6,6 +6,10 @@ argument-hint: "<tables> <from> <to>"
 
 # Tickerplant replacement and replay check
 
+Questions to the user: only those in `../migrate/QUESTIONS.md`, each
+started with its ID and wording there ("C4. Where does the list of
+q queries come from?"), and only when you cannot work out the answer.
+
 | kdb+ | QuestDB |
 |---|---|
 | feed handler calling `.u.upd` | QWP sender (`ws::addr=host:9000;`) in the feed handler, one row per tick |

@@ -6,6 +6,10 @@ argument-hint: "[workload/clients.json]"
 
 # Move the clients
 
+Questions to the user: only those in `../migrate/QUESTIONS.md`, each
+started with its ID and wording there ("C4. Where does the list of
+q queries come from?"), and only when you cannot work out the answer.
+
 The data, queries and dashboards move with the other steps; the programs
 that connect to kdb+ have to be changed by their owners. This step lists
 them, says what each becomes, and drafts the code.

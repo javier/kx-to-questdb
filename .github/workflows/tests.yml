@@ -30,6 +30,7 @@ jobs:
           python3 tests/unit/test_workload.py
           uv run -q --with pyarrow==26.0.1 python3 tests/unit/test_permissions.py
           python3 tests/unit/test_idioms.py
+          python3 tests/unit/test_questions.py
           uv run -q --with pyarrow==26.0.1 --with numpy==2.5.5 python3 tests/unit/test_shadow_coverage.py
           uv run -q --with pyarrow==26.0.1 python3 tests/unit/test_time_order.py
 

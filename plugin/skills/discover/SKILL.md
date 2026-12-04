@@ -6,6 +6,10 @@ argument-hint: "[path of listener logs, if already collected]"
 
 # Discover the workload
 
+Questions to the user: only those in `../migrate/QUESTIONS.md`, each
+started with its ID and wording there ("C4. Where does the list of
+q queries come from?"), and only when you cannot work out the answer.
+
 Use this when the customer cannot list the q their users and applications
 send. It produces `workload/candidates.jsonl` (every distinct query shape,
 with how often it ran and by whom), `workload/clients.json` and

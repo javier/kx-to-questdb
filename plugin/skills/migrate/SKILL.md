@@ -140,8 +140,10 @@ Scripts run with `kdbmig run <script> [args]` from the migration directory
 - Ask only what you cannot find out. Connect, discover and measure first;
   put each question with the facts that decide it (row counts, where kdb+
   runs, an estimate) and your recommended answer; when the answer is
-  obvious, state it and go on. The README's "What the agent will ask you"
-  lists the questions a user prepares for: keep to them.
+  obvious, state it and go on. `QUESTIONS.md` (next to this skill) lists
+  the questions a user prepares for, from the README: keep to them, and
+  start each one with its ID and that wording ("C4. Where does the list of
+  q queries come from?"), so the user can look it up.
 - Never ask the user to type q or run a command the plugin can run itself
   over its connections (the listener, a reference, a check).
 - Never read the plugin's script sources to learn how a step works: the

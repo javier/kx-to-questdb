@@ -6,6 +6,10 @@ argument-hint: "<dashboard.json> [migration dir]"
 
 # KX Dashboards to Web Console notebooks
 
+Questions to the user: only those in `../migrate/QUESTIONS.md`, each
+started with its ID and wording there ("C4. Where does the list of
+q queries come from?"), and only when you cannot work out the answer.
+
 Layout, charts, tables, variables and refresh rates convert mechanically
 with a script. q data sources do not: each is left as a
 `SELECT 'TODO(translate): <source>' AS todo` placeholder, translated by the

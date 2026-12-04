@@ -6,6 +6,10 @@ argument-hint: "<export dir> [migration dir]"
 
 # Assess a kdb+ export
 
+Questions to the user: only those in `../migrate/QUESTIONS.md`, each
+started with its ID and wording there ("C4. Where does the list of
+q queries come from?"), and only when you cannot work out the answer.
+
 ## What the export must look like
 
 One entry per kdb+ table, inside QuestDB's `copy_root`:

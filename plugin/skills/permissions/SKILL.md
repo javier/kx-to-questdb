@@ -6,6 +6,10 @@ argument-hint: "[permissions.json]"
 
 # Map access control
 
+Questions to the user: only those in `../migrate/QUESTIONS.md`, each
+started with its ID and wording there ("C4. Where does the list of
+q queries come from?"), and only when you cannot work out the answer.
+
 kdb+ has no built-in roles: access control is a user file and q code in
 the message handlers, often reading an entitlement table. QuestDB Enterprise
 has users, groups, service accounts, grants down to columns, and row-level

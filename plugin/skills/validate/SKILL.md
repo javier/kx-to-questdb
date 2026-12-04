@@ -6,6 +6,10 @@ argument-hint: "[max fix rounds, default 3]"
 
 # Validate translations
 
+Questions to the user: only those in `../migrate/QUESTIONS.md`, each
+started with its ID and wording there ("C4. Where does the list of
+q queries come from?"), and only when you cannot work out the answer.
+
 ## Reference outputs
 
 `reference/<id>.csv` is the kdb+ result of each query. The capture step

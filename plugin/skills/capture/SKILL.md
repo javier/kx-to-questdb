@@ -6,6 +6,10 @@ argument-hint: "[host:port of kdb+, or 'offline']"
 
 # Capture from kdb+
 
+Questions to the user: only those in `../migrate/QUESTIONS.md`, each
+started with its ID and wording there ("C4. Where does the list of
+q queries come from?"), and only when you cannot work out the answer.
+
 The goal: the user never writes q. This step produces, in the migration
 directory:
 
