@@ -93,6 +93,14 @@ FN_SHAPED = ("{r:value x; $[.Q.qt r; (`table;0!r); 99h<>type r; (`value;r);"
              " 98h=type key r; @[{(`keyed_rows;(key x),'value x)};r;{[r;e] (`key_value;flip `key`value!(key r;value r))}[r]];"
              " @[{flip x;1b};r;0b]; (`columns;flip r); (`key_value;flip `key`value!(key r;value r))]}")
 FN_RESULT = "{last " + FN_SHAPED + " x}"
+# The same shaping applied to a value already computed (a result another user received).
+FN_SHAPE_VALUE = FN_SHAPED.replace("{r:value x;", "{r:x;", 1)
+# A call written as text, `f[a;b]` or `f a`, as the list a client sends: (`f;a;b), with the
+# arguments evaluated. Entitlement handlers often admit only that form for non-admin users
+# (value on a list whose first item is a symbol applies the function it names, q/ref/value).
+FN_AS_LIST = ("{p:parse x; if[not -11h=type f:first p; '\"not a call to a named function\"];"
+              " if[not 100h<=type value f; '\"not a call to a named function\"];"
+              " (f;eval each 1_p)}")
 
 
 def sym(s: str) -> QAtom:
@@ -385,17 +393,50 @@ def connect_as(spec, user):
     return Connection(host, port, user=user, password=os.environ[var], tls=tls_context() if tls else None)
 
 
+def call_list(admin, text):
+    """A query written as a call to a named function, as the list a client sends:
+    [`f, arg, ...]. Raises QError when the text is not such a call."""
+    f, args = admin.call(FN_AS_LIST, text)
+    if isinstance(args, QVector):  # all arguments of one type arrive as a vector: split it
+        args = [QAtom(args.t, v) for v in args.data]
+    return [f, *args]
+
+
+def run_as_user(admin, user_conn, text):
+    """Run a query as an entitled user the way their clients do: the function call as a
+    list (handlers often refuse text or lambdas from non-admin users), falling back to
+    the text when it is not a call to a named function. The result is shaped by the
+    capture login, like the main run's."""
+    try:
+        msg = call_list(admin, text)
+    except QError:
+        msg = None
+    try:
+        if msg is None:
+            return user_conn.call(FN_SHAPED, text)
+        r = user_conn.query(msg)
+    except QError as e:
+        raise UserRefused(str(e)) from e
+    return admin.call(FN_SHAPE_VALUE, r)
+
+
+class UserRefused(Exception):
+    """kdb+ answered the user's own call with an error: for an entitled user that is
+    the reference (QuestDB must refuse it too), not a failed capture."""
+
+
 def reference(a):
     lines = [json.loads(x) for x in a.queries.read_text().splitlines() if x.strip()]
     ok, shaped = 0, False
     if a.as_user:  # an entitled user's own view: the ground truth for that user's row filters
         shaped = None  # the shape is the query's, recorded by the run as the main user
+    admin = connect(a.kdb) if a.as_user else None
     with (connect_as(a.kdb, a.as_user) if a.as_user else connect(a.kdb)) as c:
         for q in lines:
             if a.ids and q["id"] not in a.ids:
                 continue
             try:
-                kind, r = c.call(FN_SHAPED, q["q"])
+                kind, r = run_as_user(admin, c, q["q"]) if admin else c.call(FN_SHAPED, q["q"])
                 n = write_q_csv(r, a.out / f"{q['id']}.csv")
                 kind = kind.value
                 note = SHAPE_NOTE.get(kind)
@@ -407,10 +448,21 @@ def reference(a):
                                subject=f"query:{q['id']}", input=q["q"],
                                output=journal.file_ref(a.out / f"{q['id']}.csv"),
                                note=note, status="reference captured", evidence={"rows": n})
+            except UserRefused as e:
+                a.out.mkdir(parents=True, exist_ok=True)
+                (a.out / f"{q['id']}.refused").write_text(str(e) + "\n")
+                print(f"{q['id']}: refused for {a.as_user} ({e}): recorded as this user's reference")
+                ok += 1
+                journal.record("capture", f"reference: kdb+ refused it for {a.as_user}",
+                               subject=f"query:{q['id']}", input=q["q"],
+                               output=journal.file_ref(a.out / f"{q['id']}.refused"),
+                               status="refusal captured", evidence=str(e))
             except (QError, ValueError) as e:
                 print(f"{q['id']}: not captured ({e})")
                 journal.record("capture", "reference output from kdb+", subject=f"query:{q['id']}",
                                input=q["q"], status="reference not captured", evidence=str(e))
+    if admin:
+        admin.close()
     if shaped:
         a.queries.write_text("".join(json.dumps(q) + "\n" for q in lines))
     print(f"reference: {ok} of {len(lines)} captured -> {a.out}")

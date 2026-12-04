@@ -30,6 +30,13 @@ cp "$T/queries.jsonl" "$W/queries.jsonl"
 KDB_PASSWORD_ALICE=test-only "$UV" run -q "$S/capture.py" reference --kdb "$KDB" --queries "$W/queries.jsonl" \
   --out "$W/reference_alice" --ids n_by_sym --as-user alice
 [ -s "$W/reference_alice/n_by_sym.csv" ] || { echo "no per-user reference"; exit 1; }
+# a call to a named function goes as a list (what entitlement handlers admit); a refusal is recorded
+cp "$T/queries_user.jsonl" "$W/queries_user.jsonl"
+KDB_PASSWORD_ALICE=test-only "$UV" run -q "$S/capture.py" reference --kdb "$KDB" --queries "$W/queries_user.jsonl" \
+  --out "$W/reference_alice_calls" --as-user alice
+cmp -s "$W/reference_alice_calls/vwap_pair.csv" "$W/reference/vwap_pair.csv" || { echo "list-form call differs"; exit 1; }
+grep -qx "not permitted: .risk.adj" "$W/reference_alice_calls/risk_adj.refused" || { echo "refusal not recorded"; exit 1; }
+[ -s "$W/reference_alice_calls/n_by_sym.csv" ] || { echo "text query as user failed"; exit 1; }
 if "$UV" run -q "$S/capture.py" reference --kdb "$KDB" --queries "$W/queries.jsonl" --out "$W/reference_bob" \
     --ids n_by_sym --as-user bob 2>/dev/null; then echo "--as-user without its password must fail"; exit 1; fi
 "$UV" run -q "$S/capture.py" export --kdb "$KDB" --out "$W/export" --chunk 100 --workers 3

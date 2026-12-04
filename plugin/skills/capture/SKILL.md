@@ -62,6 +62,15 @@ Credentials for IPC: ask the user to set `KDB_USER` and `KDB_PASSWORD` in
 the shell that runs Claude. Never put them on a command line or in a file
 (`capture` refuses an address with credentials in it).
 
+A variable set after Claude started does not reach this session (a `!`
+command runs in a shell of its own). Whenever you need one that is not set
+(`KDB_PASSWORD_<USER>`, `QDB_TOKEN`, ...), give the user the steps, with
+the exact names:
+
+1. Type `/exit`; the work so far is saved in this folder.
+2. In the same terminal: `export KDB_PASSWORD_ALICE=...` (one line each).
+3. `claude --continue` resumes this conversation with the variables set.
+
 TLS, only when a plain login fails with the "try tcps://" hint (or the
 user says kdb+ runs with `-E 1` and wants TLS used): use
 `--kdb tcps://host:port`, and the user sets what a q client would
@@ -120,6 +129,15 @@ kdbmig run capture export    --kdb host:port --out <copy_root>/export   # path A
   never on a command line), also capture theirs:
   `reference --as-user alice --ids <ids> --out reference_alice`. After the
   permissions step these are the ground truth for each user's row filters.
+  A query written as a call to a named function (`.api.trades[d;`AAPL]`)
+  goes as the list a client sends, `(`.api.trades;d;`AAPL)`, because
+  entitlement handlers often refuse text and lambdas from non-admin users;
+  the capture login evaluates the arguments and shapes the result. Other
+  queries go as text. When kdb+ refuses the user's call, the refusal is
+  their reference (`<id>.refused`, the message): QuestDB must refuse it
+  too. Wrappers you wrote (a history split) are refused for such users by
+  design: capture the history part for them only if their own function
+  can be called with a past date range.
 - `export` pages through each table (`--chunk` rows per request) and writes
   Parquet in the plugin's layout, one directory per table and partition.
   It resumes: after an interruption, run the same command again and it

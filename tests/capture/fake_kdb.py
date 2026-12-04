@@ -287,10 +287,50 @@ def answer(req):
             return QVector("s", USER_FILE_NAMES)  # names only: passwords never leave kdb+
         if fn.startswith("{r:value x;"):  # capture's FN_SHAPED: (kind; table)
             return shaped(CANNED[args[0].data])
+        if fn.startswith("{r:x;"):  # FN_SHAPE_VALUE: a result another user received
+            return shaped(args[0])
+        if fn.startswith("{p:parse x;"):  # FN_AS_LIST: (`f; evaluated args), or an error
+            m = re.fullmatch(r"([.A-Za-z]\w*(?:\.\w+)*)\[(.*)\]", args[0].data.strip())
+            if not m:
+                raise KeyError("not a call to a named function")
+            return [QAtom("s", m.group(1)), [q_value(v) for v in m.group(2).split(";")]]
         if fn.startswith("{last {r:value x;"):  # FN_RESULT: the table only (shadow)
             return shaped(CANNED[args[0].data])[1]
         raise KeyError(f"{fn} {name}")
+    if isinstance(req, list) and req and isinstance(req[0], QAtom) and req[0].t == "s":
+        # a function call as a list, as an entitled client sends it; .risk is refused,
+        # as an entitlement handler refuses it for a trader
+        name = req[0].value
+        if name.startswith(".risk."):
+            raise Refused(f"not permitted: {name}")
+        text = f"{name}[" + ";".join(q_literal(v) for v in req[1:]) + "]"
+        return CANNED[text]
     raise KeyError(repr(req)[:80])
+
+
+class Refused(Exception):
+    """An error the q process itself signals (an entitlement handler's refusal)."""
+
+
+def q_value(text):
+    """A q literal argument as q's eval returns it: `A`B a symbol vector, `A a symbol,
+    a date atom."""
+    text = text.strip()
+    if text.startswith("`"):
+        names = text[1:].split("`")
+        return QAtom("s", names[0]) if len(names) == 1 else QVector("s", names)
+    return QAtom("d", days(q_date(text)))
+
+
+def q_literal(v):
+    """The inverse of q_value, to look the call up in CANNED."""
+    if isinstance(v, QVector) and v.t == "s":
+        return "".join("`" + s for s in v.data)
+    if isinstance(v, QAtom) and v.t == "s":
+        return "`" + v.value
+    if isinstance(v, QAtom) and v.t == "d":
+        return (dt.date(2000, 1, 1) + dt.timedelta(days=int(v.value))).strftime("%Y.%m.%d")
+    raise KeyError(repr(v)[:80])
 
 
 def recv_exact(s, n):
@@ -318,6 +358,8 @@ def serve_one(s):
                 msg = _uncompress(msg)
             try:
                 s.sendall(encode(answer(decode(msg)), msg_type=2))
+            except Refused as e:
+                s.sendall(encode_error(str(e)))
             except KeyError as e:
                 s.sendall(encode_error(f"fake kdb+ has no answer for: {e}"))
 
