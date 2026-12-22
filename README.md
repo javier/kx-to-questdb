@@ -559,20 +559,41 @@ the earlier mapping, where those components fall back to tables.
 `plugin/skills/dashboards/MAPPING.md` lists every KX component and how it
 maps.
 
-![An equities desk monitor converted from KX Dashboards, in the QuestDB Web Console](examples/dashboards/desk_monitor/desk_monitor.png)
+**From the TAQ migration.** This dashboard is the last step of the TAQ
+migration in `examples/taq`. It is written in q against that HDB's
+`trade`, `quote`, `exnames` and `master` tables. Its SQL runs on those tables as
+the plugin loads them: `time` as `TIMESTAMP_NS`, prices and sizes as
+`FLOAT`, `sym` indexed.
 
-*A single-stock equities desk monitor written as a KX Dashboards file,
-converted by the plugin and drawn by the QuestDB 10.4 Web Console over a
-synthetic trading day (fictional tickers). The KX Text tiles of the header
-became stat tiles; the ChartGL candles, running VWAP and volume one chart;
-the KX Heatmap of movers a treemap (a click on a tile switches every cell to
-that symbol); two stepped ChartGL layers the order book depth chart; the
-bullets kept their average daily volume targets, and the time and sales
-grid its number formats and buy and sell colours.* The dashboard,
-its q, the SQL translations and the conversion report are in
-`examples/dashboards/desk_monitor/`; `seed.py` there loads the synthetic
-day into a throwaway QuestDB, and `screenshot.py` imports the converted
-notebook into a clean browser and takes this picture.
+![A TAQ desk monitor converted from KX Dashboards, in the QuestDB Web Console](examples/taq/desk/taq_desk.png)
+
+*An equities desk monitor for the TAQ HDB, written as a KX Dashboards
+file, converted by the plugin and drawn by the QuestDB 10.4 Web Console.
+The values are a synthetic week in the Daily TAQ format (fictional
+tickers). It went through the same path as the TAQ migration: KX's
+Parquet converter, then the plugin's assess, stage, load and verify with
+the same overrides, giving the same table schemas. In the picture:*
+
+- *the header shows the change on the previous close and the national best
+  spread from each venue's latest quote;*
+- *the KX Heatmap of movers became a treemap, and a click on a tile
+  switches every cell to that symbol;*
+- *the venue sizes are bids and offers at each venue's latest quote, with
+  venue names from `exnames`;*
+- *the bullets show volume against the average of the earlier dates in the
+  HDB;*
+- *time and sales is coloured by tick direction.*
+
+The dashboard, its q, the SQL translations, the assessment and
+the conversion report are in `examples/taq/desk/`. `load.sh` there builds
+and loads the week, and `screenshot.py` imports the converted notebook into a
+clean browser and takes this picture.
+
+**An example, not from a migration.**
+`examples/dashboards/desk_monitor/` is a second desk monitor. It was
+written to show the conversion of components the TAQ data cannot feed, such
+as an order book depth chart. It runs on tables of its own made by `seed.py`,
+not on tables the plugin loaded.
 
 ### 7. Clients: what your applications become
 
@@ -1211,7 +1232,8 @@ for them.
 | `plugin/scripts/` | `capture` (and `q/kdbmig_capture.q`), `workload` (and `q/kdbmig_listen.q`), `assess`, `stage`, `load`, `verify_load`, `idioms`, `harness`, `qsql`, `qpy`, `replay`, `bridge`, `shadow`, `convert_dashboard`, `fill_translations`, `permissions`, `export_schema`, `cleanup`, and the `kdbmig/` library (`subscribe.py` replaces a tickerplant subscriber) |
 | `.claude-plugin/marketplace.json` | Marketplace entry for installing from this repository |
 | `tests/synthetic/`, `tests/schema2/` | Fixture generators, blind translations, end to end runners |
-| `examples/dashboards/desk_monitor/` | The README's dashboard example: an equities desk monitor as KX Dashboards JSON, its SQL translations, the converted notebooks, a seed for a synthetic trading day and the screenshot script |
+| `examples/taq/desk/` | The TAQ migration's dashboard (the README picture): a desk monitor in KX Dashboards JSON over the TAQ tables, its SQL translations, the converted notebooks, a generator of a synthetic week in the Daily TAQ format, the load script and the screenshot script |
+| `examples/dashboards/desk_monitor/` | A dashboard example on its own tables, not from a migration: an equities desk monitor as KX Dashboards JSON, its SQL translations, the converted notebooks, a seed for a synthetic trading day and the screenshot script |
 | `tests/dashboards/` | A KX dashboard with one widget per component the 10.3 console draws as a panel, its translations, and a seed for a throwaway QuestDB |
 | `tests/capture/` | Stand-in kdb+ over IPC and the end to end run from capture |
 | `tests/bridge/` | Stand-in tickerplant and the bridge end to end, with a refill |

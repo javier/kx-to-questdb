@@ -1,0 +1,641 @@
+{
+ "formatName": "dexie",
+ "formatVersion": 1,
+ "data": {
+  "databaseName": "web-console",
+  "databaseVersion": 9,
+  "tables": [
+   {
+    "name": "buffers",
+    "schema": "++id,label,position,archived,archivedAt",
+    "rowCount": 1
+   }
+  ],
+  "data": [
+   {
+    "tableName": "buffers",
+    "inbound": true,
+    "rows": [
+     {
+      "label": "TAQ desk monitor",
+      "value": "",
+      "position": 901,
+      "notebookViewState": {
+       "cells": [
+        {
+         "id": "9c51a4aa-c4ec-5007-9313-56380c38d642",
+         "position": 0,
+         "value": "-- translated data source \"kpiLast\" (query, polling every 1s, connection taq_hdb)\n-- Role: stat (first row)\n-- Expected columns: USD\n-- Param d (date) = @Filters_date  (ViewState Filters/date)\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '\uff1b':\n--   {[d\uff1bs] select USD: last price from trade where date=d, sym=s}\nSELECT last(price) USD FROM trade WHERE time IN @Filters_date AND sym = @Filters_sym",
+         "name": "Last",
+         "mode": "draw",
+         "chartConfig": {
+          "xColumn": null,
+          "queries": [],
+          "visual": {
+           "type": "stat",
+           "columns": {
+            "value": "USD"
+           }
+          }
+         },
+         "autoRefresh": "1s",
+         "paneView": "result",
+         "topHeight": 72,
+         "bottomHeight": 100,
+         "topResized": false,
+         "bottomResized": true,
+         "result": 0,
+         "lastRunStatus": 0,
+         "lastRunError": 0
+        },
+        {
+         "id": "845232f6-dd5f-58e2-95d3-ad67288df9e9",
+         "position": 1,
+         "value": "-- translated data source \"kpiChange\" (query, polling every 1s, connection taq_hdb)\n-- Role: stat (first row)\n-- Expected columns: pct\n-- Param d (date) = @Filters_date  (ViewState Filters/date)\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '\uff1b':\n--   {[d\uff1bs] pd: last .Q.pv where .Q.pv < d\uff1b pc: exec last price from trade where date=pd, sym=s\uff1b select pct: 0.01 xbar 100 * -1 + (last price) % pc from trade where date=d, sym=s}\nSELECT round(100 * (t.c / p.pc - 1), 2) pct FROM (SELECT last(price)::double c FROM trade WHERE time IN @Filters_date AND sym = @Filters_sym) t CROSS JOIN (SELECT last(price)::double pc FROM trade WHERE time < @Filters_date AND sym = @Filters_sym) p",
+         "name": "Change",
+         "mode": "draw",
+         "chartConfig": {
+          "xColumn": null,
+          "queries": [],
+          "visual": {
+           "type": "stat",
+           "columns": {
+            "value": "pct"
+           }
+          }
+         },
+         "autoRefresh": "1s",
+         "paneView": "result",
+         "topHeight": 72,
+         "bottomHeight": 100,
+         "topResized": false,
+         "bottomResized": true,
+         "result": 0,
+         "lastRunStatus": 0,
+         "lastRunError": 0
+        },
+        {
+         "id": "be9f3b76-2af2-5224-be46-651b63bfb71b",
+         "position": 2,
+         "value": "-- translated data source \"kpiVwap\" (query, polling every 5s, connection taq_hdb)\n-- Role: stat (first row)\n-- Expected columns: USD\n-- Param d (date) = @Filters_date  (ViewState Filters/date)\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '\uff1b':\n--   {[d\uff1bs] select USD: 0.01 xbar size wavg price from trade where date=d, sym=s}\nSELECT round(sum(price::double * size) / sum(size::double), 2) USD FROM trade WHERE time IN @Filters_date AND sym = @Filters_sym",
+         "name": "VWAP",
+         "mode": "draw",
+         "chartConfig": {
+          "xColumn": null,
+          "queries": [],
+          "visual": {
+           "type": "stat",
+           "columns": {
+            "value": "USD"
+           }
+          }
+         },
+         "paneView": "result",
+         "topHeight": 72,
+         "bottomHeight": 100,
+         "topResized": false,
+         "bottomResized": true,
+         "result": 0,
+         "lastRunStatus": 0,
+         "lastRunError": 0
+        },
+        {
+         "id": "15000edf-56a5-5a11-8fdb-c5dd4b783c48",
+         "position": 3,
+         "value": "-- translated data source \"kpiVolume\" (query, polling every 5s, connection taq_hdb)\n-- Role: stat (first row)\n-- Expected columns: shares\n-- Param d (date) = @Filters_date  (ViewState Filters/date)\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '\uff1b':\n--   {[d\uff1bs] select shares: sum size from trade where date=d, sym=s}\nSELECT sum(size::double) shares FROM trade WHERE time IN @Filters_date AND sym = @Filters_sym",
+         "name": "Volume",
+         "mode": "draw",
+         "chartConfig": {
+          "xColumn": null,
+          "queries": [],
+          "visual": {
+           "type": "stat",
+           "columns": {
+            "value": "shares"
+           }
+          }
+         },
+         "paneView": "result",
+         "topHeight": 72,
+         "bottomHeight": 100,
+         "topResized": false,
+         "bottomResized": true,
+         "result": 0,
+         "lastRunStatus": 0,
+         "lastRunError": 0
+        },
+        {
+         "id": "afc2db85-7572-55e2-80a9-f8c07c3ba25e",
+         "position": 4,
+         "value": "-- translated data source \"kpiNotional\" (query, polling every 5s, connection taq_hdb)\n-- Role: stat (first row)\n-- Expected columns: USDm\n-- Param d (date) = @Filters_date  (ViewState Filters/date)\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '\uff1b':\n--   {[d\uff1bs] select USDm: 0.1 xbar 1e-6 * sum price * size from trade where date=d, sym=s}\nSELECT round(sum(price::double * size) / 1e6, 1) USDm FROM trade WHERE time IN @Filters_date AND sym = @Filters_sym",
+         "name": "Notional",
+         "mode": "draw",
+         "chartConfig": {
+          "xColumn": null,
+          "queries": [],
+          "visual": {
+           "type": "stat",
+           "columns": {
+            "value": "USDm"
+           }
+          }
+         },
+         "paneView": "result",
+         "topHeight": 72,
+         "bottomHeight": 100,
+         "topResized": false,
+         "bottomResized": true,
+         "result": 0,
+         "lastRunStatus": 0,
+         "lastRunError": 0
+        },
+        {
+         "id": "1adb64ac-2078-5346-86af-9eb8ef83dfad",
+         "position": 5,
+         "value": "-- translated data source \"kpiSpread\" (query, polling every 1s, connection taq_hdb)\n-- Role: stat (first row)\n-- Expected columns: bps\n-- Param d (date) = @Filters_date  (ViewState Filters/date)\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '\uff1b':\n--   {[d\uff1bs] v: select by ex from quote where date=d, sym=s\uff1b bb: max v`bid\uff1b ba: min v`ask\uff1b ([] bps: enlist 0.1 xbar 1e4 * (ba - bb) % 0.5 * ba + bb)}\nSELECT round(1e4 * (min(ask::double) - max(bid::double)) / (0.5 * (min(ask::double) + max(bid::double))), 1) bps FROM (SELECT bid, ask FROM quote WHERE time IN @Filters_date AND sym = @Filters_sym LATEST ON time PARTITION BY ex)",
+         "name": "NBBO spread",
+         "mode": "draw",
+         "chartConfig": {
+          "xColumn": null,
+          "queries": [],
+          "visual": {
+           "type": "stat",
+           "columns": {
+            "value": "bps"
+           }
+          }
+         },
+         "autoRefresh": "1s",
+         "paneView": "result",
+         "topHeight": 72,
+         "bottomHeight": 100,
+         "topResized": false,
+         "bottomResized": true,
+         "result": 0,
+         "lastRunStatus": 0,
+         "lastRunError": 0
+        },
+        {
+         "id": "916484f4-0c22-5fed-b485-45fbe7510ed6",
+         "position": 6,
+         "value": "-- translated data source \"bars\" (query, polling every 5s, connection taq_hdb)\n-- Role: candlestick series Price\n-- Expected columns: minute, open, high, low, close\n-- Param d (date) = @Filters_date  (ViewState Filters/date)\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '\uff1b':\n--   {[d\uff1bs] select open: first price, high: max price, low: min price, close: last price by minute: 5 xbar time.minute from trade where date=d, sym=s}\nSELECT time minute, first(price) open, max(price) high, min(price) low, last(price) close FROM trade WHERE time IN @Filters_date AND sym = @Filters_sym SAMPLE BY 5m;\n-- translated data source \"vwapLine\" (query, polling every 5s, connection taq_hdb)\n-- Role: line series VWAP\n-- Expected columns: minute, vwap\n-- Param d (date) = @Filters_date  (ViewState Filters/date)\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '\uff1b':\n--   {[d\uff1bs] update vwap: (sums pv) % sums v from select pv: sum price * size, v: sum size by minute: 5 xbar time.minute from trade where date=d, sym=s}\nSELECT minute, sum(pv) OVER (ORDER BY minute CUMULATIVE) / sum(v) OVER (ORDER BY minute CUMULATIVE) vwap FROM (SELECT time minute, sum(price::double * size) pv, sum(size::double) v FROM trade WHERE time IN @Filters_date AND sym = @Filters_sym SAMPLE BY 5m);\n-- translated data source \"barVolume\" (query, polling every 5s, connection taq_hdb)\n-- Role: bar series Volume\n-- Expected columns: minute, volume\n-- Param d (date) = @Filters_date  (ViewState Filters/date)\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '\uff1b':\n--   {[d\uff1bs] select volume: sum size by minute: 5 xbar time.minute from trade where date=d, sym=s}\nSELECT time minute, sum(size::double) volume FROM trade WHERE time IN @Filters_date AND sym = @Filters_sym SAMPLE BY 5m",
+         "name": "Price, 5 minute bars, with VWAP and volume",
+         "mode": "draw",
+         "chartConfig": {
+          "xColumn": "minute",
+          "queries": [
+           {
+            "type": "candlestick",
+            "yColumns": [],
+            "ohlc": {
+             "open": "open",
+             "high": "high",
+             "low": "low",
+             "close": "close"
+            },
+            "axis": "left",
+            "name": "Price"
+           },
+           {
+            "type": "line",
+            "yColumns": [
+             "vwap"
+            ],
+            "axis": "left",
+            "name": "VWAP"
+           },
+           {
+            "type": "bar",
+            "yColumns": [
+             "volume"
+            ],
+            "axis": "right",
+            "name": "Volume"
+           }
+          ],
+          "rightAxis": {
+           "name": "Volume",
+           "min": 0.0,
+           "max": 400000.0
+          }
+         },
+         "paneView": "result",
+         "topHeight": 72,
+         "bottomHeight": 350,
+         "topResized": false,
+         "bottomResized": true,
+         "result": 0,
+         "lastRunStatus": 0,
+         "lastRunError": 0
+        },
+        {
+         "id": "367d07dc-c366-5a07-8460-4fa1db344bb9",
+         "position": 7,
+         "value": "-- translated data source \"movers\" (query, polling every 10s, connection taq_hdb)\n-- Role: treemap\n-- Expected columns: sym, notional, pctChange\n-- Param d (date) = @Filters_date  (ViewState Filters/date)\n-- Source q, verbatim in the conversion report; here ';' is shown as '\uff1b':\n--   {[d] pd: last .Q.pv where .Q.pv < d\uff1b t: select notional: sum price * size, close: last price by sym from trade where date=d\uff1b p: select pc: last price by sym from trade where date=pd\uff1b select sym, notional, pctChange: -1 + close % pc from (0!t) lj p}\nSELECT t.sym sym, t.notional notional, t.close / p.pc - 1 pctChange FROM (SELECT sym, sum(price::double * size) notional, last(price)::double close FROM trade WHERE time IN @Filters_date) t JOIN (SELECT sym, last(price)::double pc FROM trade WHERE time < @Filters_date) p ON t.sym = p.sym ORDER BY sym",
+         "name": "Movers: notional and change on the previous close",
+         "mode": "draw",
+         "chartConfig": {
+          "xColumn": null,
+          "queries": [],
+          "visual": {
+           "type": "treemap",
+           "columns": {
+            "value": "notional",
+            "change": "pctChange",
+            "path": [
+             "sym"
+            ]
+           }
+          }
+         },
+         "formats": {
+          "pctChange": {
+           "signTone": true
+          }
+         },
+         "interactions": {
+          "click": {
+           "variable": "Filters_sym",
+           "column": "sym"
+          }
+         },
+         "autoRefresh": "10s",
+         "paneView": "result",
+         "topHeight": 72,
+         "bottomHeight": 350,
+         "topResized": false,
+         "bottomResized": true,
+         "result": 0,
+         "lastRunStatus": 0,
+         "lastRunError": 0
+        },
+        {
+         "id": "ed796ba3-cb17-5a57-a973-223a50e49fef",
+         "position": 8,
+         "value": "-- translated data source \"venueQuotes\" (query, polling every 2s, connection taq_hdb)\n-- Role: stackedBar series Bid size / Offer size\n-- Expected columns: venue, bidSize, askSize\n-- Param d (date) = @Filters_date  (ViewState Filters/date)\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '\uff1b':\n--   {[d\uff1bs] v: select by ex from quote where date=d, sym=s\uff1b select venue: name, bidSize: neg bsize, askSize: asize from (0!v) lj `ex xkey exnames}\nSELECT n.name venue, -v.bsize bidSize, v.asize askSize FROM (SELECT ex, bsize, asize FROM quote WHERE time IN @Filters_date AND sym = @Filters_sym LATEST ON time PARTITION BY ex) v JOIN exnames n ON v.ex = n.ex ORDER BY venue",
+         "name": "Size shown at each venue's latest quote",
+         "mode": "draw",
+         "chartConfig": {
+          "xColumn": "venue",
+          "queries": [
+           {
+            "type": "stackedBar",
+            "yColumns": [
+             "bidSize",
+             "askSize"
+            ],
+            "axis": "left",
+            "name": "Bid size / Offer size"
+           }
+          ],
+          "horizontal": true
+         },
+         "autoRefresh": "2s",
+         "paneView": "result",
+         "topHeight": 72,
+         "bottomHeight": 400,
+         "topResized": false,
+         "bottomResized": true,
+         "result": 0,
+         "lastRunStatus": 0,
+         "lastRunError": 0
+        },
+        {
+         "id": "b4502f50-8974-5af0-acfc-d8080aa0d8de",
+         "position": 9,
+         "value": "-- translated data source \"venues\" (query, polling every 5s, connection taq_hdb)\n-- Role: pie\n-- Expected columns: venue, volume\n-- Param d (date) = @Filters_date  (ViewState Filters/date)\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '\uff1b':\n--   {[d\uff1bs] select volume: sum size by venue: name from (select size, ex from trade where date=d, sym=s) lj `ex xkey exnames}\nSELECT n.name venue, t.volume volume FROM (SELECT ex, sum(size::double) volume FROM trade WHERE time IN @Filters_date AND sym = @Filters_sym) t JOIN exnames n ON t.ex = n.ex ORDER BY venue",
+         "name": "Volume by venue",
+         "mode": "draw",
+         "chartConfig": {
+          "xColumn": "venue",
+          "queries": [
+           {
+            "type": "pie",
+            "yColumns": [
+             "volume"
+            ],
+            "name": "Volume",
+            "pieShape": "donut"
+           }
+          ]
+         },
+         "paneView": "result",
+         "topHeight": 72,
+         "bottomHeight": 400,
+         "topResized": false,
+         "bottomResized": true,
+         "result": 0,
+         "lastRunStatus": 0,
+         "lastRunError": 0
+        },
+        {
+         "id": "85a3baeb-45d2-5491-b164-037f9f194e51",
+         "position": 10,
+         "value": "-- translated data source \"advUsage\" (query, polling every 10s, connection taq_hdb)\n-- Role: bullet\n-- Expected columns: sym, volume, adv\n-- Param d (date) = @Filters_date  (ViewState Filters/date)\n-- Source q, verbatim in the conversion report; here ';' is shown as '\uff1b':\n--   {[d] a: select adv: avg v by sym from select v: sum size by date, sym from trade where date in .Q.pv where .Q.pv < d\uff1b 0!(select volume: sum size by sym from trade where date=d) lj a}\nSELECT t.sym sym, t.volume volume, a.adv adv FROM (SELECT sym, sum(size::double) volume FROM trade WHERE time IN @Filters_date) t JOIN (SELECT sym, avg(v) adv FROM (SELECT time, sym, sum(size::double) v FROM trade WHERE time < @Filters_date SAMPLE BY 1d)) a ON t.sym = a.sym ORDER BY sym",
+         "name": "Volume against average daily volume",
+         "mode": "draw",
+         "chartConfig": {
+          "xColumn": null,
+          "queries": [],
+          "visual": {
+           "type": "bullet",
+           "columns": {
+            "value": "volume",
+            "label": "sym",
+            "target": "adv"
+           },
+           "min": 0.0,
+           "baseColor": "blue"
+          }
+         },
+         "formats": {
+          "volume": {
+           "kind": "number",
+           "decimals": 1,
+           "compact": true
+          }
+         },
+         "autoRefresh": "10s",
+         "paneView": "result",
+         "topHeight": 72,
+         "bottomHeight": 400,
+         "topResized": false,
+         "bottomResized": true,
+         "result": 0,
+         "lastRunStatus": 0,
+         "lastRunError": 0
+        },
+        {
+         "id": "975e14b9-9c6f-5f5d-ad9b-fae8a22eff26",
+         "position": 11,
+         "value": "-- translated data source \"tape\" (query, polling every 1s, connection taq_hdb)\n-- Role: table\n-- Expected columns: time, ex, price, size, cond, tick\n-- Param d (date) = @Filters_date  (ViewState Filters/date)\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '\uff1b':\n--   {[d\uff1bs] -16#update tick: signum deltas price from select time, ex, price, size, cond from trade where date=d, sym=s}\nSELECT to_str(time, 'HH:mm:ss.SSS') time, ex, price, size, cond, CASE WHEN price > prev THEN 1 WHEN price < prev THEN -1 ELSE 0 END tick FROM (SELECT time, ex, price, size, cond, lag(price) OVER (ORDER BY time) prev FROM trade WHERE time IN @Filters_date AND sym = @Filters_sym) LIMIT -16",
+         "name": "Time and sales",
+         "highlightConfig": {
+          "identityColumns": [],
+          "rules": [
+           {
+            "id": "4f010575-e30c-5815-973f-88ba90415e2b",
+            "enabled": true,
+            "target": {
+             "kind": "column",
+             "name": "tick"
+            },
+            "kind": "value",
+            "appliesTo": "row",
+            "display": "always",
+            "color": "dataPositive",
+            "condition": {
+             "op": "eq",
+             "value": 1
+            }
+           },
+           {
+            "id": "f107b059-843a-5e2a-acec-dc89368fd39a",
+            "enabled": true,
+            "target": {
+             "kind": "column",
+             "name": "tick"
+            },
+            "kind": "value",
+            "appliesTo": "row",
+            "display": "always",
+            "color": "dataNegative",
+            "condition": {
+             "op": "eq",
+             "value": -1
+            }
+           }
+          ]
+         },
+         "formats": {
+          "price": {
+           "kind": "number",
+           "decimals": 2
+          },
+          "size": {
+           "kind": "number",
+           "decimals": 0
+          }
+         },
+         "autoRefresh": "1s",
+         "paneView": "result",
+         "topHeight": 72,
+         "bottomHeight": 300,
+         "topResized": false,
+         "bottomResized": true,
+         "result": 0,
+         "lastRunStatus": "success",
+         "lastRunError": 0
+        },
+        {
+         "id": "6e48095a-4f0b-56a3-b8dd-31b4249cdb53",
+         "position": 12,
+         "value": "-- translated data source \"spreadDay\" (query, polling every 5s, connection taq_hdb)\n-- Role: area series Spread\n-- Expected columns: minute, spreadBps\n-- Param d (date) = @Filters_date  (ViewState Filters/date)\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '\uff1b':\n--   {[d\uff1bs] select spreadBps: 1e4 * avg (ask - bid) % 0.5 * ask + bid by minute: 5 xbar time.minute from quote where date=d, sym=s}\nSELECT time minute, 1e4 * avg((ask::double - bid) / (0.5 * (ask::double + bid))) spreadBps FROM quote WHERE time IN @Filters_date AND sym = @Filters_sym SAMPLE BY 5m",
+         "name": "Average quoted spread across venues (bps)",
+         "mode": "draw",
+         "chartConfig": {
+          "xColumn": "minute",
+          "queries": [
+           {
+            "type": "area",
+            "yColumns": [
+             "spreadBps"
+            ],
+            "axis": "left",
+            "name": "Spread"
+           }
+          ]
+         },
+         "paneView": "result",
+         "topHeight": 72,
+         "bottomHeight": 300,
+         "topResized": false,
+         "bottomResized": true,
+         "result": 0,
+         "lastRunStatus": 0,
+         "lastRunError": 0
+        }
+       ],
+       "focusedCellId": 0,
+       "maximizedCellId": 0,
+       "settings": {
+        "layoutMode": "grid",
+        "layout": [
+         {
+          "i": "9c51a4aa-c4ec-5007-9313-56380c38d642",
+          "x": 0,
+          "y": 0,
+          "w": 2,
+          "h": 3
+         },
+         {
+          "i": "845232f6-dd5f-58e2-95d3-ad67288df9e9",
+          "x": 2,
+          "y": 0,
+          "w": 2,
+          "h": 3
+         },
+         {
+          "i": "be9f3b76-2af2-5224-be46-651b63bfb71b",
+          "x": 4,
+          "y": 0,
+          "w": 2,
+          "h": 3
+         },
+         {
+          "i": "15000edf-56a5-5a11-8fdb-c5dd4b783c48",
+          "x": 6,
+          "y": 0,
+          "w": 2,
+          "h": 3
+         },
+         {
+          "i": "afc2db85-7572-55e2-80a9-f8c07c3ba25e",
+          "x": 8,
+          "y": 0,
+          "w": 2,
+          "h": 3
+         },
+         {
+          "i": "1adb64ac-2078-5346-86af-9eb8ef83dfad",
+          "x": 10,
+          "y": 0,
+          "w": 2,
+          "h": 3
+         },
+         {
+          "i": "916484f4-0c22-5fed-b485-45fbe7510ed6",
+          "x": 0,
+          "y": 3,
+          "w": 8,
+          "h": 12
+         },
+         {
+          "i": "367d07dc-c366-5a07-8460-4fa1db344bb9",
+          "x": 8,
+          "y": 3,
+          "w": 4,
+          "h": 12
+         },
+         {
+          "i": "ed796ba3-cb17-5a57-a973-223a50e49fef",
+          "x": 0,
+          "y": 15,
+          "w": 4,
+          "h": 13
+         },
+         {
+          "i": "b4502f50-8974-5af0-acfc-d8080aa0d8de",
+          "x": 4,
+          "y": 15,
+          "w": 3,
+          "h": 13
+         },
+         {
+          "i": "85a3baeb-45d2-5491-b164-037f9f194e51",
+          "x": 7,
+          "y": 15,
+          "w": 5,
+          "h": 13
+         },
+         {
+          "i": "975e14b9-9c6f-5f5d-ad9b-fae8a22eff26",
+          "x": 0,
+          "y": 28,
+          "w": 5,
+          "h": 10
+         },
+         {
+          "i": "6e48095a-4f0b-56a3-b8dd-31b4249cdb53",
+          "x": 5,
+          "y": 28,
+          "w": 7,
+          "h": 10
+         }
+        ],
+        "variables": [
+         {
+          "name": "Filters_date",
+          "value": "'2026-12-18'"
+         },
+         {
+          "name": "Filters_sym",
+          "value": "'NOVA'"
+         }
+        ],
+        "autoRefreshDefault": "5s"
+       }
+      },
+      "id": 900001,
+      "$types": {
+       "notebookViewState.cells": "arrayNonindexKeys",
+       "notebookViewState.cells.0.chartConfig.queries": "arrayNonindexKeys",
+       "notebookViewState.cells.0.result": "undef",
+       "notebookViewState.cells.0.lastRunStatus": "undef",
+       "notebookViewState.cells.0.lastRunError": "undef",
+       "notebookViewState.cells.1.chartConfig.queries": "arrayNonindexKeys",
+       "notebookViewState.cells.1.result": "undef",
+       "notebookViewState.cells.1.lastRunStatus": "undef",
+       "notebookViewState.cells.1.lastRunError": "undef",
+       "notebookViewState.cells.2.chartConfig.queries": "arrayNonindexKeys",
+       "notebookViewState.cells.2.result": "undef",
+       "notebookViewState.cells.2.lastRunStatus": "undef",
+       "notebookViewState.cells.2.lastRunError": "undef",
+       "notebookViewState.cells.3.chartConfig.queries": "arrayNonindexKeys",
+       "notebookViewState.cells.3.result": "undef",
+       "notebookViewState.cells.3.lastRunStatus": "undef",
+       "notebookViewState.cells.3.lastRunError": "undef",
+       "notebookViewState.cells.4.chartConfig.queries": "arrayNonindexKeys",
+       "notebookViewState.cells.4.result": "undef",
+       "notebookViewState.cells.4.lastRunStatus": "undef",
+       "notebookViewState.cells.4.lastRunError": "undef",
+       "notebookViewState.cells.5.chartConfig.queries": "arrayNonindexKeys",
+       "notebookViewState.cells.5.result": "undef",
+       "notebookViewState.cells.5.lastRunStatus": "undef",
+       "notebookViewState.cells.5.lastRunError": "undef",
+       "notebookViewState.cells.6.chartConfig.queries": "arrayNonindexKeys",
+       "notebookViewState.cells.6.chartConfig.queries.0.yColumns": "arrayNonindexKeys",
+       "notebookViewState.cells.6.chartConfig.queries.1.yColumns": "arrayNonindexKeys",
+       "notebookViewState.cells.6.chartConfig.queries.2.yColumns": "arrayNonindexKeys",
+       "notebookViewState.cells.6.result": "undef",
+       "notebookViewState.cells.6.lastRunStatus": "undef",
+       "notebookViewState.cells.6.lastRunError": "undef",
+       "notebookViewState.cells.7.chartConfig.queries": "arrayNonindexKeys",
+       "notebookViewState.cells.7.chartConfig.visual.columns.path": "arrayNonindexKeys",
+       "notebookViewState.cells.7.result": "undef",
+       "notebookViewState.cells.7.lastRunStatus": "undef",
+       "notebookViewState.cells.7.lastRunError": "undef",
+       "notebookViewState.cells.8.chartConfig.queries": "arrayNonindexKeys",
+       "notebookViewState.cells.8.chartConfig.queries.0.yColumns": "arrayNonindexKeys",
+       "notebookViewState.cells.8.result": "undef",
+       "notebookViewState.cells.8.lastRunStatus": "undef",
+       "notebookViewState.cells.8.lastRunError": "undef",
+       "notebookViewState.cells.9.chartConfig.queries": "arrayNonindexKeys",
+       "notebookViewState.cells.9.chartConfig.queries.0.yColumns": "arrayNonindexKeys",
+       "notebookViewState.cells.9.result": "undef",
+       "notebookViewState.cells.9.lastRunStatus": "undef",
+       "notebookViewState.cells.9.lastRunError": "undef",
+       "notebookViewState.cells.10.chartConfig.queries": "arrayNonindexKeys",
+       "notebookViewState.cells.10.result": "undef",
+       "notebookViewState.cells.10.lastRunStatus": "undef",
+       "notebookViewState.cells.10.lastRunError": "undef",
+       "notebookViewState.cells.11.highlightConfig.identityColumns": "arrayNonindexKeys",
+       "notebookViewState.cells.11.highlightConfig.rules": "arrayNonindexKeys",
+       "notebookViewState.cells.11.result": "undef",
+       "notebookViewState.cells.11.lastRunError": "undef",
+       "notebookViewState.cells.12.chartConfig.queries": "arrayNonindexKeys",
+       "notebookViewState.cells.12.chartConfig.queries.0.yColumns": "arrayNonindexKeys",
+       "notebookViewState.cells.12.result": "undef",
+       "notebookViewState.cells.12.lastRunStatus": "undef",
+       "notebookViewState.cells.12.lastRunError": "undef",
+       "notebookViewState.focusedCellId": "undef",
+       "notebookViewState.maximizedCellId": "undef",
+       "notebookViewState.settings.layout": "arrayNonindexKeys",
+       "notebookViewState.settings.variables": "arrayNonindexKeys"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

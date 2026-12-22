@@ -1,0 +1,1012 @@
+{
+  "source": {
+    "file": "taq_desk.kx.json",
+    "dashboard_id": "f843f294-aeba-5016-b4a8-b871c3608cb2",
+    "name": "TAQ desk monitor",
+    "version": "2.43.0",
+    "screens": [
+      "Desk"
+    ]
+  },
+  "notebooks": [
+    {
+      "index": 1,
+      "screen": "Desk",
+      "label": "TAQ desk monitor",
+      "cells": 13,
+      "auto_refresh_default": "5s"
+    }
+  ],
+  "widgets": [
+    {
+      "widget_id": "231ec519-9956-5c63-8fdb-d2fb3c8bfed9",
+      "component_id": "ecf333d3-f602-5a16-988d-d425ff12b324",
+      "kx_component": "Text",
+      "key": "BasicComponents",
+      "definition_id": "17",
+      "title": "Last",
+      "kx_layout": {
+        "row": 0,
+        "column": 0,
+        "rowSpan": 4,
+        "colSpan": 6
+      },
+      "notebook_equivalent": "sql cell, draw mode, stat panel",
+      "fidelity": "partial",
+      "kx_source": "vendor/kx-skills/plugins/kx-dashboards-knowledge/skills/kx-text/SKILL.md",
+      "data_sources": [
+        "kpiLast"
+      ],
+      "viewstates": [],
+      "notes": [
+        "single-value KPI: stat panel on column USD; template: <h2>{{this.0.USD}}</h2>",
+        "stat panel reads columns ['USD']: the translation must return them"
+      ],
+      "notebook_cell": {
+        "name": "Last",
+        "type": "sql",
+        "mode": "draw",
+        "chart_types": [
+          "stat panel"
+        ],
+        "grid": {
+          "x": 0,
+          "y": 0,
+          "w": 2
+        },
+        "auto_refresh": "1s",
+        "highlight_rules": null
+      }
+    },
+    {
+      "widget_id": "58f35bc0-ceb3-5b31-8c93-f166a04aa8e2",
+      "component_id": "d3431c93-2e4e-5ded-833e-363376328424",
+      "kx_component": "Text",
+      "key": "BasicComponents",
+      "definition_id": "17",
+      "title": "Change",
+      "kx_layout": {
+        "row": 0,
+        "column": 6,
+        "rowSpan": 4,
+        "colSpan": 6
+      },
+      "notebook_equivalent": "sql cell, draw mode, stat panel",
+      "fidelity": "partial",
+      "kx_source": "vendor/kx-skills/plugins/kx-dashboards-knowledge/skills/kx-text/SKILL.md",
+      "data_sources": [
+        "kpiChange"
+      ],
+      "viewstates": [],
+      "notes": [
+        "single-value KPI: stat panel on column pct; template: <h2>{{this.0.pct}}</h2>",
+        "stat panel reads columns ['pct']: the translation must return them"
+      ],
+      "notebook_cell": {
+        "name": "Change",
+        "type": "sql",
+        "mode": "draw",
+        "chart_types": [
+          "stat panel"
+        ],
+        "grid": {
+          "x": 2,
+          "y": 0,
+          "w": 2
+        },
+        "auto_refresh": "1s",
+        "highlight_rules": null
+      }
+    },
+    {
+      "widget_id": "fc21f69a-05a6-54a1-9a9d-e4827496c487",
+      "component_id": "ff61ee7f-7442-52bb-8894-fd2161a7287b",
+      "kx_component": "Text",
+      "key": "BasicComponents",
+      "definition_id": "17",
+      "title": "VWAP",
+      "kx_layout": {
+        "row": 0,
+        "column": 12,
+        "rowSpan": 4,
+        "colSpan": 6
+      },
+      "notebook_equivalent": "sql cell, draw mode, stat panel",
+      "fidelity": "partial",
+      "kx_source": "vendor/kx-skills/plugins/kx-dashboards-knowledge/skills/kx-text/SKILL.md",
+      "data_sources": [
+        "kpiVwap"
+      ],
+      "viewstates": [],
+      "notes": [
+        "single-value KPI: stat panel on column USD; template: <h2>{{this.0.USD}}</h2>",
+        "stat panel reads columns ['USD']: the translation must return them"
+      ],
+      "notebook_cell": {
+        "name": "VWAP",
+        "type": "sql",
+        "mode": "draw",
+        "chart_types": [
+          "stat panel"
+        ],
+        "grid": {
+          "x": 4,
+          "y": 0,
+          "w": 2
+        },
+        "auto_refresh": null,
+        "highlight_rules": null
+      }
+    },
+    {
+      "widget_id": "89542d2f-06ea-5183-89d1-3e6671d55ed0",
+      "component_id": "59dde69e-a79b-5dc0-a2e1-94f139059efa",
+      "kx_component": "Text",
+      "key": "BasicComponents",
+      "definition_id": "17",
+      "title": "Volume",
+      "kx_layout": {
+        "row": 0,
+        "column": 18,
+        "rowSpan": 4,
+        "colSpan": 6
+      },
+      "notebook_equivalent": "sql cell, draw mode, stat panel",
+      "fidelity": "partial",
+      "kx_source": "vendor/kx-skills/plugins/kx-dashboards-knowledge/skills/kx-text/SKILL.md",
+      "data_sources": [
+        "kpiVolume"
+      ],
+      "viewstates": [],
+      "notes": [
+        "single-value KPI: stat panel on column shares; template: <h2>{{this.0.shares}}</h2>",
+        "stat panel reads columns ['shares']: the translation must return them"
+      ],
+      "notebook_cell": {
+        "name": "Volume",
+        "type": "sql",
+        "mode": "draw",
+        "chart_types": [
+          "stat panel"
+        ],
+        "grid": {
+          "x": 6,
+          "y": 0,
+          "w": 2
+        },
+        "auto_refresh": null,
+        "highlight_rules": null
+      }
+    },
+    {
+      "widget_id": "7d54ca3e-916d-521c-b63f-469d7bf79960",
+      "component_id": "1dde0d49-31d1-5e24-a3c8-202638753cbb",
+      "kx_component": "Text",
+      "key": "BasicComponents",
+      "definition_id": "17",
+      "title": "Notional",
+      "kx_layout": {
+        "row": 0,
+        "column": 24,
+        "rowSpan": 4,
+        "colSpan": 6
+      },
+      "notebook_equivalent": "sql cell, draw mode, stat panel",
+      "fidelity": "partial",
+      "kx_source": "vendor/kx-skills/plugins/kx-dashboards-knowledge/skills/kx-text/SKILL.md",
+      "data_sources": [
+        "kpiNotional"
+      ],
+      "viewstates": [],
+      "notes": [
+        "single-value KPI: stat panel on column USDm; template: <h2>{{this.0.USDm}}</h2>",
+        "stat panel reads columns ['USDm']: the translation must return them"
+      ],
+      "notebook_cell": {
+        "name": "Notional",
+        "type": "sql",
+        "mode": "draw",
+        "chart_types": [
+          "stat panel"
+        ],
+        "grid": {
+          "x": 8,
+          "y": 0,
+          "w": 2
+        },
+        "auto_refresh": null,
+        "highlight_rules": null
+      }
+    },
+    {
+      "widget_id": "19159917-068f-5919-905a-5b27cf0bfc9e",
+      "component_id": "cf4590a6-8e90-58df-93e1-d6df86951998",
+      "kx_component": "Text",
+      "key": "BasicComponents",
+      "definition_id": "17",
+      "title": "NBBO spread",
+      "kx_layout": {
+        "row": 0,
+        "column": 30,
+        "rowSpan": 4,
+        "colSpan": 6
+      },
+      "notebook_equivalent": "sql cell, draw mode, stat panel",
+      "fidelity": "partial",
+      "kx_source": "vendor/kx-skills/plugins/kx-dashboards-knowledge/skills/kx-text/SKILL.md",
+      "data_sources": [
+        "kpiSpread"
+      ],
+      "viewstates": [],
+      "notes": [
+        "single-value KPI: stat panel on column bps; template: <h2>{{this.0.bps}}</h2>",
+        "stat panel reads columns ['bps']: the translation must return them"
+      ],
+      "notebook_cell": {
+        "name": "NBBO spread",
+        "type": "sql",
+        "mode": "draw",
+        "chart_types": [
+          "stat panel"
+        ],
+        "grid": {
+          "x": 10,
+          "y": 0,
+          "w": 2
+        },
+        "auto_refresh": "1s",
+        "highlight_rules": null
+      }
+    },
+    {
+      "widget_id": "c25a570f-6877-5185-8f32-4fb31b5acb4b",
+      "component_id": "ac48fa7e-346f-5044-95bf-10b274d3a5a4",
+      "kx_component": "ChartGL",
+      "key": "ChartGL",
+      "definition_id": "669",
+      "title": "Price, 5 minute bars, with VWAP and volume",
+      "kx_layout": {
+        "row": 4,
+        "column": 0,
+        "rowSpan": 14,
+        "colSpan": 24
+      },
+      "notebook_equivalent": "sql cell, draw mode, chart per layer group",
+      "fidelity": "direct",
+      "kx_source": "vendor/kx-skills/plugins/kx-dashboards-knowledge/skills/kx-chartgl/reference/component-schema.md",
+      "data_sources": [
+        "bars",
+        "vwapLine",
+        "barVolume"
+      ],
+      "viewstates": [],
+      "notes": [],
+      "notebook_cell": {
+        "name": "Price, 5 minute bars, with VWAP and volume",
+        "type": "sql",
+        "mode": "draw",
+        "chart_types": [
+          "candlestick",
+          "line",
+          "bar"
+        ],
+        "grid": {
+          "x": 0,
+          "y": 3,
+          "w": 8
+        },
+        "auto_refresh": null,
+        "highlight_rules": null
+      }
+    },
+    {
+      "widget_id": "6ae1b73c-f51a-5503-b857-a671beb6068d",
+      "component_id": "b0aa5f4f-ae9c-542f-94b0-a24c8681f1c5",
+      "kx_component": "Heatmap",
+      "key": "Heatmap",
+      "definition_id": "5",
+      "title": "Movers: notional and change on the previous close",
+      "kx_layout": {
+        "row": 4,
+        "column": 24,
+        "rowSpan": 14,
+        "colSpan": 12
+      },
+      "notebook_equivalent": "sql cell, draw mode, treemap panel",
+      "fidelity": "direct",
+      "kx_source": "vendor/kx-skills/plugins/kx-dashboards-knowledge/skills/kx-heatmap/reference/component-schema.md",
+      "data_sources": [
+        "movers"
+      ],
+      "viewstates": [
+        "Filters/sym"
+      ],
+      "notes": [
+        "KX Gradient Percentage colouring on pctChange: tiles coloured by sign (green up, red down) (inferred)",
+        "tile selection: a click sets @Filters_sym from column sym (click to filter)",
+        "treemap panel reads columns ['sym', 'notional', 'pctChange']: the translation must return them"
+      ],
+      "notebook_cell": {
+        "name": "Movers: notional and change on the previous close",
+        "type": "sql",
+        "mode": "draw",
+        "chart_types": [
+          "treemap panel"
+        ],
+        "grid": {
+          "x": 8,
+          "y": 3,
+          "w": 4
+        },
+        "auto_refresh": "10s",
+        "highlight_rules": null
+      }
+    },
+    {
+      "widget_id": "54dfe791-6b8e-5e5a-aef3-f70d45e173e3",
+      "component_id": "4a45c87e-9281-5f13-a15f-e6786ee4bd87",
+      "kx_component": "ChartGL",
+      "key": "ChartGL",
+      "definition_id": "669",
+      "title": "Size shown at each venue's latest quote",
+      "kx_layout": {
+        "row": 18,
+        "column": 0,
+        "rowSpan": 16,
+        "colSpan": 12
+      },
+      "notebook_equivalent": "sql cell, draw mode, chart per layer group",
+      "fidelity": "direct",
+      "kx_source": "vendor/kx-skills/plugins/kx-dashboards-knowledge/skills/kx-chartgl/reference/component-schema.md",
+      "data_sources": [
+        "venueQuotes"
+      ],
+      "viewstates": [],
+      "notes": [],
+      "notebook_cell": {
+        "name": "Size shown at each venue's latest quote",
+        "type": "sql",
+        "mode": "draw",
+        "chart_types": [
+          "stackedBar"
+        ],
+        "grid": {
+          "x": 0,
+          "y": 15,
+          "w": 4
+        },
+        "auto_refresh": "2s",
+        "highlight_rules": null
+      }
+    },
+    {
+      "widget_id": "74ac29e9-5a69-5988-ad67-dd66f5d7138a",
+      "component_id": "354e5b18-d6fa-5c66-a657-0a167e755122",
+      "kx_component": "PieJS",
+      "key": "PieJS",
+      "definition_id": "1009",
+      "title": "Volume by venue",
+      "kx_layout": {
+        "row": 18,
+        "column": 12,
+        "rowSpan": 16,
+        "colSpan": 9
+      },
+      "notebook_equivalent": "sql cell, draw mode, pie",
+      "fidelity": "direct",
+      "kx_source": "vendor/kx-skills/plugins/kx-dashboards-knowledge/skills/kx-pie/reference/component-schema.md",
+      "data_sources": [
+        "venues"
+      ],
+      "viewstates": [],
+      "notes": [],
+      "notebook_cell": {
+        "name": "Volume by venue",
+        "type": "sql",
+        "mode": "draw",
+        "chart_types": [
+          "pie"
+        ],
+        "grid": {
+          "x": 4,
+          "y": 15,
+          "w": 3
+        },
+        "auto_refresh": null,
+        "highlight_rules": null
+      }
+    },
+    {
+      "widget_id": "cb0c9ee0-cb22-5f21-9b9e-4f2741f0aca3",
+      "component_id": "5118b146-5acd-59c0-b1fe-ad0aa858d45f",
+      "kx_component": "Gauge",
+      "key": "Gauge",
+      "definition_id": "11178",
+      "title": "Volume against average daily volume",
+      "kx_layout": {
+        "row": 18,
+        "column": 21,
+        "rowSpan": 16,
+        "colSpan": 15
+      },
+      "notebook_equivalent": "sql cell, draw mode, bullet panel",
+      "fidelity": "direct",
+      "kx_source": "vendor/kx-skills/plugins/kx-dashboards-knowledge/skills/kx-gauge/reference/component-schema.md",
+      "data_sources": [
+        "advUsage"
+      ],
+      "viewstates": [],
+      "notes": [
+        "bullet panel reads columns ['sym', 'volume', 'adv']: the translation must return them"
+      ],
+      "notebook_cell": {
+        "name": "Volume against average daily volume",
+        "type": "sql",
+        "mode": "draw",
+        "chart_types": [
+          "bullet panel"
+        ],
+        "grid": {
+          "x": 7,
+          "y": 15,
+          "w": 5
+        },
+        "auto_refresh": "10s",
+        "highlight_rules": null
+      }
+    },
+    {
+      "widget_id": "4a0cc9fa-364e-5c6a-b2a5-b30bdf9dc3d4",
+      "component_id": "216b9b5f-3bea-5d5e-b276-95eefee5284e",
+      "kx_component": "Datagrid",
+      "key": "Datagrid",
+      "definition_id": "21",
+      "title": "Time and sales",
+      "kx_layout": {
+        "row": 34,
+        "column": 0,
+        "rowSpan": 12,
+        "colSpan": 14
+      },
+      "notebook_equivalent": "sql cell, run mode, highlight rules",
+      "fidelity": "direct",
+      "kx_source": "vendor/kx-skills/plugins/kx-dashboards-knowledge/skills/kx-datagrid/reference/component-schema.md",
+      "data_sources": [
+        "tape"
+      ],
+      "viewstates": [],
+      "notes": [
+        "column formats: price number/2, size number/0"
+      ],
+      "notebook_cell": {
+        "name": "Time and sales",
+        "type": "sql",
+        "mode": "run",
+        "chart_types": null,
+        "grid": {
+          "x": 0,
+          "y": 28,
+          "w": 5
+        },
+        "auto_refresh": "1s",
+        "highlight_rules": 2
+      }
+    },
+    {
+      "widget_id": "78df0e93-a267-5dc1-82cb-f57f0bc444bd",
+      "component_id": "78afde3e-e88b-557a-bad2-2a71369d2039",
+      "kx_component": "ChartGL",
+      "key": "ChartGL",
+      "definition_id": "669",
+      "title": "Average quoted spread across venues (bps)",
+      "kx_layout": {
+        "row": 34,
+        "column": 14,
+        "rowSpan": 12,
+        "colSpan": 22
+      },
+      "notebook_equivalent": "sql cell, draw mode, chart per layer group",
+      "fidelity": "direct",
+      "kx_source": "vendor/kx-skills/plugins/kx-dashboards-knowledge/skills/kx-chartgl/reference/component-schema.md",
+      "data_sources": [
+        "spreadDay"
+      ],
+      "viewstates": [],
+      "notes": [],
+      "notebook_cell": {
+        "name": "Average quoted spread across venues (bps)",
+        "type": "sql",
+        "mode": "draw",
+        "chart_types": [
+          "area"
+        ],
+        "grid": {
+          "x": 5,
+          "y": 28,
+          "w": 7
+        },
+        "auto_refresh": null,
+        "highlight_rules": null
+      }
+    }
+  ],
+  "data_sources": [
+    {
+      "name": "kpiLast",
+      "data_type": "query",
+      "connection": "taq_hdb",
+      "subscription": "polling",
+      "interval_s": 1,
+      "columns": [
+        "USD"
+      ],
+      "params": [
+        {
+          "name": "d",
+          "type": "date",
+          "viewstate": "Filters/date"
+        },
+        {
+          "name": "s",
+          "type": "symbol",
+          "viewstate": "Filters/sym"
+        }
+      ],
+      "source_text": "{[d;s] select USD: last price from trade where date=d, sym=s}",
+      "language": "q",
+      "notes": [],
+      "used_by": [
+        "Text Last"
+      ],
+      "translate": true
+    },
+    {
+      "name": "kpiChange",
+      "data_type": "query",
+      "connection": "taq_hdb",
+      "subscription": "polling",
+      "interval_s": 1,
+      "columns": [
+        "pct"
+      ],
+      "params": [
+        {
+          "name": "d",
+          "type": "date",
+          "viewstate": "Filters/date"
+        },
+        {
+          "name": "s",
+          "type": "symbol",
+          "viewstate": "Filters/sym"
+        }
+      ],
+      "source_text": "{[d;s] pd: last .Q.pv where .Q.pv < d; pc: exec last price from trade where date=pd, sym=s; select pct: 0.01 xbar 100 * -1 + (last price) % pc from trade where date=d, sym=s}",
+      "language": "q",
+      "notes": [],
+      "used_by": [
+        "Text Change"
+      ],
+      "translate": true
+    },
+    {
+      "name": "kpiVwap",
+      "data_type": "query",
+      "connection": "taq_hdb",
+      "subscription": "polling",
+      "interval_s": 5,
+      "columns": [
+        "USD"
+      ],
+      "params": [
+        {
+          "name": "d",
+          "type": "date",
+          "viewstate": "Filters/date"
+        },
+        {
+          "name": "s",
+          "type": "symbol",
+          "viewstate": "Filters/sym"
+        }
+      ],
+      "source_text": "{[d;s] select USD: 0.01 xbar size wavg price from trade where date=d, sym=s}",
+      "language": "q",
+      "notes": [],
+      "used_by": [
+        "Text VWAP"
+      ],
+      "translate": true
+    },
+    {
+      "name": "kpiVolume",
+      "data_type": "query",
+      "connection": "taq_hdb",
+      "subscription": "polling",
+      "interval_s": 5,
+      "columns": [
+        "shares"
+      ],
+      "params": [
+        {
+          "name": "d",
+          "type": "date",
+          "viewstate": "Filters/date"
+        },
+        {
+          "name": "s",
+          "type": "symbol",
+          "viewstate": "Filters/sym"
+        }
+      ],
+      "source_text": "{[d;s] select shares: sum size from trade where date=d, sym=s}",
+      "language": "q",
+      "notes": [],
+      "used_by": [
+        "Text Volume"
+      ],
+      "translate": true
+    },
+    {
+      "name": "kpiNotional",
+      "data_type": "query",
+      "connection": "taq_hdb",
+      "subscription": "polling",
+      "interval_s": 5,
+      "columns": [
+        "USDm"
+      ],
+      "params": [
+        {
+          "name": "d",
+          "type": "date",
+          "viewstate": "Filters/date"
+        },
+        {
+          "name": "s",
+          "type": "symbol",
+          "viewstate": "Filters/sym"
+        }
+      ],
+      "source_text": "{[d;s] select USDm: 0.1 xbar 1e-6 * sum price * size from trade where date=d, sym=s}",
+      "language": "q",
+      "notes": [],
+      "used_by": [
+        "Text Notional"
+      ],
+      "translate": true
+    },
+    {
+      "name": "kpiSpread",
+      "data_type": "query",
+      "connection": "taq_hdb",
+      "subscription": "polling",
+      "interval_s": 1,
+      "columns": [
+        "bps"
+      ],
+      "params": [
+        {
+          "name": "d",
+          "type": "date",
+          "viewstate": "Filters/date"
+        },
+        {
+          "name": "s",
+          "type": "symbol",
+          "viewstate": "Filters/sym"
+        }
+      ],
+      "source_text": "{[d;s] v: select by ex from quote where date=d, sym=s; bb: max v`bid; ba: min v`ask; ([] bps: enlist 0.1 xbar 1e4 * (ba - bb) % 0.5 * ba + bb)}",
+      "language": "q",
+      "notes": [],
+      "used_by": [
+        "Text NBBO spread"
+      ],
+      "translate": true
+    },
+    {
+      "name": "bars",
+      "data_type": "query",
+      "connection": "taq_hdb",
+      "subscription": "polling",
+      "interval_s": 5,
+      "columns": [
+        "minute",
+        "open",
+        "high",
+        "low",
+        "close"
+      ],
+      "params": [
+        {
+          "name": "d",
+          "type": "date",
+          "viewstate": "Filters/date"
+        },
+        {
+          "name": "s",
+          "type": "symbol",
+          "viewstate": "Filters/sym"
+        }
+      ],
+      "source_text": "{[d;s] select open: first price, high: max price, low: min price, close: last price by minute: 5 xbar time.minute from trade where date=d, sym=s}",
+      "language": "q",
+      "notes": [],
+      "used_by": [
+        "ChartGL Price, 5 minute bars, with VWAP and volume"
+      ],
+      "translate": true
+    },
+    {
+      "name": "vwapLine",
+      "data_type": "query",
+      "connection": "taq_hdb",
+      "subscription": "polling",
+      "interval_s": 5,
+      "columns": [
+        "minute",
+        "vwap"
+      ],
+      "params": [
+        {
+          "name": "d",
+          "type": "date",
+          "viewstate": "Filters/date"
+        },
+        {
+          "name": "s",
+          "type": "symbol",
+          "viewstate": "Filters/sym"
+        }
+      ],
+      "source_text": "{[d;s] update vwap: (sums pv) % sums v from select pv: sum price * size, v: sum size by minute: 5 xbar time.minute from trade where date=d, sym=s}",
+      "language": "q",
+      "notes": [],
+      "used_by": [
+        "ChartGL Price, 5 minute bars, with VWAP and volume"
+      ],
+      "translate": true
+    },
+    {
+      "name": "barVolume",
+      "data_type": "query",
+      "connection": "taq_hdb",
+      "subscription": "polling",
+      "interval_s": 5,
+      "columns": [
+        "minute",
+        "volume"
+      ],
+      "params": [
+        {
+          "name": "d",
+          "type": "date",
+          "viewstate": "Filters/date"
+        },
+        {
+          "name": "s",
+          "type": "symbol",
+          "viewstate": "Filters/sym"
+        }
+      ],
+      "source_text": "{[d;s] select volume: sum size by minute: 5 xbar time.minute from trade where date=d, sym=s}",
+      "language": "q",
+      "notes": [],
+      "used_by": [
+        "ChartGL Price, 5 minute bars, with VWAP and volume"
+      ],
+      "translate": true
+    },
+    {
+      "name": "movers",
+      "data_type": "query",
+      "connection": "taq_hdb",
+      "subscription": "polling",
+      "interval_s": 10,
+      "columns": [
+        "sym",
+        "notional",
+        "pctChange"
+      ],
+      "params": [
+        {
+          "name": "d",
+          "type": "date",
+          "viewstate": "Filters/date"
+        }
+      ],
+      "source_text": "{[d] pd: last .Q.pv where .Q.pv < d; t: select notional: sum price * size, close: last price by sym from trade where date=d; p: select pc: last price by sym from trade where date=pd; select sym, notional, pctChange: -1 + close % pc from (0!t) lj p}",
+      "language": "q",
+      "notes": [],
+      "used_by": [
+        "Heatmap Movers: notional and change on the previous close"
+      ],
+      "translate": true
+    },
+    {
+      "name": "venueQuotes",
+      "data_type": "query",
+      "connection": "taq_hdb",
+      "subscription": "polling",
+      "interval_s": 2,
+      "columns": [
+        "venue",
+        "bidSize",
+        "askSize"
+      ],
+      "params": [
+        {
+          "name": "d",
+          "type": "date",
+          "viewstate": "Filters/date"
+        },
+        {
+          "name": "s",
+          "type": "symbol",
+          "viewstate": "Filters/sym"
+        }
+      ],
+      "source_text": "{[d;s] v: select by ex from quote where date=d, sym=s; select venue: name, bidSize: neg bsize, askSize: asize from (0!v) lj `ex xkey exnames}",
+      "language": "q",
+      "notes": [],
+      "used_by": [
+        "ChartGL Size shown at each venue's latest quote"
+      ],
+      "translate": true
+    },
+    {
+      "name": "venues",
+      "data_type": "query",
+      "connection": "taq_hdb",
+      "subscription": "polling",
+      "interval_s": 5,
+      "columns": [
+        "venue",
+        "volume"
+      ],
+      "params": [
+        {
+          "name": "d",
+          "type": "date",
+          "viewstate": "Filters/date"
+        },
+        {
+          "name": "s",
+          "type": "symbol",
+          "viewstate": "Filters/sym"
+        }
+      ],
+      "source_text": "{[d;s] select volume: sum size by venue: name from (select size, ex from trade where date=d, sym=s) lj `ex xkey exnames}",
+      "language": "q",
+      "notes": [],
+      "used_by": [
+        "PieJS Volume by venue"
+      ],
+      "translate": true
+    },
+    {
+      "name": "advUsage",
+      "data_type": "query",
+      "connection": "taq_hdb",
+      "subscription": "polling",
+      "interval_s": 10,
+      "columns": [
+        "sym",
+        "volume",
+        "adv"
+      ],
+      "params": [
+        {
+          "name": "d",
+          "type": "date",
+          "viewstate": "Filters/date"
+        }
+      ],
+      "source_text": "{[d] a: select adv: avg v by sym from select v: sum size by date, sym from trade where date in .Q.pv where .Q.pv < d; 0!(select volume: sum size by sym from trade where date=d) lj a}",
+      "language": "q",
+      "notes": [],
+      "used_by": [
+        "Gauge Volume against average daily volume"
+      ],
+      "translate": true
+    },
+    {
+      "name": "tape",
+      "data_type": "query",
+      "connection": "taq_hdb",
+      "subscription": "polling",
+      "interval_s": 1,
+      "columns": [
+        "time",
+        "ex",
+        "price",
+        "size",
+        "cond",
+        "tick"
+      ],
+      "params": [
+        {
+          "name": "d",
+          "type": "date",
+          "viewstate": "Filters/date"
+        },
+        {
+          "name": "s",
+          "type": "symbol",
+          "viewstate": "Filters/sym"
+        }
+      ],
+      "source_text": "{[d;s] -16#update tick: signum deltas price from select time, ex, price, size, cond from trade where date=d, sym=s}",
+      "language": "q",
+      "notes": [],
+      "used_by": [
+        "Datagrid Time and sales"
+      ],
+      "translate": true
+    },
+    {
+      "name": "spreadDay",
+      "data_type": "query",
+      "connection": "taq_hdb",
+      "subscription": "polling",
+      "interval_s": 5,
+      "columns": [
+        "minute",
+        "spreadBps"
+      ],
+      "params": [
+        {
+          "name": "d",
+          "type": "date",
+          "viewstate": "Filters/date"
+        },
+        {
+          "name": "s",
+          "type": "symbol",
+          "viewstate": "Filters/sym"
+        }
+      ],
+      "source_text": "{[d;s] select spreadBps: 1e4 * avg (ask - bid) % 0.5 * ask + bid by minute: 5 xbar time.minute from quote where date=d, sym=s}",
+      "language": "q",
+      "notes": [],
+      "used_by": [
+        "ChartGL Average quoted spread across venues (bps)"
+      ],
+      "translate": true
+    }
+  ],
+  "variables": [
+    {
+      "kx_path": "Filters/date",
+      "type": "date",
+      "default": "2026.12.18",
+      "rolling": false,
+      "variable": "Filters_date",
+      "value": "'2026-12-18'",
+      "notes": []
+    },
+    {
+      "kx_path": "Filters/sym",
+      "type": "symbol",
+      "default": "NOVA",
+      "rolling": false,
+      "variable": "Filters_sym",
+      "value": "'NOVA'",
+      "notes": []
+    }
+  ],
+  "gaps": [],
+  "warnings": [],
+  "summary": {
+    "widgets": 13,
+    "fidelity": {
+      "partial": 6,
+      "direct": 7
+    },
+    "data_sources": 15,
+    "to_translate": 15,
+    "variables": 2,
+    "gaps": 0
+  }
+}

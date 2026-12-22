@@ -1,0 +1,1066 @@
+{
+ "id": "f843f294-aeba-5016-b4a8-b871c3608cb2",
+ "name": "TAQ desk monitor",
+ "version": "2.43.0",
+ "rowHeight": 25,
+ "screens": [
+  {
+   "id": "64251986-f65c-560f-839f-8f7b0d418933",
+   "name": "Desk",
+   "rowHeight": 25,
+   "widgets": [
+    {
+     "id": "231ec519-9956-5c63-8fdb-d2fb3c8bfed9",
+     "layout": {
+      "row": 0,
+      "column": 0,
+      "rowSpan": 4,
+      "colSpan": 6
+     },
+     "component": {
+      "id": "ecf333d3-f602-5a16-988d-d425ff12b324",
+      "key": "BasicComponents",
+      "definitionId": "17",
+      "containerId": null,
+      "components": [],
+      "widgets": [],
+      "options": {
+       "Basics": {
+        "ComponentName": "Text",
+        "Name": "Last",
+        "Data": {
+         "_dashboardsType": "data",
+         "value": "kpiLast"
+        },
+        "Template": "<h2>{{this.0.USD}}</h2>"
+       }
+      }
+     }
+    },
+    {
+     "id": "58f35bc0-ceb3-5b31-8c93-f166a04aa8e2",
+     "layout": {
+      "row": 0,
+      "column": 6,
+      "rowSpan": 4,
+      "colSpan": 6
+     },
+     "component": {
+      "id": "d3431c93-2e4e-5ded-833e-363376328424",
+      "key": "BasicComponents",
+      "definitionId": "17",
+      "containerId": null,
+      "components": [],
+      "widgets": [],
+      "options": {
+       "Basics": {
+        "ComponentName": "Text",
+        "Name": "Change",
+        "Data": {
+         "_dashboardsType": "data",
+         "value": "kpiChange"
+        },
+        "Template": "<h2>{{this.0.pct}}</h2>"
+       }
+      }
+     }
+    },
+    {
+     "id": "fc21f69a-05a6-54a1-9a9d-e4827496c487",
+     "layout": {
+      "row": 0,
+      "column": 12,
+      "rowSpan": 4,
+      "colSpan": 6
+     },
+     "component": {
+      "id": "ff61ee7f-7442-52bb-8894-fd2161a7287b",
+      "key": "BasicComponents",
+      "definitionId": "17",
+      "containerId": null,
+      "components": [],
+      "widgets": [],
+      "options": {
+       "Basics": {
+        "ComponentName": "Text",
+        "Name": "VWAP",
+        "Data": {
+         "_dashboardsType": "data",
+         "value": "kpiVwap"
+        },
+        "Template": "<h2>{{this.0.USD}}</h2>"
+       }
+      }
+     }
+    },
+    {
+     "id": "89542d2f-06ea-5183-89d1-3e6671d55ed0",
+     "layout": {
+      "row": 0,
+      "column": 18,
+      "rowSpan": 4,
+      "colSpan": 6
+     },
+     "component": {
+      "id": "59dde69e-a79b-5dc0-a2e1-94f139059efa",
+      "key": "BasicComponents",
+      "definitionId": "17",
+      "containerId": null,
+      "components": [],
+      "widgets": [],
+      "options": {
+       "Basics": {
+        "ComponentName": "Text",
+        "Name": "Volume",
+        "Data": {
+         "_dashboardsType": "data",
+         "value": "kpiVolume"
+        },
+        "Template": "<h2>{{this.0.shares}}</h2>"
+       }
+      }
+     }
+    },
+    {
+     "id": "7d54ca3e-916d-521c-b63f-469d7bf79960",
+     "layout": {
+      "row": 0,
+      "column": 24,
+      "rowSpan": 4,
+      "colSpan": 6
+     },
+     "component": {
+      "id": "1dde0d49-31d1-5e24-a3c8-202638753cbb",
+      "key": "BasicComponents",
+      "definitionId": "17",
+      "containerId": null,
+      "components": [],
+      "widgets": [],
+      "options": {
+       "Basics": {
+        "ComponentName": "Text",
+        "Name": "Notional",
+        "Data": {
+         "_dashboardsType": "data",
+         "value": "kpiNotional"
+        },
+        "Template": "<h2>{{this.0.USDm}}</h2>"
+       }
+      }
+     }
+    },
+    {
+     "id": "19159917-068f-5919-905a-5b27cf0bfc9e",
+     "layout": {
+      "row": 0,
+      "column": 30,
+      "rowSpan": 4,
+      "colSpan": 6
+     },
+     "component": {
+      "id": "cf4590a6-8e90-58df-93e1-d6df86951998",
+      "key": "BasicComponents",
+      "definitionId": "17",
+      "containerId": null,
+      "components": [],
+      "widgets": [],
+      "options": {
+       "Basics": {
+        "ComponentName": "Text",
+        "Name": "NBBO spread",
+        "Data": {
+         "_dashboardsType": "data",
+         "value": "kpiSpread"
+        },
+        "Template": "<h2>{{this.0.bps}}</h2>"
+       }
+      }
+     }
+    },
+    {
+     "id": "c25a570f-6877-5185-8f32-4fb31b5acb4b",
+     "layout": {
+      "row": 4,
+      "column": 0,
+      "rowSpan": 14,
+      "colSpan": 24
+     },
+     "component": {
+      "id": "ac48fa7e-346f-5044-95bf-10b274d3a5a4",
+      "key": "ChartGL",
+      "definitionId": "669",
+      "containerId": null,
+      "components": [],
+      "widgets": [],
+      "options": {
+       "Basics": {
+        "Name": "Price, 5 minute bars, with VWAP and volume"
+       },
+       "Layers": [
+        {
+         "_Id": "c",
+         "_Type": "Candlestick",
+         "Name": "Price",
+         "Data": {
+          "_dashboardsType": "data",
+          "value": "bars"
+         },
+         "XAxis": "minute",
+         "Open": "open",
+         "High": "high",
+         "Low": "low",
+         "Close": "close",
+         "YAxisId": "Y-Axis 1"
+        },
+        {
+         "_Id": "w",
+         "_Type": "Line",
+         "Name": "VWAP",
+         "Data": {
+          "_dashboardsType": "data",
+          "value": "vwapLine"
+         },
+         "XAxis": "minute",
+         "YAxis": "vwap",
+         "YAxisId": "Y-Axis 1",
+         "Line": {
+          "Fill": "No Fill"
+         }
+        },
+        {
+         "_Id": "v",
+         "_Type": "Bar",
+         "Name": "Volume",
+         "Data": {
+          "_dashboardsType": "data",
+          "value": "barVolume"
+         },
+         "XAxis": "minute",
+         "YAxis": "volume",
+         "YAxisId": "Y-Axis 2"
+        }
+       ],
+       "Yaxes": [
+        {
+         "Position": "Left",
+         "Title": {
+          "LabelString": "Price"
+         }
+        },
+        {
+         "Position": "Right",
+         "Title": {
+          "LabelString": "Volume"
+         },
+         "Range": {
+          "UseMinMax": true,
+          "Min": 0,
+          "Max": 400000
+         }
+        }
+       ],
+       "Xaxes": [
+        {}
+       ]
+      }
+     }
+    },
+    {
+     "id": "6ae1b73c-f51a-5503-b857-a671beb6068d",
+     "layout": {
+      "row": 4,
+      "column": 24,
+      "rowSpan": 14,
+      "colSpan": 12
+     },
+     "component": {
+      "id": "b0aa5f4f-ae9c-542f-94b0-a24c8681f1c5",
+      "key": "Heatmap",
+      "definitionId": "5",
+      "containerId": null,
+      "components": [],
+      "widgets": [],
+      "options": {
+       "Basics": {
+        "Name": "Movers: notional and change on the previous close",
+        "Data": {
+         "_dashboardsType": "data",
+         "value": "movers"
+        },
+        "Selected": {
+         "_dashboardsType": "viewstate",
+         "value": "Filters/sym"
+        },
+        "SelectedAttr": "sym",
+        "Actions": []
+       },
+       "Data": [
+        {
+         "Name": "Notional",
+         "Column": "sym",
+         "Size": "notional",
+         "Color": "pctChange"
+        }
+       ],
+       "ColorPalette": {
+        "ColorType": "Gradient Percentage",
+        "SelectedColorScheme": "red green"
+       },
+       "GroupBy": {
+        "UseGroupBy": false
+       }
+      }
+     }
+    },
+    {
+     "id": "54dfe791-6b8e-5e5a-aef3-f70d45e173e3",
+     "layout": {
+      "row": 18,
+      "column": 0,
+      "rowSpan": 16,
+      "colSpan": 12
+     },
+     "component": {
+      "id": "4a45c87e-9281-5f13-a15f-e6786ee4bd87",
+      "key": "ChartGL",
+      "definitionId": "669",
+      "containerId": null,
+      "components": [],
+      "widgets": [],
+      "options": {
+       "Basics": {
+        "Name": "Size shown at each venue's latest quote"
+       },
+       "Layers": [
+        {
+         "_Id": "b",
+         "_Type": "Bar",
+         "Name": "Bid size",
+         "Data": {
+          "_dashboardsType": "data",
+          "value": "venueQuotes"
+         },
+         "XAxis": "venue",
+         "YAxis": "bidSize",
+         "YAxisId": "Y-Axis 1",
+         "Bars": {
+          "BarOrientation": "Horizontal"
+         }
+        },
+        {
+         "_Id": "a",
+         "_Type": "Bar",
+         "Name": "Offer size",
+         "Data": {
+          "_dashboardsType": "data",
+          "value": "venueQuotes"
+         },
+         "XAxis": "venue",
+         "YAxis": "askSize",
+         "YAxisId": "Y-Axis 1",
+         "Bars": {
+          "BarOrientation": "Horizontal"
+         }
+        }
+       ],
+       "Yaxes": [
+        {
+         "Position": "Left",
+         "Stacked": true,
+         "Title": {
+          "LabelString": "Shares"
+         }
+        }
+       ],
+       "Xaxes": [
+        {}
+       ]
+      }
+     }
+    },
+    {
+     "id": "74ac29e9-5a69-5988-ad67-dd66f5d7138a",
+     "layout": {
+      "row": 18,
+      "column": 12,
+      "rowSpan": 16,
+      "colSpan": 9
+     },
+     "component": {
+      "id": "354e5b18-d6fa-5c66-a657-0a167e755122",
+      "key": "PieJS",
+      "definitionId": "1009",
+      "containerId": null,
+      "components": [],
+      "widgets": [],
+      "options": {
+       "Basics": {
+        "Name": "Volume by venue",
+        "Data": {
+         "_dashboardsType": "data",
+         "value": "venues"
+        }
+       },
+       "DataSet": {
+        "Label": "venue",
+        "DonutRatio": 55,
+        "Layers": [
+         {
+          "Segment": "volume",
+          "Display": "Volume"
+         }
+        ]
+       }
+      }
+     }
+    },
+    {
+     "id": "cb0c9ee0-cb22-5f21-9b9e-4f2741f0aca3",
+     "layout": {
+      "row": 18,
+      "column": 21,
+      "rowSpan": 16,
+      "colSpan": 15
+     },
+     "component": {
+      "id": "5118b146-5acd-59c0-b1fe-ad0aa858d45f",
+      "key": "Gauge",
+      "definitionId": "11178",
+      "containerId": null,
+      "components": [],
+      "widgets": [],
+      "options": {
+       "Basics": {
+        "Name": "Volume against average daily volume",
+        "Data": {
+         "_dashboardsType": "data",
+         "value": "advUsage"
+        },
+        "ChartType": {
+         "_Type": "Bullet",
+         "ProgressData": "volume",
+         "Target": "adv",
+         "AxisData": "sym",
+         "ProgressColor": "#0061FF",
+         "Transposed": true,
+         "Min": 0
+        },
+        "HighlightRules": []
+       },
+       "Format": {
+        "Format": "Smart Number",
+        "Precision": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "4a0cc9fa-364e-5c6a-b2a5-b30bdf9dc3d4",
+     "layout": {
+      "row": 34,
+      "column": 0,
+      "rowSpan": 12,
+      "colSpan": 14
+     },
+     "component": {
+      "id": "216b9b5f-3bea-5d5e-b276-95eefee5284e",
+      "key": "Datagrid",
+      "definitionId": "21",
+      "containerId": null,
+      "components": [],
+      "widgets": [],
+      "options": {
+       "Basics": {
+        "Name": "Time and sales",
+        "Data": {
+         "_dashboardsType": "data",
+         "value": "tape"
+        }
+       },
+       "ColumnsConfiguration": [
+        {
+         "Field": "time",
+         "DisplayName": "time"
+        },
+        {
+         "Field": "ex",
+         "DisplayName": "ex"
+        },
+        {
+         "Field": "price",
+         "DisplayName": "price",
+         "Format": "Number",
+         "Precision": 2
+        },
+        {
+         "Field": "size",
+         "DisplayName": "size",
+         "Format": "Formatted Number",
+         "Precision": 0
+        },
+        {
+         "Field": "cond",
+         "DisplayName": "cond"
+        },
+        {
+         "Field": "tick",
+         "DisplayName": "tick"
+        }
+       ],
+       "HighlightRules": [
+        {
+         "Name": "uptick",
+         "ConditionSource": "tick",
+         "ConditionOperator": "==",
+         "ConditionValue": "1",
+         "Target": "*",
+         "BackgroundColor": "#00c853"
+        },
+        {
+         "Name": "downtick",
+         "ConditionSource": "tick",
+         "ConditionOperator": "==",
+         "ConditionValue": "-1",
+         "Target": "*",
+         "BackgroundColor": "#d50000"
+        }
+       ],
+       "Selection": {
+        "Mode": "Single Row"
+       }
+      }
+     }
+    },
+    {
+     "id": "78df0e93-a267-5dc1-82cb-f57f0bc444bd",
+     "layout": {
+      "row": 34,
+      "column": 14,
+      "rowSpan": 12,
+      "colSpan": 22
+     },
+     "component": {
+      "id": "78afde3e-e88b-557a-bad2-2a71369d2039",
+      "key": "ChartGL",
+      "definitionId": "669",
+      "containerId": null,
+      "components": [],
+      "widgets": [],
+      "options": {
+       "Basics": {
+        "Name": "Average quoted spread across venues (bps)"
+       },
+       "Layers": [
+        {
+         "_Id": "s",
+         "_Type": "Line",
+         "Name": "Spread",
+         "Data": {
+          "_dashboardsType": "data",
+          "value": "spreadDay"
+         },
+         "XAxis": "minute",
+         "YAxis": "spreadBps",
+         "YAxisId": "Y-Axis 1",
+         "Line": {
+          "Fill": "Solid"
+         }
+        }
+       ],
+       "Yaxes": [
+        {
+         "Position": "Left"
+        }
+       ],
+       "Xaxes": [
+        {}
+       ]
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "screenDetails": [
+  {
+   "label": "Desk",
+   "value": "64251986-f65c-560f-839f-8f7b0d418933"
+  }
+ ],
+ "popups": [],
+ "notifications": {
+  "Notifications": {
+   "Enabled": false,
+   "triggers": []
+  }
+ },
+ "viewState": {
+  "Filters": {
+   "date": {
+    "_viewType": true,
+    "_type": "date",
+    "_default": "2026.12.18"
+   },
+   "sym": {
+    "_viewType": true,
+    "_type": "symbol",
+    "_default": "NOVA"
+   }
+  }
+ },
+ "data": {
+  "kpiLast": {
+   "_dataType": "query",
+   "_dataSource": "kdb",
+   "_connection": "taq_hdb",
+   "_columns": [
+    "USD"
+   ],
+   "_queryString": "{[d;s] select USD: last price from trade where date=d, sym=s}",
+   "_queryParams": [
+    {
+     "name": "d",
+     "index": 0,
+     "type": "date",
+     "value": "<%Filters/date%>",
+     "IsKdbParam": true,
+     "isViewState": true
+    },
+    {
+     "name": "s",
+     "index": 1,
+     "type": "symbol",
+     "value": "<%Filters/sym%>",
+     "IsKdbParam": true,
+     "isViewState": true
+    }
+   ],
+   "_subscriptionType": "polling",
+   "_subscriptionInterval": 1,
+   "_hasUpdateQuery": false
+  },
+  "kpiChange": {
+   "_dataType": "query",
+   "_dataSource": "kdb",
+   "_connection": "taq_hdb",
+   "_columns": [
+    "pct"
+   ],
+   "_queryString": "{[d;s] pd: last .Q.pv where .Q.pv < d; pc: exec last price from trade where date=pd, sym=s; select pct: 0.01 xbar 100 * -1 + (last price) % pc from trade where date=d, sym=s}",
+   "_queryParams": [
+    {
+     "name": "d",
+     "index": 0,
+     "type": "date",
+     "value": "<%Filters/date%>",
+     "IsKdbParam": true,
+     "isViewState": true
+    },
+    {
+     "name": "s",
+     "index": 1,
+     "type": "symbol",
+     "value": "<%Filters/sym%>",
+     "IsKdbParam": true,
+     "isViewState": true
+    }
+   ],
+   "_subscriptionType": "polling",
+   "_subscriptionInterval": 1,
+   "_hasUpdateQuery": false
+  },
+  "kpiVwap": {
+   "_dataType": "query",
+   "_dataSource": "kdb",
+   "_connection": "taq_hdb",
+   "_columns": [
+    "USD"
+   ],
+   "_queryString": "{[d;s] select USD: 0.01 xbar size wavg price from trade where date=d, sym=s}",
+   "_queryParams": [
+    {
+     "name": "d",
+     "index": 0,
+     "type": "date",
+     "value": "<%Filters/date%>",
+     "IsKdbParam": true,
+     "isViewState": true
+    },
+    {
+     "name": "s",
+     "index": 1,
+     "type": "symbol",
+     "value": "<%Filters/sym%>",
+     "IsKdbParam": true,
+     "isViewState": true
+    }
+   ],
+   "_subscriptionType": "polling",
+   "_subscriptionInterval": 5,
+   "_hasUpdateQuery": false
+  },
+  "kpiVolume": {
+   "_dataType": "query",
+   "_dataSource": "kdb",
+   "_connection": "taq_hdb",
+   "_columns": [
+    "shares"
+   ],
+   "_queryString": "{[d;s] select shares: sum size from trade where date=d, sym=s}",
+   "_queryParams": [
+    {
+     "name": "d",
+     "index": 0,
+     "type": "date",
+     "value": "<%Filters/date%>",
+     "IsKdbParam": true,
+     "isViewState": true
+    },
+    {
+     "name": "s",
+     "index": 1,
+     "type": "symbol",
+     "value": "<%Filters/sym%>",
+     "IsKdbParam": true,
+     "isViewState": true
+    }
+   ],
+   "_subscriptionType": "polling",
+   "_subscriptionInterval": 5,
+   "_hasUpdateQuery": false
+  },
+  "kpiNotional": {
+   "_dataType": "query",
+   "_dataSource": "kdb",
+   "_connection": "taq_hdb",
+   "_columns": [
+    "USDm"
+   ],
+   "_queryString": "{[d;s] select USDm: 0.1 xbar 1e-6 * sum price * size from trade where date=d, sym=s}",
+   "_queryParams": [
+    {
+     "name": "d",
+     "index": 0,
+     "type": "date",
+     "value": "<%Filters/date%>",
+     "IsKdbParam": true,
+     "isViewState": true
+    },
+    {
+     "name": "s",
+     "index": 1,
+     "type": "symbol",
+     "value": "<%Filters/sym%>",
+     "IsKdbParam": true,
+     "isViewState": true
+    }
+   ],
+   "_subscriptionType": "polling",
+   "_subscriptionInterval": 5,
+   "_hasUpdateQuery": false
+  },
+  "kpiSpread": {
+   "_dataType": "query",
+   "_dataSource": "kdb",
+   "_connection": "taq_hdb",
+   "_columns": [
+    "bps"
+   ],
+   "_queryString": "{[d;s] v: select by ex from quote where date=d, sym=s; bb: max v`bid; ba: min v`ask; ([] bps: enlist 0.1 xbar 1e4 * (ba - bb) % 0.5 * ba + bb)}",
+   "_queryParams": [
+    {
+     "name": "d",
+     "index": 0,
+     "type": "date",
+     "value": "<%Filters/date%>",
+     "IsKdbParam": true,
+     "isViewState": true
+    },
+    {
+     "name": "s",
+     "index": 1,
+     "type": "symbol",
+     "value": "<%Filters/sym%>",
+     "IsKdbParam": true,
+     "isViewState": true
+    }
+   ],
+   "_subscriptionType": "polling",
+   "_subscriptionInterval": 1,
+   "_hasUpdateQuery": false
+  },
+  "bars": {
+   "_dataType": "query",
+   "_dataSource": "kdb",
+   "_connection": "taq_hdb",
+   "_columns": [
+    "minute",
+    "open",
+    "high",
+    "low",
+    "close"
+   ],
+   "_queryString": "{[d;s] select open: first price, high: max price, low: min price, close: last price by minute: 5 xbar time.minute from trade where date=d, sym=s}",
+   "_queryParams": [
+    {
+     "name": "d",
+     "index": 0,
+     "type": "date",
+     "value": "<%Filters/date%>",
+     "IsKdbParam": true,
+     "isViewState": true
+    },
+    {
+     "name": "s",
+     "index": 1,
+     "type": "symbol",
+     "value": "<%Filters/sym%>",
+     "IsKdbParam": true,
+     "isViewState": true
+    }
+   ],
+   "_subscriptionType": "polling",
+   "_subscriptionInterval": 5,
+   "_hasUpdateQuery": false
+  },
+  "vwapLine": {
+   "_dataType": "query",
+   "_dataSource": "kdb",
+   "_connection": "taq_hdb",
+   "_columns": [
+    "minute",
+    "vwap"
+   ],
+   "_queryString": "{[d;s] update vwap: (sums pv) % sums v from select pv: sum price * size, v: sum size by minute: 5 xbar time.minute from trade where date=d, sym=s}",
+   "_queryParams": [
+    {
+     "name": "d",
+     "index": 0,
+     "type": "date",
+     "value": "<%Filters/date%>",
+     "IsKdbParam": true,
+     "isViewState": true
+    },
+    {
+     "name": "s",
+     "index": 1,
+     "type": "symbol",
+     "value": "<%Filters/sym%>",
+     "IsKdbParam": true,
+     "isViewState": true
+    }
+   ],
+   "_subscriptionType": "polling",
+   "_subscriptionInterval": 5,
+   "_hasUpdateQuery": false
+  },
+  "barVolume": {
+   "_dataType": "query",
+   "_dataSource": "kdb",
+   "_connection": "taq_hdb",
+   "_columns": [
+    "minute",
+    "volume"
+   ],
+   "_queryString": "{[d;s] select volume: sum size by minute: 5 xbar time.minute from trade where date=d, sym=s}",
+   "_queryParams": [
+    {
+     "name": "d",
+     "index": 0,
+     "type": "date",
+     "value": "<%Filters/date%>",
+     "IsKdbParam": true,
+     "isViewState": true
+    },
+    {
+     "name": "s",
+     "index": 1,
+     "type": "symbol",
+     "value": "<%Filters/sym%>",
+     "IsKdbParam": true,
+     "isViewState": true
+    }
+   ],
+   "_subscriptionType": "polling",
+   "_subscriptionInterval": 5,
+   "_hasUpdateQuery": false
+  },
+  "movers": {
+   "_dataType": "query",
+   "_dataSource": "kdb",
+   "_connection": "taq_hdb",
+   "_columns": [
+    "sym",
+    "notional",
+    "pctChange"
+   ],
+   "_queryString": "{[d] pd: last .Q.pv where .Q.pv < d; t: select notional: sum price * size, close: last price by sym from trade where date=d; p: select pc: last price by sym from trade where date=pd; select sym, notional, pctChange: -1 + close % pc from (0!t) lj p}",
+   "_queryParams": [
+    {
+     "name": "d",
+     "index": 0,
+     "type": "date",
+     "value": "<%Filters/date%>",
+     "IsKdbParam": true,
+     "isViewState": true
+    }
+   ],
+   "_subscriptionType": "polling",
+   "_subscriptionInterval": 10,
+   "_hasUpdateQuery": false
+  },
+  "venueQuotes": {
+   "_dataType": "query",
+   "_dataSource": "kdb",
+   "_connection": "taq_hdb",
+   "_columns": [
+    "venue",
+    "bidSize",
+    "askSize"
+   ],
+   "_queryString": "{[d;s] v: select by ex from quote where date=d, sym=s; select venue: name, bidSize: neg bsize, askSize: asize from (0!v) lj `ex xkey exnames}",
+   "_queryParams": [
+    {
+     "name": "d",
+     "index": 0,
+     "type": "date",
+     "value": "<%Filters/date%>",
+     "IsKdbParam": true,
+     "isViewState": true
+    },
+    {
+     "name": "s",
+     "index": 1,
+     "type": "symbol",
+     "value": "<%Filters/sym%>",
+     "IsKdbParam": true,
+     "isViewState": true
+    }
+   ],
+   "_subscriptionType": "polling",
+   "_subscriptionInterval": 2,
+   "_hasUpdateQuery": false
+  },
+  "venues": {
+   "_dataType": "query",
+   "_dataSource": "kdb",
+   "_connection": "taq_hdb",
+   "_columns": [
+    "venue",
+    "volume"
+   ],
+   "_queryString": "{[d;s] select volume: sum size by venue: name from (select size, ex from trade where date=d, sym=s) lj `ex xkey exnames}",
+   "_queryParams": [
+    {
+     "name": "d",
+     "index": 0,
+     "type": "date",
+     "value": "<%Filters/date%>",
+     "IsKdbParam": true,
+     "isViewState": true
+    },
+    {
+     "name": "s",
+     "index": 1,
+     "type": "symbol",
+     "value": "<%Filters/sym%>",
+     "IsKdbParam": true,
+     "isViewState": true
+    }
+   ],
+   "_subscriptionType": "polling",
+   "_subscriptionInterval": 5,
+   "_hasUpdateQuery": false
+  },
+  "advUsage": {
+   "_dataType": "query",
+   "_dataSource": "kdb",
+   "_connection": "taq_hdb",
+   "_columns": [
+    "sym",
+    "volume",
+    "adv"
+   ],
+   "_queryString": "{[d] a: select adv: avg v by sym from select v: sum size by date, sym from trade where date in .Q.pv where .Q.pv < d; 0!(select volume: sum size by sym from trade where date=d) lj a}",
+   "_queryParams": [
+    {
+     "name": "d",
+     "index": 0,
+     "type": "date",
+     "value": "<%Filters/date%>",
+     "IsKdbParam": true,
+     "isViewState": true
+    }
+   ],
+   "_subscriptionType": "polling",
+   "_subscriptionInterval": 10,
+   "_hasUpdateQuery": false
+  },
+  "spreadDay": {
+   "_dataType": "query",
+   "_dataSource": "kdb",
+   "_connection": "taq_hdb",
+   "_columns": [
+    "minute",
+    "spreadBps"
+   ],
+   "_queryString": "{[d;s] select spreadBps: 1e4 * avg (ask - bid) % 0.5 * ask + bid by minute: 5 xbar time.minute from quote where date=d, sym=s}",
+   "_queryParams": [
+    {
+     "name": "d",
+     "index": 0,
+     "type": "date",
+     "value": "<%Filters/date%>",
+     "IsKdbParam": true,
+     "isViewState": true
+    },
+    {
+     "name": "s",
+     "index": 1,
+     "type": "symbol",
+     "value": "<%Filters/sym%>",
+     "IsKdbParam": true,
+     "isViewState": true
+    }
+   ],
+   "_subscriptionType": "polling",
+   "_subscriptionInterval": 5,
+   "_hasUpdateQuery": false
+  },
+  "tape": {
+   "_dataType": "query",
+   "_dataSource": "kdb",
+   "_connection": "taq_hdb",
+   "_columns": [
+    "time",
+    "ex",
+    "price",
+    "size",
+    "cond",
+    "tick"
+   ],
+   "_queryString": "{[d;s] -16#update tick: signum deltas price from select time, ex, price, size, cond from trade where date=d, sym=s}",
+   "_queryParams": [
+    {
+     "name": "d",
+     "index": 0,
+     "type": "date",
+     "value": "<%Filters/date%>",
+     "IsKdbParam": true,
+     "isViewState": true
+    },
+    {
+     "name": "s",
+     "index": 1,
+     "type": "symbol",
+     "value": "<%Filters/sym%>",
+     "IsKdbParam": true,
+     "isViewState": true
+    }
+   ],
+   "_subscriptionType": "polling",
+   "_subscriptionInterval": 1,
+   "_hasUpdateQuery": false
+  }
+ }
+}

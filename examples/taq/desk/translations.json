@@ -1,0 +1,18 @@
+{
+ "_comment": "QuestDB SQL for the q data sources of taq_desk.kx.json, on trade, quote, exnames and master as the plugin loads the TAQ HDB (time is the date plus the q time of day, TIMESTAMP_NS; price, size, bid and ask are FLOAT). date=d is time IN @Filters_date; the previous date's last price is the last price before @Filters_date; select by ex is LATEST ON time PARTITION BY ex; 5 xbar time.minute is SAMPLE BY 5m; sums is a cumulative window sum; deltas is price minus lag(price).",
+ "kpiLast": "SELECT last(price) USD FROM trade WHERE time IN @Filters_date AND sym = @Filters_sym",
+ "kpiChange": "SELECT round(100 * (t.c / p.pc - 1), 2) pct FROM (SELECT last(price)::double c FROM trade WHERE time IN @Filters_date AND sym = @Filters_sym) t CROSS JOIN (SELECT last(price)::double pc FROM trade WHERE time < @Filters_date AND sym = @Filters_sym) p",
+ "kpiVwap": "SELECT round(sum(price::double * size) / sum(size::double), 2) USD FROM trade WHERE time IN @Filters_date AND sym = @Filters_sym",
+ "kpiVolume": "SELECT sum(size::double) shares FROM trade WHERE time IN @Filters_date AND sym = @Filters_sym",
+ "kpiNotional": "SELECT round(sum(price::double * size) / 1e6, 1) USDm FROM trade WHERE time IN @Filters_date AND sym = @Filters_sym",
+ "kpiSpread": "SELECT round(1e4 * (min(ask::double) - max(bid::double)) / (0.5 * (min(ask::double) + max(bid::double))), 1) bps FROM (SELECT bid, ask FROM quote WHERE time IN @Filters_date AND sym = @Filters_sym LATEST ON time PARTITION BY ex)",
+ "bars": "SELECT time minute, first(price) open, max(price) high, min(price) low, last(price) close FROM trade WHERE time IN @Filters_date AND sym = @Filters_sym SAMPLE BY 5m",
+ "vwapLine": "SELECT minute, sum(pv) OVER (ORDER BY minute CUMULATIVE) / sum(v) OVER (ORDER BY minute CUMULATIVE) vwap FROM (SELECT time minute, sum(price::double * size) pv, sum(size::double) v FROM trade WHERE time IN @Filters_date AND sym = @Filters_sym SAMPLE BY 5m)",
+ "barVolume": "SELECT time minute, sum(size::double) volume FROM trade WHERE time IN @Filters_date AND sym = @Filters_sym SAMPLE BY 5m",
+ "movers": "SELECT t.sym sym, t.notional notional, t.close / p.pc - 1 pctChange FROM (SELECT sym, sum(price::double * size) notional, last(price)::double close FROM trade WHERE time IN @Filters_date) t JOIN (SELECT sym, last(price)::double pc FROM trade WHERE time < @Filters_date) p ON t.sym = p.sym ORDER BY sym",
+ "venueQuotes": "SELECT n.name venue, -v.bsize bidSize, v.asize askSize FROM (SELECT ex, bsize, asize FROM quote WHERE time IN @Filters_date AND sym = @Filters_sym LATEST ON time PARTITION BY ex) v JOIN exnames n ON v.ex = n.ex ORDER BY venue",
+ "venues": "SELECT n.name venue, t.volume volume FROM (SELECT ex, sum(size::double) volume FROM trade WHERE time IN @Filters_date AND sym = @Filters_sym) t JOIN exnames n ON t.ex = n.ex ORDER BY venue",
+ "advUsage": "SELECT t.sym sym, t.volume volume, a.adv adv FROM (SELECT sym, sum(size::double) volume FROM trade WHERE time IN @Filters_date) t JOIN (SELECT sym, avg(v) adv FROM (SELECT time, sym, sum(size::double) v FROM trade WHERE time < @Filters_date SAMPLE BY 1d)) a ON t.sym = a.sym ORDER BY sym",
+ "spreadDay": "SELECT time minute, 1e4 * avg((ask::double - bid) / (0.5 * (ask::double + bid))) spreadBps FROM quote WHERE time IN @Filters_date AND sym = @Filters_sym SAMPLE BY 5m",
+ "tape": "SELECT to_str(time, 'HH:mm:ss.SSS') time, ex, price, size, cond, CASE WHEN price > prev THEN 1 WHEN price < prev THEN -1 ELSE 0 END tick FROM (SELECT time, ex, price, size, cond, lag(price) OVER (ORDER BY time) prev FROM trade WHERE time IN @Filters_date AND sym = @Filters_sym) LIMIT -16"
+}
