@@ -199,26 +199,30 @@
         "rowSpan": 3,
         "colSpan": 9
       },
-      "notebook_equivalent": "none; run-mode table with gradient Min..Max",
-      "fidelity": "none",
+      "notebook_equivalent": "sql cell, draw mode, gauge panel",
+      "fidelity": "direct",
       "kx_source": "vendor/kx-skills/plugins/kx-dashboards-knowledge/skills/kx-gauge/reference/component-schema.md",
       "data_sources": [
         "spreadNow"
       ],
       "viewstates": [],
-      "notes": [],
+      "notes": [
+        "gauge panel reads columns ['spreadBps']: the translation must return them"
+      ],
       "notebook_cell": {
-        "name": "[Gauge] Quoted spread (bps)",
+        "name": "Quoted spread (bps)",
         "type": "sql",
-        "mode": "run",
-        "chart_types": null,
+        "mode": "draw",
+        "chart_types": [
+          "gauge panel"
+        ],
         "grid": {
           "x": 6,
           "y": 3,
           "w": 3
         },
         "auto_refresh": null,
-        "highlight_rules": 1
+        "highlight_rules": null
       }
     },
     {
@@ -234,8 +238,8 @@
         "rowSpan": 3,
         "colSpan": 9
       },
-      "notebook_equivalent": "none; run-mode table",
-      "fidelity": "none",
+      "notebook_equivalent": "sql cell, draw mode, treemap panel",
+      "fidelity": "direct",
       "kx_source": "vendor/kx-skills/plugins/kx-dashboards-knowledge/skills/kx-heatmap/reference/component-schema.md",
       "data_sources": [
         "volBySym"
@@ -243,12 +247,18 @@
       "viewstates": [
         "Filters/sym"
       ],
-      "notes": [],
+      "notes": [
+        "KX Gradient colouring on pctChange: tiles coloured by sign (green up, red down) (inferred)",
+        "tile selection: a click sets @Filters_sym from column sym (click to filter)",
+        "treemap panel reads columns ['sym', 'volume', 'pctChange']: the translation must return them"
+      ],
       "notebook_cell": {
-        "name": "[Heatmap] Volume by symbol",
+        "name": "Volume by symbol",
         "type": "sql",
-        "mode": "run",
-        "chart_types": null,
+        "mode": "draw",
+        "chart_types": [
+          "treemap panel"
+        ],
         "grid": {
           "x": 9,
           "y": 3,
@@ -293,7 +303,7 @@
         ],
         "grid": {
           "x": 0,
-          "y": 9,
+          "y": 13,
           "w": 8
         },
         "auto_refresh": "5s",
@@ -323,8 +333,7 @@
         "Filters/ex"
       ],
       "notes": [
-        "donut hole not carried (pie)",
-        "segment click to ViewState not carried"
+        "segment selected: a click sets @Filters_ex from column ex (click to filter)"
       ],
       "notebook_cell": {
         "name": "Volume share by exchange",
@@ -335,7 +344,7 @@
         ],
         "grid": {
           "x": 8,
-          "y": 9,
+          "y": 13,
           "w": 4
         },
         "auto_refresh": "10s",
@@ -372,7 +381,7 @@
         ],
         "grid": {
           "x": 0,
-          "y": 19,
+          "y": 23,
           "w": 4
         },
         "auto_refresh": "10s",
@@ -404,9 +413,11 @@
       "notes": [
         "display names (alias in SQL): time AS \"Time\", sym AS \"Symbol\", ex AS \"Exch\", price AS \"Price\", size AS \"Size\", cond AS \"Cond\"",
         "hidden columns (leave out of the SELECT): cond",
-        "number/date formats not carried (round or cast in SQL): time=Time/2, price=Number/4, size=Formatted Number/0",
+        "column formats: price number/4, size number/0",
+        "number/date formats not carried (round or cast in SQL): time=Time/2",
         "footer aggregates not carried: size:Sum",
         "sorted by time descending: add ORDER BY when translating",
+        "row click map action: a click sets @Filters_ex from column ex (click to filter)",
         "HighlightChanges mapped to previous rules (green up, red down); identity_columns ['sym'] chosen by name (inferred)",
         "rule 'Exchange N row': text colouring mapped to background"
       ],
@@ -417,7 +428,7 @@
         "chart_types": null,
         "grid": {
           "x": 4,
-          "y": 19,
+          "y": 23,
           "w": 8
         },
         "auto_refresh": null,
@@ -450,7 +461,7 @@
         "chart_types": null,
         "grid": {
           "x": 0,
-          "y": 29,
+          "y": 33,
           "w": 2
         },
         "auto_refresh": null,
@@ -531,19 +542,23 @@
         "rowSpan": 24,
         "colSpan": 14
       },
-      "notebook_equivalent": "none; run-mode table",
-      "fidelity": "none",
+      "notebook_equivalent": "sql cell, draw mode, custom ECharts radar",
+      "fidelity": "partial",
       "kx_source": "vendor/kx-skills/plugins/kx-dashboards-knowledge/skills/kx-radar/reference/component-schema.md",
       "data_sources": [
         "bookShape"
       ],
       "viewstates": [],
-      "notes": [],
+      "notes": [
+        "custom ECharts radar: one indicator per row of ex, one series per layer ['bsize', 'asize']; indicator ranges are automatic"
+      ],
       "notebook_cell": {
-        "name": "[Radar] Displayed size by exchange",
+        "name": "Displayed size by exchange",
         "type": "sql",
-        "mode": "run",
-        "chart_types": null,
+        "mode": "draw",
+        "chart_types": [
+          "custom ECharts"
+        ],
         "grid": {
           "x": 0,
           "y": 21,
@@ -575,7 +590,7 @@
       "viewstates": [],
       "notes": [
         "display names (alias in SQL): ex AS \"Exch\", bid AS \"Bid\", ask AS \"Ask\", bsize AS \"Bid size\", asize AS \"Ask size\"",
-        "number/date formats not carried (round or cast in SQL): bid=Number/4, ask=Number/4, bsize=Formatted Number/0, asize=Formatted Number/0",
+        "column formats: bid number/4, ask number/4, bsize number/0, asize number/0",
         "sorted by ex ascending: add ORDER BY when translating"
       ],
       "notebook_cell": {
@@ -1119,29 +1134,9 @@
       "fallback": "per-cell refresh re-runs the query"
     },
     {
-      "item": "Gauge component",
-      "where": "Quoted spread (bps)",
-      "fallback": "table cell"
-    },
-    {
-      "item": "Heatmap component",
-      "where": "Volume by symbol",
-      "fallback": "table cell"
-    },
-    {
       "item": "ChartGL Baseline layer",
       "where": "Price, 1m VWAP and volume",
       "fallback": "dropped; see notes"
-    },
-    {
-      "item": "Pie selection to ViewState",
-      "where": "Volume share by exchange",
-      "fallback": "set the variable by hand"
-    },
-    {
-      "item": "action map (Click)",
-      "where": "Last 50 trades",
-      "fallback": "set the notebook variable by hand"
     },
     {
       "item": "Button component",
@@ -1152,11 +1147,6 @@
       "item": "action nav (Click)",
       "where": "Quotes screen",
       "fallback": "open the other notebook tab"
-    },
-    {
-      "item": "Radar component",
-      "where": "Displayed size by exchange",
-      "fallback": "table cell"
     },
     {
       "item": "Dataform component",
@@ -1173,13 +1163,13 @@
   "summary": {
     "widgets": 17,
     "fidelity": {
-      "direct": 8,
-      "partial": 4,
-      "none": 5
+      "direct": 10,
+      "partial": 5,
+      "none": 2
     },
     "data_sources": 14,
     "to_translate": 14,
     "variables": 6,
-    "gaps": 11
+    "gaps": 6
   }
 }

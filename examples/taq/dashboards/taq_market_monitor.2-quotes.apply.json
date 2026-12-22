@@ -3,6 +3,7 @@
   "layout_mode": "grid",
   "auto_refresh_default": "2s",
   "maximized_cell_id": null,
+  "notebook_mode": null,
   "variables": [
     {
       "name": "Filters_date",
@@ -47,7 +48,9 @@
         "y": 0,
         "w": 12
       },
-      "highlight_config": null
+      "highlight_config": null,
+      "formats": null,
+      "interactions": null
     },
     {
       "id": null,
@@ -75,7 +78,18 @@
             "partition_by_column": null,
             "axis": "left",
             "enabled": null,
-            "name": "Mid 1m"
+            "name": "Mid 1m",
+            "heatmap": null,
+            "color_scale": null,
+            "series_colors": null,
+            "category_colors": null,
+            "role_colors": null,
+            "band": null,
+            "range": null,
+            "box": null,
+            "percent_stack": null,
+            "pie_shape": null,
+            "scatter": null
           },
           {
             "type": "area",
@@ -86,21 +100,40 @@
             "partition_by_column": null,
             "axis": "right",
             "enabled": null,
-            "name": "Avg spread"
+            "name": "Avg spread",
+            "heatmap": null,
+            "color_scale": null,
+            "series_colors": null,
+            "category_colors": null,
+            "role_colors": null,
+            "band": null,
+            "range": null,
+            "box": null,
+            "percent_stack": null,
+            "pie_shape": null,
+            "scatter": null
           }
         ],
         "right_axis": {
           "name": "Spread",
           "min": null,
           "max": null
-        }
+        },
+        "visual": null,
+        "custom_option_json": null,
+        "horizontal": null,
+        "scatter_color_scales": null,
+        "references": null,
+        "single_query": null
       },
       "grid": {
         "x": 0,
         "y": 3,
         "w": 12
       },
-      "highlight_config": null
+      "highlight_config": null,
+      "formats": null,
+      "interactions": null
     },
     {
       "id": null,
@@ -119,26 +152,40 @@
         "y": 18,
         "w": 12
       },
-      "highlight_config": null
+      "highlight_config": null,
+      "formats": null,
+      "interactions": null
     },
     {
       "id": null,
-      "name": "[Radar] Displayed size by exchange",
-      "value": "-- GAP: KX Radar has no notebook equivalent. Shown as a table; a bar chart with the radar axis column on x is a close alternative.\n-- TODO(translate) data source \"bookShape\" (virtual, static)\n-- Role: Radar fallback table\n-- Param data () = literal 'quoteByEx'\n-- Source javascript, verbatim in the conversion report; here ';' is shown as '；':\n--   return data.map(r => ({ex: r.ex, bsize: r.bsize, asize: -r.asize}))；\n-- Note: virtual (browser JavaScript) source: fold the transform into the SQL of its upstream source\n-- Note: transforms the rows of 'quoteByEx'\nSELECT 'TODO(translate): bookShape' AS todo",
+      "name": "Displayed size by exchange",
+      "value": "-- TODO(translate) data source \"bookShape\" (virtual, static)\n-- Role: radar\n-- Param data () = literal 'quoteByEx'\n-- Source javascript, verbatim in the conversion report; here ';' is shown as '；':\n--   return data.map(r => ({ex: r.ex, bsize: r.bsize, asize: -r.asize}))；\n-- Note: virtual (browser JavaScript) source: fold the transform into the SQL of its upstream source\n-- Note: transforms the rows of 'quoteByEx'\nSELECT 'TODO(translate): bookShape' AS todo",
       "preserve_value": null,
       "type": "sql",
-      "mode": "run",
+      "mode": "draw",
       "auto_refresh": false,
       "editor_height": null,
       "result_height": 450,
       "view": "result",
-      "chart_config": null,
+      "chart_config": {
+        "x_column": null,
+        "queries": [],
+        "right_axis": null,
+        "visual": null,
+        "custom_option_json": "{\"legend\":{},\"tooltip\":{},\"radar\":{\"indicator\":{\"$rows\":{\"query\":0,\"shape\":\"items\",\"name\":\"ex\",\"value\":\"bsize\"}}},\"series\":[{\"type\":\"radar\",\"data\":[{\"name\":\"Bid size\",\"value\":{\"$rows\":{\"query\":0,\"shape\":\"column\",\"column\":\"bsize\"}},\"areaStyle\":{\"opacity\":0.2}},{\"name\":\"Ask size\",\"value\":{\"$rows\":{\"query\":0,\"shape\":\"column\",\"column\":\"asize\"}},\"areaStyle\":{\"opacity\":0.2}}]}]}",
+        "horizontal": null,
+        "scatter_color_scales": null,
+        "references": null,
+        "single_query": null
+      },
       "grid": {
         "x": 0,
         "y": 21,
         "w": 5
       },
-      "highlight_config": null
+      "highlight_config": null,
+      "formats": null,
+      "interactions": null
     },
     {
       "id": null,
@@ -179,7 +226,58 @@
             "high_color": "teal"
           }
         ]
-      }
+      },
+      "formats": [
+        {
+          "column": "bid",
+          "kind": "number",
+          "decimals": 4,
+          "compact": null,
+          "prefix": null,
+          "suffix": null,
+          "thresholds": null,
+          "base_tone": null,
+          "sign_tone": null,
+          "visual": null
+        },
+        {
+          "column": "ask",
+          "kind": "number",
+          "decimals": 4,
+          "compact": null,
+          "prefix": null,
+          "suffix": null,
+          "thresholds": null,
+          "base_tone": null,
+          "sign_tone": null,
+          "visual": null
+        },
+        {
+          "column": "bsize",
+          "kind": "number",
+          "decimals": 0,
+          "compact": null,
+          "prefix": null,
+          "suffix": null,
+          "thresholds": null,
+          "base_tone": null,
+          "sign_tone": null,
+          "visual": null
+        },
+        {
+          "column": "asize",
+          "kind": "number",
+          "decimals": 0,
+          "compact": null,
+          "prefix": null,
+          "suffix": null,
+          "thresholds": null,
+          "base_tone": null,
+          "sign_tone": null,
+          "visual": null
+        }
+      ],
+      "interactions": null
     },
     {
       "id": null,
@@ -198,7 +296,10 @@
         "y": 36,
         "w": 4
       },
-      "highlight_config": null
+      "highlight_config": null,
+      "formats": null,
+      "interactions": null
     }
-  ]
+  ],
+  "chart_sync": null
 }

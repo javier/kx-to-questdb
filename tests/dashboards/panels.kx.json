@@ -1,0 +1,933 @@
+{
+ "id": "fc6c19be-de85-5026-86fd-7310cb246625",
+ "name": "Panels fixture",
+ "version": "2.43.0",
+ "rowHeight": 25,
+ "screens": [
+  {
+   "id": "a10d9d63-0546-5f85-916e-7533ff5a123a",
+   "name": "Panels",
+   "rowHeight": 25,
+   "widgets": [
+    {
+     "id": "3c23b9a0-2082-569d-a558-989b72397d9e",
+     "layout": {
+      "row": 0,
+      "column": 0,
+      "rowSpan": 6,
+      "colSpan": 9
+     },
+     "component": {
+      "id": "106e5e8f-b8e5-5960-bcee-60144184f422",
+      "key": "Gauge",
+      "definitionId": "11178",
+      "containerId": null,
+      "components": [],
+      "widgets": [],
+      "options": {
+       "version": "v2.2.8.1",
+       "Basics": {
+        "Name": "Quoted spread (bps)",
+        "Data": {
+         "_dashboardsType": "data",
+         "value": "spreadNow"
+        },
+        "ChartType": {
+         "_Type": "Gauge",
+         "DataColumn": "spreadBps",
+         "Min": 0,
+         "Max": 100,
+         "Color": "#0061FF",
+         "ShowProgress": true
+        },
+        "HighlightRules": [
+         {
+          "RuleColor": "#00c853",
+          "RuleOperation": "<",
+          "RuleValue": "10"
+         },
+         {
+          "RuleColor": "#ffd600",
+          "RuleOperation": "<",
+          "RuleValue": "25"
+         },
+         {
+          "RuleColor": "#d50000",
+          "RuleOperation": "<=",
+          "RuleValue": "100"
+         }
+        ]
+       },
+       "Format": {
+        "Format": "Number",
+        "Precision": 1,
+        "Prefix": "",
+        "Suffix": " bps"
+       }
+      }
+     }
+    },
+    {
+     "id": "1a6c0784-2847-5321-8e7a-fc072167e49f",
+     "layout": {
+      "row": 0,
+      "column": 9,
+      "rowSpan": 6,
+      "colSpan": 9
+     },
+     "component": {
+      "id": "1241227f-8093-5011-9207-4e84c5a798e4",
+      "key": "Gauge",
+      "definitionId": "11178",
+      "containerId": null,
+      "components": [],
+      "widgets": [],
+      "options": {
+       "version": "v2.2.8.1",
+       "Basics": {
+        "Name": "Limit usage by desk",
+        "Data": {
+         "_dashboardsType": "data",
+         "value": "deskLimits"
+        },
+        "ChartType": {
+         "_Type": "Bullet",
+         "ProgressData": "used",
+         "Target": "lim",
+         "AxisData": "desk",
+         "ProgressColor": "#0061FF",
+         "TargetColor": "#F23A66",
+         "Transposed": true,
+         "Min": 0,
+         "Max": 120
+        },
+        "HighlightRules": []
+       },
+       "Format": {
+        "Format": "Formatted Number",
+        "Precision": 0
+       }
+      }
+     }
+    },
+    {
+     "id": "626fe011-37ff-5462-a50e-65f619cfdab2",
+     "layout": {
+      "row": 0,
+      "column": 18,
+      "rowSpan": 6,
+      "colSpan": 9
+     },
+     "component": {
+      "id": "99d0108f-7856-547a-ad09-2b6b16debac9",
+      "key": "Heatmap",
+      "definitionId": "5",
+      "containerId": null,
+      "components": [],
+      "widgets": [],
+      "options": {
+       "version": "v2.3.0.1",
+       "Basics": {
+        "Name": "Volume by symbol",
+        "Data": {
+         "_dashboardsType": "data",
+         "value": "volBySym"
+        },
+        "Selected": {
+         "_dashboardsType": "viewstate",
+         "value": "Filters/sym"
+        },
+        "SelectedAttr": "sym",
+        "Focus": "",
+        "Actions": []
+       },
+       "Data": [
+        {
+         "Name": "Volume",
+         "Column": "sym",
+         "Size": "volume",
+         "Color": "pctChange",
+         "HighlightRules": []
+        }
+       ],
+       "ColorPalette": {
+        "ColorType": "Gradient",
+        "SelectedColorScheme": "red green"
+       },
+       "GroupBy": {
+        "UseGroupBy": true,
+        "GroupByColumns": "sector",
+        "ShowHeader": true
+       }
+      }
+     }
+    },
+    {
+     "id": "981e2cc7-0139-5bf7-af6a-f115211172fb",
+     "layout": {
+      "row": 0,
+      "column": 27,
+      "rowSpan": 6,
+      "colSpan": 9
+     },
+     "component": {
+      "id": "3b265fe0-81ae-57c7-a08b-5214ec9cb03a",
+      "key": "Radar",
+      "definitionId": "1008",
+      "containerId": null,
+      "components": [],
+      "widgets": [],
+      "options": {
+       "version": "v2.12.0.1",
+       "Basics": {
+        "Name": "Displayed size by exchange",
+        "ChartType": "radar",
+        "Data": {
+         "_dashboardsType": "data",
+         "value": "bookShape"
+        },
+        "Focus": "",
+        "Selected": "",
+        "SelectedAttr": ""
+       },
+       "DataSet": {
+        "Radar": "ex",
+        "Layers": [
+         {
+          "Data": "bsize",
+          "Display": "Bid size"
+         },
+         {
+          "Data": "asize",
+          "Display": "Ask size"
+         }
+        ]
+       }
+      }
+     }
+    },
+    {
+     "id": "98c9a88f-0a32-5db6-9032-0497456e31e6",
+     "layout": {
+      "row": 6,
+      "column": 0,
+      "rowSpan": 6,
+      "colSpan": 12
+     },
+     "component": {
+      "id": "f2e71c0e-58a1-5b2d-b3c7-9380c8a3f74f",
+      "key": "Sankey",
+      "definitionId": "134",
+      "containerId": null,
+      "components": [],
+      "widgets": [],
+      "options": {
+       "Basics": {
+        "Name": "Notional by desk and venue",
+        "Data": {
+         "_dashboardsType": "data",
+         "value": "deskFlows"
+        },
+        "Focus": ""
+       },
+       "AggregateColumn": "notional"
+      }
+     }
+    },
+    {
+     "id": "55cb50bd-e648-5253-9df8-64684cc057c0",
+     "layout": {
+      "row": 6,
+      "column": 12,
+      "rowSpan": 6,
+      "colSpan": 12
+     },
+     "component": {
+      "id": "5affc52a-cd94-55e1-9817-4a03be483b72",
+      "key": "Sunburst",
+      "definitionId": "1134",
+      "containerId": null,
+      "components": [],
+      "widgets": [],
+      "options": {
+       "Basics": {
+        "Name": "Notional breakdown",
+        "Data": {
+         "_dashboardsType": "data",
+         "value": "deskFlows"
+        },
+        "Focus": "",
+        "NodeClick": "",
+        "Selected": {
+         "_dashboardsType": "viewstate",
+         "value": "Filters/venue"
+        },
+        "Theme": "Dark"
+       }
+      }
+     }
+    },
+    {
+     "id": "4200326f-d264-5219-a6b7-ee04877ba4b6",
+     "layout": {
+      "row": 6,
+      "column": 24,
+      "rowSpan": 6,
+      "colSpan": 12
+     },
+     "component": {
+      "id": "ae6054e8-60a9-5d6a-8809-06ba4538f73f",
+      "key": "Graph",
+      "definitionId": "11110",
+      "containerId": null,
+      "components": [],
+      "widgets": [],
+      "options": {
+       "version": "v2.2.8",
+       "Basic": {
+        "Name": "Process links",
+        "Theme": "Dark",
+        "Selected": {
+         "_dashboardsType": "viewstate",
+         "value": "Filters/node"
+        }
+       },
+       "Data": {
+        "Nodes": {
+         "_dashboardsType": "data",
+         "value": "nodes"
+        },
+        "Edges": {
+         "_dashboardsType": "data",
+         "value": "links"
+        }
+       }
+      }
+     }
+    },
+    {
+     "id": "e9aa6691-4178-572e-bb71-9065f2fecb23",
+     "layout": {
+      "row": 12,
+      "column": 0,
+      "rowSpan": 6,
+      "colSpan": 12
+     },
+     "component": {
+      "id": "88cb0248-7219-53f8-8d66-6afae88d9a75",
+      "key": "OfflineMap",
+      "definitionId": "1035",
+      "containerId": null,
+      "components": [],
+      "widgets": [],
+      "options": {
+       "version": "v2.16.0",
+       "Basics": {
+        "Name": "Site load"
+       },
+       "Points": [
+        {
+         "Name": "Sites",
+         "DataSource": {
+          "_dashboardsType": "data",
+          "value": "siteLoad"
+         },
+         "ID": "name",
+         "Latitude": "lat",
+         "Longitude": "lon",
+         "IconScale": "load",
+         "UseLabel": true,
+         "Label": "name",
+         "Actions": [
+          {
+           "_Type": "map",
+           "Trigger": "Click",
+           "Current": "name",
+           "Target": {
+            "_dashboardsType": "viewstate",
+            "value": "Filters/site"
+           }
+          }
+         ]
+        }
+       ],
+       "Lines": []
+      }
+     }
+    },
+    {
+     "id": "60e494e3-ea97-58ce-9f69-fbbcffe39a24",
+     "layout": {
+      "row": 12,
+      "column": 12,
+      "rowSpan": 3,
+      "colSpan": 6
+     },
+     "component": {
+      "id": "7c32f5c8-501a-5e29-bbd7-33482ad8c12f",
+      "key": "BasicComponents",
+      "definitionId": "17",
+      "containerId": null,
+      "components": [],
+      "widgets": [],
+      "options": {
+       "Basics": {
+        "ComponentName": "Text",
+        "Name": "Trades today",
+        "Data": {
+         "_dashboardsType": "data",
+         "value": "tradeCount"
+        },
+        "Template": "<p><strong>{{this.0.trades}}</strong> trades</p>"
+       }
+      }
+     }
+    },
+    {
+     "id": "a2dbf0f2-b480-5766-a799-2418254735a8",
+     "layout": {
+      "row": 12,
+      "column": 18,
+      "rowSpan": 6,
+      "colSpan": 9
+     },
+     "component": {
+      "id": "06ef4a79-e72d-51e1-99a2-e7529efad3c0",
+      "key": "ChartGL",
+      "definitionId": "669",
+      "containerId": null,
+      "components": [],
+      "widgets": [],
+      "options": {
+       "Layers": [
+        {
+         "_Id": "l1",
+         "_Type": "Bar",
+         "Name": "Volume",
+         "Data": {
+          "_dashboardsType": "data",
+          "value": "volByEx"
+         },
+         "XAxis": "ex",
+         "YAxis": "volume",
+         "YAxisId": "Y-Axis 1",
+         "Bars": {
+          "BarOrientation": "Horizontal"
+         },
+         "Actions": [
+          {
+           "_Type": "map",
+           "Trigger": "Click",
+           "Current": "ex",
+           "Target": {
+            "_dashboardsType": "viewstate",
+            "value": "Filters/ex"
+           }
+          }
+         ]
+        }
+       ],
+       "Yaxes": [
+        {
+         "Position": "Left",
+         "Range": {
+          "UseMinMax": true,
+          "Min": 0,
+          "Max": 150000
+         },
+         "Title": {
+          "LabelString": "Shares"
+         }
+        }
+       ],
+       "Xaxes": [
+        {}
+       ],
+       "Basics": {
+        "Name": "Volume by exchange"
+       }
+      }
+     }
+    },
+    {
+     "id": "0cd47a3f-cc14-5e89-8414-0659a3300293",
+     "layout": {
+      "row": 12,
+      "column": 27,
+      "rowSpan": 6,
+      "colSpan": 9
+     },
+     "component": {
+      "id": "2716b577-16c7-5307-b39b-cc736275603b",
+      "key": "ChartGL",
+      "definitionId": "669",
+      "containerId": null,
+      "components": [],
+      "widgets": [],
+      "options": {
+       "Layers": [
+        {
+         "_Id": "l1",
+         "_Type": "Bubble",
+         "Name": "Avg size",
+         "Data": {
+          "_dashboardsType": "data",
+          "value": "volByEx"
+         },
+         "XAxis": "volume",
+         "YAxis": "avgSize",
+         "YAxisId": "Y-Axis 1",
+         "Bubbles": {
+          "RadiusData": "volume"
+         }
+        }
+       ],
+       "Yaxes": [
+        {
+         "Position": "Left"
+        }
+       ],
+       "Xaxes": [
+        {}
+       ],
+       "Basics": {
+        "Name": "Volume against average size"
+       }
+      }
+     }
+    },
+    {
+     "id": "f1b93e4e-0368-5fed-9354-18f148fcfc57",
+     "layout": {
+      "row": 18,
+      "column": 0,
+      "rowSpan": 6,
+      "colSpan": 18
+     },
+     "component": {
+      "id": "ee1ec83f-f71c-5dfe-8f16-302c9fa8b790",
+      "key": "Datagrid",
+      "definitionId": "21",
+      "containerId": null,
+      "components": [],
+      "widgets": [],
+      "options": {
+       "Basics": {
+        "Name": "Last trades",
+        "Data": {
+         "_dashboardsType": "data",
+         "value": "lastTrades"
+        }
+       },
+       "ColumnsConfiguration": [
+        {
+         "Field": "time",
+         "DisplayName": "time",
+         "Format": "General"
+        },
+        {
+         "Field": "sym",
+         "DisplayName": "sym"
+        },
+        {
+         "Field": "price",
+         "DisplayName": "Price",
+         "Format": "Number",
+         "Precision": 3,
+         "Prefix": "$"
+        },
+        {
+         "Field": "size",
+         "DisplayName": "size",
+         "Format": "Smart Number",
+         "Precision": 1
+        }
+       ],
+       "Selection": {
+        "Mode": "Single Row",
+        "SelectedValue": {
+         "_dashboardsType": "viewstate",
+         "value": "Filters/ex"
+        },
+        "SelectedField": "ex",
+        "Actions": []
+       }
+      }
+     }
+    },
+    {
+     "id": "29c2037d-ed8f-57fb-9892-64350dcd8c68",
+     "layout": {
+      "row": 18,
+      "column": 18,
+      "rowSpan": 6,
+      "colSpan": 9
+     },
+     "component": {
+      "id": "5e358450-be71-5ee3-afa6-89d30a2843db",
+      "key": "PieJS",
+      "definitionId": "1009",
+      "containerId": null,
+      "components": [],
+      "widgets": [],
+      "options": {
+       "Basics": {
+        "Name": "Volume share by exchange",
+        "Data": {
+         "_dashboardsType": "data",
+         "value": "volByEx"
+        },
+        "Selected": {
+         "_dashboardsType": "viewstate",
+         "value": "Filters/ex"
+        }
+       },
+       "DataSet": {
+        "Label": "ex",
+        "DonutRatio": 50,
+        "Layers": [
+         {
+          "Segment": "volume",
+          "Display": "Volume"
+         }
+        ]
+       }
+      }
+     }
+    },
+    {
+     "id": "3f12a078-f840-5e7e-9106-eb319ad29fe4",
+     "layout": {
+      "row": 18,
+      "column": 27,
+      "rowSpan": 3,
+      "colSpan": 9
+     },
+     "component": {
+      "id": "be5b1954-3709-5974-982f-d26de2b41af1",
+      "key": "TreeView",
+      "definitionId": "2002",
+      "containerId": null,
+      "components": [],
+      "widgets": [],
+      "options": {
+       "Basics": {
+        "Name": "Symbols",
+        "Data": {
+         "_dashboardsType": "data",
+         "value": "symTree"
+        },
+        "NodeId": "id",
+        "NodeParent": "parent",
+        "NodeText": "text"
+       }
+      }
+     }
+    },
+    {
+     "id": "d427e2cf-2f4d-5347-bd8c-8dfbeb5cc974",
+     "layout": {
+      "row": 21,
+      "column": 27,
+      "rowSpan": 3,
+      "colSpan": 9
+     },
+     "component": {
+      "id": "5f18985d-f257-51c1-ad05-0955aebe8571",
+      "key": "Trade",
+      "definitionId": "1013",
+      "containerId": null,
+      "components": [],
+      "widgets": [],
+      "options": {
+       "Basics": {
+        "Name": "Level 2",
+        "Connection": "risk_gw",
+        "Symbols": {
+         "_dashboardsType": "data",
+         "value": "symList"
+        },
+        "Cells": 6
+       }
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "screenDetails": [
+  {
+   "label": "Panels",
+   "value": "a10d9d63-0546-5f85-916e-7533ff5a123a"
+  }
+ ],
+ "popups": [],
+ "notifications": {
+  "Notifications": {
+   "Enabled": false,
+   "triggers": []
+  }
+ },
+ "viewState": {
+  "Filters": {
+   "sym": {
+    "_viewType": true,
+    "_type": "symbol",
+    "_default": "ZION"
+   },
+   "ex": {
+    "_viewType": true,
+    "_type": "symbol",
+    "_default": "N"
+   },
+   "venue": {
+    "_viewType": true,
+    "_type": "symbol",
+    "_default": "LSE"
+   },
+   "node": {
+    "_viewType": true,
+    "_type": "symbol",
+    "_default": "tp"
+   },
+   "site": {
+    "_viewType": true,
+    "_type": "symbol",
+    "_default": "London"
+   }
+  }
+ },
+ "data": {
+  "spreadNow": {
+   "_dataType": "query",
+   "_dataSource": "kdb",
+   "_connection": "risk_gw",
+   "_columns": [
+    "spreadBps"
+   ],
+   "_queryString": "{[s] select spreadBps: 1e4*(last ask-last bid)%0.5*last ask+last bid from quote where sym=s}",
+   "_queryParams": [
+    {
+     "name": "s",
+     "index": 0,
+     "type": "symbol",
+     "value": "<%Filters/sym%>",
+     "isViewState": true
+    }
+   ],
+   "_subscriptionType": "polling",
+   "_subscriptionInterval": 5,
+   "_hasUpdateQuery": false
+  },
+  "deskLimits": {
+   "_dataType": "query",
+   "_dataSource": "kdb",
+   "_connection": "risk_gw",
+   "_columns": [
+    "desk",
+    "used",
+    "lim"
+   ],
+   "_queryString": "select desk, used, lim from limits",
+   "_queryParams": [],
+   "_subscriptionType": "static",
+   "_subscriptionInterval": 3,
+   "_hasUpdateQuery": false
+  },
+  "volBySym": {
+   "_dataType": "query",
+   "_dataSource": "kdb",
+   "_connection": "risk_gw",
+   "_columns": [
+    "sector",
+    "sym",
+    "volume",
+    "pctChange"
+   ],
+   "_queryString": "select volume: sum size, pctChange: (last price)%(first price)-1 by sector: `equity, sym from trade",
+   "_queryParams": [],
+   "_subscriptionType": "static",
+   "_subscriptionInterval": 3,
+   "_hasUpdateQuery": false
+  },
+  "bookShape": {
+   "_dataType": "query",
+   "_dataSource": "kdb",
+   "_connection": "risk_gw",
+   "_columns": [
+    "ex",
+    "bsize",
+    "asize"
+   ],
+   "_queryString": "{[s] select bsize: last bsize, asize: last asize by ex from quote where sym=s}",
+   "_queryParams": [
+    {
+     "name": "s",
+     "index": 0,
+     "type": "symbol",
+     "value": "<%Filters/sym%>",
+     "isViewState": true
+    }
+   ],
+   "_subscriptionType": "static",
+   "_subscriptionInterval": 3,
+   "_hasUpdateQuery": false
+  },
+  "deskFlows": {
+   "_dataType": "query",
+   "_dataSource": "kdb",
+   "_connection": "risk_gw",
+   "_columns": [
+    "desk",
+    "venue",
+    "notional"
+   ],
+   "_queryString": "select notional: sum notional by desk, venue from flows",
+   "_queryParams": [],
+   "_subscriptionType": "static",
+   "_subscriptionInterval": 3,
+   "_hasUpdateQuery": false
+  },
+  "nodes": {
+   "_dataType": "query",
+   "_dataSource": "kdb",
+   "_connection": "risk_gw",
+   "_columns": [
+    "id",
+    "label"
+   ],
+   "_queryString": "select id: distinct src, label: string src from edges",
+   "_queryParams": [],
+   "_subscriptionType": "static",
+   "_subscriptionInterval": 3,
+   "_hasUpdateQuery": false
+  },
+  "links": {
+   "_dataType": "query",
+   "_dataSource": "kdb",
+   "_connection": "risk_gw",
+   "_columns": [
+    "from",
+    "to"
+   ],
+   "_queryString": "select from: src, to: dst from edges",
+   "_queryParams": [],
+   "_subscriptionType": "static",
+   "_subscriptionInterval": 3,
+   "_hasUpdateQuery": false
+  },
+  "siteLoad": {
+   "_dataType": "query",
+   "_dataSource": "kdb",
+   "_connection": "risk_gw",
+   "_columns": [
+    "name",
+    "lat",
+    "lon",
+    "load"
+   ],
+   "_queryString": "select name, lat, lon, load from sites",
+   "_queryParams": [],
+   "_subscriptionType": "static",
+   "_subscriptionInterval": 3,
+   "_hasUpdateQuery": false
+  },
+  "tradeCount": {
+   "_dataType": "query",
+   "_dataSource": "kdb",
+   "_connection": "risk_gw",
+   "_columns": [
+    "trades"
+   ],
+   "_queryString": "{[s] select trades: count i from trade where sym=s}",
+   "_queryParams": [
+    {
+     "name": "s",
+     "index": 0,
+     "type": "symbol",
+     "value": "<%Filters/sym%>",
+     "isViewState": true
+    }
+   ],
+   "_subscriptionType": "polling",
+   "_subscriptionInterval": 5,
+   "_hasUpdateQuery": false
+  },
+  "volByEx": {
+   "_dataType": "query",
+   "_dataSource": "kdb",
+   "_connection": "risk_gw",
+   "_columns": [
+    "ex",
+    "volume",
+    "avgSize"
+   ],
+   "_queryString": "{[s] select volume: sum size, avgSize: avg size by ex from trade where sym=s}",
+   "_queryParams": [
+    {
+     "name": "s",
+     "index": 0,
+     "type": "symbol",
+     "value": "<%Filters/sym%>",
+     "isViewState": true
+    }
+   ],
+   "_subscriptionType": "static",
+   "_subscriptionInterval": 3,
+   "_hasUpdateQuery": false
+  },
+  "lastTrades": {
+   "_dataType": "query",
+   "_dataSource": "kdb",
+   "_connection": "risk_gw",
+   "_columns": [
+    "time",
+    "sym",
+    "ex",
+    "price",
+    "size"
+   ],
+   "_queryString": "{[s] -20#select time, sym, ex, price, size from trade where sym=s}",
+   "_queryParams": [
+    {
+     "name": "s",
+     "index": 0,
+     "type": "symbol",
+     "value": "<%Filters/sym%>",
+     "isViewState": true
+    }
+   ],
+   "_subscriptionType": "polling",
+   "_subscriptionInterval": 2,
+   "_hasUpdateQuery": false
+  },
+  "symTree": {
+   "_dataType": "query",
+   "_dataSource": "kdb",
+   "_connection": "risk_gw",
+   "_columns": [
+    "id",
+    "parent",
+    "text"
+   ],
+   "_queryString": "select id: sym, parent: `, text: string sym from distinct select sym from trade",
+   "_queryParams": [],
+   "_subscriptionType": "static",
+   "_subscriptionInterval": 3,
+   "_hasUpdateQuery": false
+  },
+  "symList": {
+   "_dataType": "query",
+   "_dataSource": "kdb",
+   "_connection": "risk_gw",
+   "_columns": [
+    "sym"
+   ],
+   "_queryString": "select distinct sym from trade",
+   "_queryParams": [],
+   "_subscriptionType": "static",
+   "_subscriptionInterval": 3,
+   "_hasUpdateQuery": false
+  }
+ }
+}

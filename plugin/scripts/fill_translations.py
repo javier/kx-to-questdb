@@ -11,9 +11,11 @@ notebook variables, with --set overrides (how the console applies notebook
 variables). --set values also become the notebook's defaults: its
 variables, the Parameters note cell and the import file all show them
 (the KX defaults often name dates or symbols with no data in QuestDB).
-Writes (INSERT/UPDATE) are not executed. A highlight rule whose
-column the query does not return is fixed when only the case differs (the
-translation renamed it) and an error otherwise.
+Writes (INSERT/UPDATE) are not executed. A column that a highlight rule,
+a column format, the click binding or a panel role names, and the query
+does not return, is fixed when the SQL aliases it or only the case differs
+(the translation renamed it), in the payload and in the import file, and is
+an error otherwise.
 
 The console import file of the same dashboard (<stem>.export.json next to
 the payloads) is filled the same way, as <stem>.translated.export.json, so
@@ -66,8 +68,16 @@ def fix_highlight(hc, cols, sql=""):
     """Point highlight rules at the columns the query returns: the column itself,
     else the alias the SQL gives it (`ex AS "Exch"`), else a match differing only
     in case. Returns (changes, missing)."""
-    if not hc or not cols:
+    return fix_columns({"highlight_config": hc}, cols, sql)
+
+
+def fix_columns(cell, cols, sql=""):
+    """Point every column a cell names at the columns its query returns: highlight
+    rules, column formats, the click binding and the panel's roles (10.3 console).
+    Returns (changes, missing)."""
+    if not cols:
         return [], []
+    hc = cell.get("highlight_config") or {}
     by_lower = {}
     for c in cols:
         by_lower.setdefault(c.lower(), []).append(c)
@@ -95,6 +105,18 @@ def fix_highlight(hc, cols, sql=""):
         r["column"] = resolve(r.get("column"))
     if hc.get("identity_columns"):
         hc["identity_columns"] = [resolve(c) for c in hc["identity_columns"]]
+    for f in cell.get("formats") or []:
+        f["column"] = resolve(f.get("column"))
+    click = (cell.get("interactions") or {}).get("click")
+    if click:
+        click["column"] = resolve(click.get("column"))
+    visual = (cell.get("chart_config") or {}).get("visual")
+    if visual:
+        for role, col in (visual.get("columns") or {}).items():
+            if isinstance(col, list):
+                visual["columns"][role] = [resolve(c) for c in col]
+            else:
+                visual["columns"][role] = resolve(col)
     return sorted(set(changes)), sorted(set(missing))
 
 
@@ -111,7 +133,22 @@ def set_defaults(variables: list, cells: list, overrides: dict):
                                        lambda m: m.group(1) + f"`{value}`", cell["value"])
 
 
-def fill_export(path: Path, tr: dict, outdir, overrides=None):
+def rename_export_cell(cell, renames: dict):
+    """Apply the column renames found for the payload cell to the import file's cell
+    (camelCase: formats keyed by column, interactions.click, chartConfig.visual.columns)."""
+    if not renames:
+        return
+    if isinstance(cell.get("formats"), dict):
+        cell["formats"] = {renames.get(k, k): v for k, v in cell["formats"].items()}
+    click = (cell.get("interactions") or {}).get("click")
+    if click and click.get("column") in renames:
+        click["column"] = renames[click["column"]]
+    cols = ((cell.get("chartConfig") or {}).get("visual") or {}).get("columns") or {}
+    for role, col in cols.items():
+        cols[role] = [renames.get(c, c) for c in col] if isinstance(col, list) else renames.get(col, col)
+
+
+def fill_export(path: Path, tr: dict, outdir, overrides=None, renames=None):
     exp = json.loads(path.read_text())
     filled = 0
     for table in exp.get("data", {}).get("data", []):
@@ -124,6 +161,7 @@ def fill_export(path: Path, tr: dict, outdir, overrides=None):
                     continue
                 cell["value"], done, _ = fill(cell["value"], tr)
                 filled += len(done)
+                rename_export_cell(cell, (renames or {}).get(cell.get("name")))
     out = (outdir or path.parent) / path.name.replace(".export.json", ".translated.export.json")
     out.write_text(json.dumps(exp, indent=1) + "\n")
     print(f"wrote {out} ({filled} placeholders filled)")
@@ -143,10 +181,13 @@ def main() -> None:
     p.add_argument("-o", "--outdir", type=Path)
     a = p.parse_args()
 
+    if a.outdir:
+        a.outdir.mkdir(parents=True, exist_ok=True)
     tr = {k: v for k, v in json.loads(a.translations.read_text()).items() if not k.startswith("_")}
     overrides = dict(s.split("=", 1) for s in a.set)
     failures = 0
     exports = set()
+    renames = {}   # export file -> cell name -> {column: query's column}
     for path in a.apply:
         if path.name.endswith(".translated.apply.json"):
             continue  # an output of an earlier run
@@ -172,12 +213,17 @@ def main() -> None:
                 status = f"ERROR {err}" if err else f"{n} rows"
                 failures += bool(err)
                 print(f"[{path.name}] {cell['name']}: {name}: {status}")
-                changes, missing = fix_highlight(cell.get("highlight_config"), cols, sql)
+                changes, missing = fix_columns(cell, cols, sql)
+                for ch in changes:
+                    old, new = ch.split(" -> ", 1)
+                    renames.setdefault(path.parent / f"{stem}.export.json", {}).setdefault(
+                        cell["name"], {})[old] = new
                 if changes:
-                    print(f"  highlight columns renamed to the query's: {', '.join(changes)}")
+                    print(f"  columns renamed to the query's (highlight, formats, click, panel): {', '.join(changes)}")
                 if missing:
                     failures += 1
-                    print(f"  ERROR highlight rules name columns the query does not return: {', '.join(missing)}")
+                    print(f"  ERROR highlight rules, formats, click or panel roles name columns the query "
+                          f"does not return: {', '.join(missing)}")
                 journal.record("dashboards", "fill translated SQL into a notebook cell",
                                subject=f"dashboard:{stem}",
                                input={"cell": cell["name"], "data_source": name}, output=sql,
@@ -190,7 +236,7 @@ def main() -> None:
         print(f"wrote {out}")
     for e in sorted(exports):
         if e.exists():
-            fill_export(e, tr, a.outdir, overrides)
+            fill_export(e, tr, a.outdir, overrides, renames.get(e))
     sys.exit(1 if failures else 0)
 
 

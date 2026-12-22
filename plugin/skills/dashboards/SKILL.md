@@ -18,6 +18,14 @@ lists every KX component and how it maps, with fidelity and source.
 
 ## 1. Convert
 
+First check the target console: `kdbmig run qsql "SELECT build()"`. QuestDB
+10.3 and later (`--console 10.3`, the default) draws panels: KX gauges,
+bullets, treemaps (KX Heatmap), sankeys, sunbursts, graphs and point maps
+become panels, radars a custom ECharts chart, a single-value KPI text a stat
+tile; grid number formats carry over, and KX selections and click actions
+become click to filter. On 10.2, pass `--console 10.2`: those components
+fall back to tables.
+
 ```
 kdbmig run convert_dashboard <dashboard.json> -o dashboards --check
 ```
@@ -26,11 +34,14 @@ Outputs, named after the input: `<stem>.<n>-<screen>.apply.json` (arguments
 for the QuestDB MCP tool `apply_notebook_state`, one per screen),
 `<stem>.export.json` (console import file), `<stem>.report.md` (every widget
 and data source with its verbatim q, parameters and the gaps). `--check`
-validates against the tool schema (and against the `questdb` skill's example
-notebooks when that skill is installed). Read the report and tell the user
-the gaps: components with no notebook equivalent fall back to tables;
-actions, write-back, notifications and popups are listed only; streaming
-becomes 1 second polling.
+validates against the target console's tool schema (and against the
+`questdb` skill's example notebooks when that skill is installed). Read the
+report and tell the user the gaps: components still without a notebook
+equivalent (3D charts, TreeView, the Trade widget, write-back forms,
+buttons and navigation) fall back to tables or notes; other actions,
+notifications and popups are listed only; streaming becomes 1 second
+polling. Each panel cell's header lists the columns the translation must
+return (a sankey's flow ends, a map's lat and lon).
 
 ## 2. Translate the data sources
 
@@ -58,12 +69,13 @@ It replaces each placeholder, runs every read query with a DECLARE block of
 the notebook variables, and writes `*.translated.apply.json`, and the
 filled console import file `<stem>.translated.export.json` (the untranslated
 `<stem>.export.json` has placeholder cells: never hand that one over). It
-also points highlight rules at the columns each query returns: through the
-SQL's alias (`ex AS "Exch"`) or a match that differs only in case, printed
-as `highlight columns renamed`; a rule naming a column the query does not
-return is an error to fix in the translation. Keep one statement per chart
-query; chart columns must match the column names in the cell header or the
-chart_config must change.
+also points highlight rules, column formats, the click binding and panel
+roles at the columns each query returns: through the SQL's alias
+(`ex AS "Exch"`) or a match that differs only in case, printed as `columns
+renamed to the query's`; a column the query does not return is an error to
+fix in the translation. Keep one statement per chart query; chart columns
+must match the column names in the cell header or the chart_config must
+change.
 
 ## 3. Apply
 
@@ -82,7 +94,9 @@ QuestDB (`http://<kdbmig.json host>`).
   1. `/exit`
   2. In this same folder (local scope is tied to it):
      `claude mcp add --scope local questdb -e CONSOLE_ORIGIN=http://<host> -- <command and args of their existing server, from claude mcp get>`
-     (with none: `npx -y @questdb/mcp-server-questdb@0.5.0`). Write the
+     (with none: `npx -y @questdb/mcp-server-questdb@0.6.0`, the version
+     for the 10.3 and later console; the console's MCP status pill shows the
+     version it expects). Write the
      whole command with every value filled in, ready to paste: the
      command after `--` is required, and a placeholder left in it fails.
   3. `claude --continue`, then open `http://<host>` in the browser.
@@ -92,7 +106,17 @@ QuestDB (`http://<kdbmig.json host>`).
 
 With the QuestDB MCP paired to the console: `create_notebook`, then
 `apply_notebook_state` with each translated payload. Or import the export
-file from the console's tab menu. If the console is opened from a remote
+file from the console's tab menu (it carries panels, formats and click
+bindings, but not highlight rules: apply the payloads when the grids have
+them). Imported tables run the first time their tab is opened. The console
+skips a tab whose label and content match one it already has, open or
+closed: rename the tab in the console, or delete the old one, before
+importing the same file again. A 10.3 payload needs an MCP server that has `set_cell_visual` in its
+tool list (0.6.0); an older one rejects the panel fields, so convert with
+`--console 10.2` or update the server. After applying, open the notebook
+and read each draw cell's `render_report` with `get_cell` (or look at it
+with `get_cell_image`): a panel naming a column the query does not return
+says so there. If the console is opened from a remote
 host, pair through an SSH tunnel to `localhost` (Chrome blocks a public
 page from reaching the MCP bridge on 127.0.0.1).
 

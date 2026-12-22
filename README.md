@@ -546,8 +546,15 @@ kdbmig run fill_translations map.json dashboards/my-dashboard.*.apply.json --set
 
 Layout, charts, tables, variables and refresh convert mechanically; each q
 data source becomes a placeholder the translator fills; the agent applies
-the result to your Web Console. `plugin/skills/dashboards/MAPPING.md` lists
-every KX component and how it maps.
+the result to your Web Console. On QuestDB 10.3 and later the console's
+notebook dashboards take most KX components as they are: gauges, bullets,
+treemaps, sankeys, sunbursts, graphs and point maps become panels, radars a
+custom ECharts chart, a KPI text a stat tile, grid formats carry over, and
+KX selections and click actions become click to filter, which re-runs every
+cell using the clicked variable. For a 10.2 console, `--console 10.2` keeps
+the earlier mapping, where those components fall back to tables.
+`plugin/skills/dashboards/MAPPING.md` lists every KX component and how it
+maps.
 
 ### 7. Clients: what your applications become
 
@@ -689,6 +696,7 @@ Three different schemas, all run through the same generic scripts.
 | Tick replay over QWP, 09:30 to 10:00 | 1,220,923 ticks in 7.4 s from one Python sender; live tables identical to history row by row, in order; materialized views populated |
 | Index variants (posting, `/*+ no_index */`, covering) | 84/84 identical results in all three (`results/index-experiment-table.md`) |
 | KX Dashboards fixture | two notebooks; 10 of 11 cell queries translated and run |
+| KX dashboard with one widget of each component the 10.3 console can draw (`tests/dashboards/panels.kx.json`), on QuestDB 10.4.0 over synthetic data | 14 of 14 translated queries run; every gauge, bullet, treemap, radar, sankey, sunburst, graph, map, stat, horizontal bar, bubble and donut cell drawn, through `apply_notebook_state` and through the import file alike (render reports read back over the QuestDB MCP server 0.6.0); TreeView and the Trade widget stay gaps |
 | Scale: TAQ `small`, one day, 104.3M quotes in 20 sym-sorted files, on one 4 vCPU machine (`results/scale/`) | every column verified; staged in time order in 97 s and loaded in 111 s (the same files loaded sym by sym took 38 minutes). QuestDB-side timings of the plugin's own steps, not a benchmark |
 
 **Synthetic export 1** (`tests/synthetic`): every scalar q type, SQL keyword
@@ -1089,6 +1097,8 @@ uv run --with pyarrow==26.0.1 python3 tests/unit/test_permissions.py
 python3 tests/unit/test_idioms.py
 uv run --with pyarrow==26.0.1 --with numpy==2.5.5 python3 tests/unit/test_shadow_coverage.py
 uv run --with pyarrow==26.0.1 python3 tests/unit/test_time_order.py
+python3 tests/unit/test_fill_translations.py
+python3 tests/unit/test_convert_dashboard.py
 ```
 
 The first decodes and encodes every byte example on KX's serialization
@@ -1120,7 +1130,19 @@ handle, errors, and selection that never takes publishes as queries.
 suite below. The sixth checks the permissions spec (unknown
 principals, group members that are not users, malformed grants), the order
 of the SQL plan, that a filtered table is never granted directly, and how
-entitlements are read (groups expanded, CSV or a Parquet export).
+entitlements are read (groups expanded, CSV or a Parquet export). The
+last two cover dashboards: translated SQL filled into the notebooks, with
+highlight rules, formats, click bindings and panel roles pointed at the
+columns each query returns; and the KX dashboard fixtures converted for the
+10.3 and the 10.2 console, each payload checked against that console's
+`apply_notebook_state` schema and each KX component checked to land on the
+expected panel, chart or fallback.
+
+To see the converted panels draw, seed a throwaway QuestDB 10.3 or later
+(`python3 -I tests/dashboards/seed.py host:port`, which drops and recreates
+its own tables), convert `tests/dashboards/panels.kx.json`, fill it with
+`tests/dashboards/panels.translations.json`, and apply it through the
+QuestDB MCP server or import the translated file in the console.
 
 ### Permissions on QuestDB Enterprise
 
@@ -1171,6 +1193,7 @@ for them.
 | `plugin/scripts/` | `capture` (and `q/kdbmig_capture.q`), `workload` (and `q/kdbmig_listen.q`), `assess`, `stage`, `load`, `verify_load`, `idioms`, `harness`, `qsql`, `qpy`, `replay`, `bridge`, `shadow`, `convert_dashboard`, `fill_translations`, `permissions`, `export_schema`, `cleanup`, and the `kdbmig/` library (`subscribe.py` replaces a tickerplant subscriber) |
 | `.claude-plugin/marketplace.json` | Marketplace entry for installing from this repository |
 | `tests/synthetic/`, `tests/schema2/` | Fixture generators, blind translations, end to end runners |
+| `tests/dashboards/` | A KX dashboard with one widget per component the 10.3 console draws as a panel, its translations, and a seed for a throwaway QuestDB |
 | `tests/capture/` | Stand-in kdb+ over IPC and the end to end run from capture |
 | `tests/bridge/` | Stand-in tickerplant and the bridge end to end, with a refill |
 | `tests/peachq/` | A q estate (HDB with logins and an access handler, tickerplant) run on PeachQ, and the plugin end to end against it |
@@ -1268,16 +1291,19 @@ for them.
   certificate; a self-signed certificate used as its own CA is
   rejected (`CaUsedAsEndEntity`), so demo boxes with one use
   `tls_verify=unsafe_off`.
-- Dashboards: no equivalent for actions, write-back forms, notifications,
-  popups; streaming becomes 1 second polling; several component types fall
-  back to tables. A draft Web Console pull request (questdb/ui #635, notebook
-  dashboards) adds components (gauge, bullet, treemap, sunburst, Sankey,
-  graph, map, order book, stat tiles), custom ECharts charts, column formats
-  and click-to-variable interactions, which would map most of those
-  component types and selections. The mapping is drafted in
-  `plugin/skills/dashboards/MAPPING.md` ("Pending"); the converter adopts it
-  once the PR merges. Write-back, buttons and navigation, notifications,
-  popups, 3D charts and push streaming stay gaps.
+- Dashboards: on the 10.3 and later console, gauges, bullets, treemaps,
+  sankeys, sunbursts, graphs, point maps, radars and KPI texts convert to
+  panels or custom charts, and selections and click actions to click to
+  filter (one binding per cell). Some of those mappings are inferences the
+  report flags: KX documents no flow ends for Sankey and no ring columns for
+  Sunburst, so they come from the data source's column order; a Graph's
+  node labels and selections are dropped. Still no equivalent for 3D
+  charts, TreeView, the Trade widget, write-back forms, buttons and
+  navigation, `nav` and `url` actions, range selections (a drag on a chart
+  zooms it without setting a variable), notifications, popups, themes and
+  JavaScript formatters; streaming becomes 1 second polling. On a 10.2
+  console the panel components fall back to tables. The import file does not
+  carry highlight rules (the apply payloads do).
 - Performance: QuestDB timings exist only QuestDB against QuestDB (index
   variants). No kdb+ performance comparison has been made or will be
   published from this work.

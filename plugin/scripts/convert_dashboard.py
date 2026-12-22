@@ -21,8 +21,13 @@ the kdb-to-questdb skill translates it and the harness validates it.
 KX facts come from the KX Dashboards skills in vendor/kx-skills
 (KxSystems/kx-skills, Apache 2.0, copyright KX); see MAPPING.md for sources.
 
+Two targets: the Web Console of QuestDB 10.3 and later (the default), whose
+notebooks have panels (gauge, treemap, map, ...), custom ECharts charts,
+column formats and click to filter; and the 10.2 console (--console 10.2),
+where those KX components fall back to tables.
+
 Usage:
-  convert.py INPUT.json [-o OUTDIR] [--check] [--examples DIR]
+  convert.py INPUT.json [-o OUTDIR] [--console 10.3|10.2] [--check] [--examples DIR]
 """
 
 import argparse
@@ -149,6 +154,42 @@ GAP_ADVICE = {
     "Button": "Buttons trigger actions; notebooks have no actions. Use variables and per-cell refresh.",
     "TextToSpeech": "No audio output in notebooks.",
 }
+# The 10.3+ console (questdb/ui #635, notebook dashboards) has panels, custom ECharts
+# charts, column formats and click to filter; these replace the fallbacks above.
+PANEL_REGISTRY = {
+    "Gauge":      ("sql cell, draw mode, gauge or bullet panel", "direct"),
+    "Heatmap":    ("sql cell, draw mode, treemap panel", "direct"),
+    "Radar":      ("sql cell, draw mode, custom ECharts radar", "partial"),
+    "Sankey":     ("sql cell, draw mode, sankey panel", "partial"),
+    "Sunburst":   ("sql cell, draw mode, sunburst panel", "partial"),
+    "Graph":      ("sql cell, draw mode, graph panel on the edges", "partial"),
+    "OfflineMap": ("sql cell, draw mode, world map panel (points)", "partial"),
+    "QuadMap":    ("sql cell, draw mode, world map panel (points)", "partial"),
+}
+PANEL_ADVICE = {
+    "GeoMap": "Its point layers are not documented in kx-skills; rebuild as a world map panel (visual map, points: lat, lon) by hand. No street tiles or satellite view.",
+    "TreeView": "Shown as a table; a custom ECharts tree needs one path column per level, built in SQL with one self-join per level.",
+    "Contour": "Shown as a table; the custom ECharts series contour can draw it by hand.",
+    "ChartVega": "Vega-lite spec not portable; shown as a table. Rewrite it as a custom ECharts option by hand.",
+    "Radar": "Shown as a table.",
+    "Trade": "Order book widget with its own kdb+ connection and no data source. Rebuild as an orderBook panel (price, size, side columns from one query).",
+    "OfflineMap": "No point or circle layer with lat/lng columns; shown as a table.",
+    "QuadMap": "No point layer with lat/lng coordinates; shown as a table.",
+}
+VISUAL_TYPES = ["stat", "gauge", "bullet", "orderBook", "stateTimeline", "uptime", "treemap", "sunburst",
+                "graph", "sankey", "chord", "map", "liquidityHeatmap", "volumeProfile", "footprint", "planTree"]
+VISUAL_ROLES = ["value", "label", "caption", "change", "target", "time", "end", "lane", "state", "from", "to",
+                "lat", "lon", "group", "region", "price", "size", "buy", "sell", "text", "path", "sparkline",
+                "line", "open", "high", "low", "close"]
+TONES = HUES + ["positive", "negative", "warning", "info", "accent", "neutral", "muted"] + \
+    [f"series{i}" for i in range(1, 9)]
+FORMAT_KINDS = ["number", "percent", "price", "bytes", "duration", "text"]
+# apply_notebook_state keys added by the 10.3 console (questdb/ui src/consts/shared-definitions.json)
+QUERY_MODERN = ["heatmap", "color_scale", "series_colors", "category_colors", "role_colors", "band", "range",
+                "box", "percent_stack", "pie_shape", "scatter"]
+VISUAL_OPTIONS = ["min", "max", "animate_digits", "state_mappings", "source", "order_book", "footprint_trades",
+                  "price_interval", "map_mode", "color_scale", "point_color", "base_color", "category_colors",
+                  "bar_colors", "stat_series"]
 
 
 def die(msg):
@@ -443,8 +484,10 @@ def make_var_names(paths):
 
 # ---------------------------------------------------------------- converter
 class Converter:
-    def __init__(self, dash, source_name):
+    def __init__(self, dash, source_name, console="10.3"):
         self.d = dash
+        self.console = console
+        self.modern = console != "10.2"   # panels, formats, click to filter (10.3+ console)
         self.source_name = source_name
         self.data = dash.get("data") or {}
         self.vs_nodes = OrderedDict(flatten_viewstate(dash.get("viewState") or {}))
@@ -681,6 +724,8 @@ class Converter:
     # ---------------- report entries
     def widget_entry(self, w, comp, kind, item, notes=None, cell=None, fidelity=None):
         reg = REGISTRY.get(kind, ("none; " + ("table" if walk_refs(comp, "data") else "note"), "none", None))
+        if isinstance(cell, dict) and cell.get("_equiv"):
+            reg = (cell["_equiv"][0], cell["_equiv"][1], reg[2])
         lay = (w or {}).get("layout") or {}
         e = OrderedDict()
         e["widget_id"] = (w or {}).get("id")
@@ -700,12 +745,104 @@ class Converter:
         return e
 
     # ---------------- cells
-    def new_cell(self, name, value, ctype="sql", mode=None, chart=None, hl=None, refresh=None, kind="table"):
+    def new_cell(self, name, value, ctype="sql", mode=None, chart=None, hl=None, refresh=None, kind="table",
+                 formats=None, click=None):
+        """A cell with every apply_notebook_state key; build_notebook drops the 10.3 keys for 10.2."""
         return OrderedDict(
             id=None, name=(name or None) and name[:100], value=value, preserve_value=None, type=ctype,
             mode=mode, auto_refresh=refresh, editor_height=None, result_height=None,
             view=None if ctype == "markdown" else "result", chart_config=chart, grid=None,
-            highlight_config=hl, _kind=kind)
+            highlight_config=hl, formats=formats or None,
+            interactions=OrderedDict(click=click) if click else None, _kind=kind)
+
+    # ---------------- chart_config builders (every key of the 10.3 schema; trimmed for 10.2)
+    @staticmethod
+    def query_conf(ctype, y_columns=None, ohlc=None, partition_by_column=None, axis=None, name=None, **extra):
+        q = OrderedDict(type=ctype, y_columns=y_columns, ohlc=ohlc, partition_by_column=partition_by_column,
+                        axis=axis, enabled=None, name=name)
+        for k in QUERY_MODERN:
+            q[k] = extra.get(k)
+        return q
+
+    @staticmethod
+    def chart_conf(x_column=None, queries=None, right_axis=None, visual=None, custom=None, horizontal=None,
+                   left_axis=None):
+        cc = OrderedDict(x_column=x_column, queries=queries if queries is not None else [], right_axis=right_axis,
+                         visual=visual, custom_option_json=custom, horizontal=horizontal,
+                         scatter_color_scales=None, references=None, single_query=None)
+        if left_axis:
+            cc["left_axis"] = left_axis
+        return cc
+
+    @staticmethod
+    def visual_conf(vtype, columns, **opts):
+        cols = OrderedDict((r, None) for r in VISUAL_ROLES)
+        cols.update(columns)
+        v = OrderedDict(type=vtype, columns=cols)
+        for k in VISUAL_OPTIONS:
+            v[k] = opts.get(k)
+        return v
+
+    def panel_cell(self, title, ds, vtype, columns, role, notes, equiv, formats=None, click=None, **opts):
+        """A draw-mode cell showing a 10.3 panel over the first statement of one data source."""
+        info = self.ds_info(ds)
+        missing = [f"{r}" for r, c in columns.items() if c is None and r in ("value", "from", "to", "lat", "lon")]
+        if missing:
+            notes.append(f"panel roles {missing} not found in the KX settings; set them after translation")
+        want = []
+        for r, c in columns.items():
+            for col in (c if isinstance(c, list) else [c]):
+                if col and col not in want:
+                    want.append(col)
+        if want:
+            notes.append(f"{vtype} panel reads columns {want}: the translation must return them")
+            if info.get("columns") and not set(want) <= set(info["columns"]):
+                notes.append(f"columns {sorted(set(want) - set(info['columns']))} are not in the data source's "
+                             "column list")
+        chart = self.chart_conf(visual=self.visual_conf(vtype, columns, **opts))
+        cell = self.new_cell(title, self.placeholder(ds, role=role), mode="draw", chart=chart,
+                             refresh=self.refresh_for([ds]), kind="chart", formats=formats, click=click)
+        cell["_equiv"] = equiv
+        return cell
+
+    def click_for(self, vs_ref, column, notes, what):
+        """A click interaction that sets the variable of a KX ViewState from a column."""
+        if not (self.modern and is_ref(vs_ref, "viewstate") and vs_ref.get("value")):
+            return None
+        var = self.var_names.get(vs_ref["value"])
+        if not var:
+            return None
+        if not column:
+            notes.append(f"{what} publishes to ViewState {vs_ref['value']}, but the column is not named: "
+                         "set the click column by hand")
+            return None
+        notes.append(f"{what}: a click sets @{var} from column {column} (click to filter)")
+        return OrderedDict(variable=var, column=column)
+
+    def format_from_kx(self, column, fmt, notes, thresholds=None, base_tone=None):
+        """A 10.3 column format from KX Format/Precision/Prefix/Suffix (gauge, grid)."""
+        if not (self.modern and column):
+            return None
+        fmt = fmt or {}
+        kind = {"Number": "number", "Formatted Number": "number", "Smart Number": "number",
+                "Percentage": "percent", "General": None}.get(fmt.get("Format"), None)
+        f = OrderedDict(column=column, kind=kind, decimals=None, compact=None, prefix=None, suffix=None,
+                        thresholds=thresholds or None, base_tone=base_tone, sign_tone=None, visual=None)
+        if fmt.get("Format") in ("Number", "Formatted Number", "Smart Number", "Percentage") and \
+                isinstance(fmt.get("Precision"), (int, float)):
+            f["decimals"] = int(fmt["Precision"])
+        if fmt.get("Format") == "Smart Number":
+            f["compact"] = True
+        if fmt.get("Format") == "Percentage":
+            notes.append(f"column {column}: KX Percentage format shown as percent, which expects a fraction "
+                         "(0.05 = 5%) (inferred: check the KX values are fractions)")
+        for k in ("Prefix", "Suffix"):
+            if fmt.get(k):
+                f[k.lower()] = str(fmt[k])[:16]
+        if all(f[k] is None for k in ("kind", "decimals", "compact", "prefix", "suffix", "thresholds",
+                                      "base_tone")):
+            return None
+        return f
 
     def chartgl_cell(self, comp, title, notes):
         o = comp.get("options") or {}
@@ -721,6 +858,8 @@ class Converter:
         first_y = yaxes[0] if yaxes else {}
         groups = OrderedDict()
         x_cols = []
+        horizontal = []
+        click = None
         for L in layers:
             t = L.get("_Type")
             ax = axis_of(L)
@@ -738,7 +877,10 @@ class Converter:
             elif t == "Bar":
                 nt = "stackedBar" if stacked else "bar"
                 if (L.get("Bars") or {}).get("BarOrientation") == "Horizontal":
-                    notes.append(f"layer {name}: horizontal bars drawn vertical")
+                    if self.modern:
+                        horizontal.append(name)
+                    else:
+                        notes.append(f"layer {name}: horizontal bars drawn vertical")
             elif t == "Waterfall":
                 nt = "bar"
                 notes.append(f"layer {name}: Waterfall drawn as plain bars; compute running totals in SQL if needed")
@@ -746,7 +888,10 @@ class Converter:
                 nt = "scatter"
                 rd = (L.get("Bubbles") or {}).get("RadiusData")
                 if rd and rd != "Fixed Size":
-                    notes.append(f"layer {name}: bubble radius column {rd!r} dropped (scatter)")
+                    if self.modern:
+                        notes.append(f"layer {name}: bubble radius column {rd!r} sizes the scatter points")
+                    else:
+                        notes.append(f"layer {name}: bubble radius column {rd!r} dropped (scatter)")
             elif t == "Candlestick":
                 nt = "candlestick"
             else:
@@ -765,11 +910,15 @@ class Converter:
                 notes.append(f"layer {name}: ColorData {part!r} mapped to partition_by_column (inferred)")
             else:
                 part = None
-            key = (ds, nt, side, part)
+            size = None
+            if t == "Bubble" and self.modern:
+                rd = (L.get("Bubbles") or {}).get("RadiusData")
+                size = rd if rd and rd != "Fixed Size" else None
+            key = (ds, nt, side, part, size)
             g = groups.get(key)
             if g is None:
                 g = groups[key] = OrderedDict(ds=ds, type=nt, axis=side, names=[], y=[], wildcard=False,
-                                              ohlc=None, part=part)
+                                              ohlc=None, part=part, size=size)
             if name:
                 g["names"].append(name)
             if nt == "candlestick":
@@ -789,7 +938,11 @@ class Converter:
                 elif y not in g["y"]:
                     g["y"].append(y)
             if L.get("Actions"):
-                self.note_actions(L.get("Actions"), title)
+                left = L.get("Actions")
+                if click is None:
+                    click, left = self.click_from_actions(left, notes, f"layer {name}")
+                if left:
+                    self.note_actions(left, title)
             if L.get("HighlightRules"):
                 notes.append(f"layer {name}: {len(L['HighlightRules'])} point highlight rule(s) not carried (charts have none)")
         if o.get("OverrideRules"):
@@ -807,34 +960,62 @@ class Converter:
                     g["type"] = new
         queries, stmts = [], []
         for g in glist:
-            q = OrderedDict(type=g["type"],
-                            y_columns=None if (g["type"] == "candlestick" or g["wildcard"]) else list(g["y"]),
-                            ohlc=g["ohlc"], partition_by_column=g["part"], axis=g["axis"], enabled=None,
-                            name=" / ".join(g["names"]) or None)
+            q = self.query_conf(g["type"],
+                                y_columns=None if (g["type"] == "candlestick" or g["wildcard"]) else list(g["y"]),
+                                ohlc=g["ohlc"], partition_by_column=g["part"], axis=g["axis"],
+                                name=" / ".join(g["names"]) or None,
+                                scatter=OrderedDict(size=g["size"], color=None) if g["size"] else None)
             queries.append(q)
             stmts.append(self.placeholder(g["ds"], role=f"{g['type']} series {q['name'] or ''}".strip()))
+
+        def num(v):
+            try:
+                return float(v)
+            except (TypeError, ValueError):
+                return None
         right_axis = None
         if any(g["axis"] == "right" for g in glist):
             rax = next((a for a in yaxes if a.get("Position") == "Right"), {})
             t = rax.get("Title") or {}
             rng = rax.get("Range") or {}
-
-            def num(v):
-                try:
-                    return float(v)
-                except (TypeError, ValueError):
-                    return None
             rnames = [n for g in glist if g["axis"] == "right" for n in g["names"]]
             right_axis = OrderedDict(name=(t.get("LabelString") or " / ".join(rnames) or "Right axis"),
                                      min=num(rng.get("Min")) if rng.get("UseMinMax") else None,
                                      max=num(rng.get("Max")) if rng.get("UseMinMax") else None)
-        if (first_y.get("Range") or {}).get("UseMinMax"):
-            notes.append("left axis min/max not carried (apply_notebook_state has right_axis only)")
+        left_axis = None
+        lrng = first_y.get("Range") or {}
+        if lrng.get("UseMinMax"):
+            if self.modern:
+                left_axis = OrderedDict(name=(first_y.get("Title") or {}).get("LabelString") or None,
+                                        min=num(lrng.get("Min")), max=num(lrng.get("Max")))
+            else:
+                notes.append("left axis min/max not carried (the 10.2 apply_notebook_state has right_axis only)")
         if any(a.get("Type") == "Logarithmic" for a in yaxes):
             notes.append("logarithmic axis drawn linear")
-        chart = OrderedDict(x_column=x_cols[0] if x_cols else None, queries=queries, right_axis=right_axis)
+        horiz = None
+        if horizontal:
+            if all(g["type"] in ("bar", "stackedBar") for g in glist):
+                horiz = True
+            else:
+                notes.append(f"layers {horizontal}: horizontal bars drawn vertical (the chart mixes bars with "
+                             "other series)")
+        chart = self.chart_conf(x_column=x_cols[0] if x_cols else None, queries=queries, right_axis=right_axis,
+                                horizontal=horiz, left_axis=left_axis)
         refresh = self.refresh_for([g["ds"] for g in glist])
-        return self.new_cell(title, ";\n".join(stmts), mode="draw", chart=chart, refresh=refresh, kind="chart")
+        return self.new_cell(title, ";\n".join(stmts), mode="draw", chart=chart, refresh=refresh, kind="chart",
+                             click=click)
+
+    def click_from_actions(self, actions, notes, what):
+        """KX `map` actions on Click write a column of the clicked item into a ViewState: the 10.3
+        console's click to filter. Returns (click or None, actions left to report as gaps)."""
+        if not self.modern:
+            return None, actions
+        for i, a in enumerate(actions or []):
+            if a.get("_Type") == "map" and a.get("Trigger", "Click") == "Click" and is_ref(a.get("Target"), "viewstate"):
+                c = self.click_for(a["Target"], a.get("Current"), notes, f"{what} map action")
+                if c:
+                    return c, [x for j, x in enumerate(actions) if j != i]
+        return None, actions
 
     def note_actions(self, actions, where):
         for a in actions:
@@ -942,10 +1123,22 @@ class Converter:
         hidden = [c["Field"] for c in cols if c.get("Hidden")]
         if hidden:
             notes.append("hidden columns (leave out of the SELECT): " + ", ".join(hidden))
-        fmts = [f"{c['Field']}={c.get('Format')}/{c.get('Precision')}" for c in cols
-                if c.get("Format") not in (None, "General")]
-        if fmts:
-            notes.append("number/date formats not carried (round or cast in SQL): " + ", ".join(fmts))
+        formats, unformatted = [], []
+        for c in cols:
+            if c.get("Format") in (None, "General") or not c.get("Field") or c.get("Field") == "*":
+                continue
+            f = self.format_from_kx(c["Field"], {"Format": c.get("Format"), "Precision": c.get("Precision"),
+                                                 "Prefix": c.get("Prefix"), "Suffix": c.get("Suffix")}, notes)
+            if f and f["kind"]:
+                formats.append(f)
+            else:
+                unformatted.append(f"{c['Field']}={c.get('Format')}/{c.get('Precision')}")
+        if formats:
+            notes.append("column formats: " + ", ".join(
+                f"{f['column']} {f['kind']}" + (f"/{f['decimals']}" if f["decimals"] is not None else "")
+                + (" compact" if f["compact"] else "") for f in formats))
+        if unformatted:
+            notes.append("number/date formats not carried (round or cast in SQL): " + ", ".join(unformatted))
         footers = [f"{c['Field']}:{c['Footer']}" for c in cols if c.get("Footer") not in (None, "None")]
         if footers:
             notes.append("footer aggregates not carried: " + ", ".join(footers))
@@ -957,17 +1150,26 @@ class Converter:
         if o.get("GroupingConfiguration"):
             notes.append("row grouping not carried; use GROUP BY in SQL")
         sel = o.get("Selection") or {}
-        if sel.get("Actions"):
-            self.note_actions(sel["Actions"], title)
+        click = None
         if is_ref(sel.get("SelectedValue"), "viewstate"):
-            notes.append(f"row selection published to ViewState {sel['SelectedValue']['value']}: no equivalent")
-            self.gaps.append(OrderedDict(item="Datagrid selection to ViewState", where=title,
-                                         fallback="set the variable by hand"))
+            click = self.click_for(sel["SelectedValue"], sel.get("SelectedField") or sel.get("RowSelectionColumn"),
+                                   notes, "row selection")
+            if not click:
+                notes.append(f"row selection published to ViewState {sel['SelectedValue']['value']}: no equivalent")
+                self.gaps.append(OrderedDict(item="Datagrid selection to ViewState", where=title,
+                                             fallback="set the variable by hand"))
+        if sel.get("Actions"):
+            left = sel["Actions"]
+            if click is None:
+                click, left = self.click_from_actions(left, notes, "row click")
+            if left:
+                self.note_actions(left, title)
         hl = self.highlight_from_datagrid(comp, notes) if kind == "Datagrid" else None
         if kind == "Datatable":
             notes.append("pivot attributes (rows, columns, values) move into the translated SQL (PIVOT)")
         refresh = self.refresh_for([ds])
-        return self.new_cell(title, self.placeholder(ds, role="table"), mode="run", hl=hl, refresh=refresh)
+        return self.new_cell(title, self.placeholder(ds, role="table"), mode="run", hl=hl, refresh=refresh,
+                             formats=formats, click=click)
 
     def pie_cell(self, comp, title, notes):
         b = basics(comp)
@@ -979,18 +1181,30 @@ class Converter:
         if len(layers) > 1:
             notes.append(f"{len(layers)} concentric rings; only the first is drawn")
         seg = layers[0].get("Segment") if layers else None
+        shape = None
         if (dset.get("DonutRatio") or 0) > 0:
-            notes.append("donut hole not carried (pie)")
-        if is_ref(b.get("Selected"), "viewstate") or is_ref(b.get("Focus"), "viewstate"):
+            if self.modern:
+                shape = "donut"
+            else:
+                notes.append("donut hole not carried (pie)")
+        click = None
+        for k in ("Selected", "Focus"):
+            if click is None and is_ref(b.get(k), "viewstate"):
+                click = self.click_for(b[k], dset.get("Label"), notes, f"segment {k.lower()}")
+        if click is None and (is_ref(b.get("Selected"), "viewstate") or is_ref(b.get("Focus"), "viewstate")):
             notes.append("segment click to ViewState not carried")
             self.gaps.append(OrderedDict(item="Pie selection to ViewState", where=title, fallback="set the variable by hand"))
         if b.get("Actions"):
-            self.note_actions(b["Actions"], title)
-        q = OrderedDict(type="pie", y_columns=[seg] if seg else None, ohlc=None, partition_by_column=None,
-                        axis=None, enabled=None, name=(layers[0].get("Display") or None) if layers else None)
-        chart = OrderedDict(x_column=dset.get("Label"), queries=[q], right_axis=None)
+            left = b["Actions"]
+            if click is None:
+                click, left = self.click_from_actions(left, notes, "segment click")
+            if left:
+                self.note_actions(left, title)
+        q = self.query_conf("pie", y_columns=[seg] if seg else None,
+                            name=(layers[0].get("Display") or None) if layers else None, pie_shape=shape)
+        chart = self.chart_conf(x_column=dset.get("Label"), queries=[q])
         return self.new_cell(title, self.placeholder(ds, role="pie"), mode="draw", chart=chart,
-                             refresh=self.refresh_for([ds]), kind="chart")
+                             refresh=self.refresh_for([ds]), kind="chart", click=click)
 
     def generic_chart_cell(self, comp, title, notes, ctype):
         refs = walk_refs(comp, "data")
@@ -999,15 +1213,12 @@ class Converter:
         if len(refs) > 1:
             notes.append(f"several data sources {refs}; only the first is charted")
         if ctype == "candlestick":
-            q = OrderedDict(type="candlestick", y_columns=None,
-                            ohlc=OrderedDict(open="open", high="high", low="low", close="close"),
-                            partition_by_column=None, axis=None, enabled=None, name=None)
+            q = self.query_conf("candlestick", ohlc=OrderedDict(open="open", high="high", low="low", close="close"))
             notes.append("ohlc column names guessed as open/high/low/close (inferred); fix after translation")
         else:
-            q = OrderedDict(type=ctype, y_columns=None, ohlc=None, partition_by_column=None, axis=None,
-                            enabled=None, name=None)
+            q = self.query_conf(ctype)
             notes.append("layer schema not documented in kx-skills; drawn as a line of all numeric columns (inferred)")
-        chart = OrderedDict(x_column=None, queries=[q], right_axis=None)
+        chart = self.chart_conf(queries=[q])
         return self.new_cell(title, self.placeholder(refs[0], role=ctype), mode="draw", chart=chart,
                              refresh=self.refresh_for([refs[0]]), kind="chart")
 
@@ -1019,6 +1230,21 @@ class Converter:
                      if not v.startswith("this") and v in self.vs_nodes]
         for v in vs_in_tpl:
             self.mark_vs(v)
+        if tpl and ds and self.modern:
+            cols = []
+            for c in re.findall(r"\{\{\s*this\.0\.([A-Za-z_]\w*)\s*\}\}", tpl):
+                if c not in cols:
+                    cols.append(c)
+            if len(cols) == 1:
+                caption = html.unescape(re.sub(r"<[^>]+>", " ", re.sub(r"\{\{[^}]*\}\}", " ", tpl)))
+                caption = re.sub(r"\s+", " ", caption).strip(" :|-") or None
+                notes.append(f"single-value KPI: stat panel on column {cols[0]}; template: " + tpl)
+                if caption:
+                    notes.append(f"template text {caption!r} is not shown: a stat caption comes from a column, so "
+                                 "return it as a constant column and map it to caption if it is needed")
+                cell = self.panel_cell(title or "KPI", ds, "stat", {"value": cols[0]}, "stat (first row)", notes,
+                                       ("sql cell, draw mode, stat panel", "partial"))
+                return cell, "partial"
         if tpl and ds:
             notes.append("data-bound Handlebars template shown as a run-mode table of the first row; template: " + tpl)
             cell = self.new_cell(title or "KPI", self.placeholder(ds, role="KPI (first row)"), mode="run",
@@ -1037,9 +1263,211 @@ class Converter:
         return self.new_cell(title or (head.group(1).strip() if head else "Text"), md or " ",
                              ctype="markdown", kind="markdown"), "direct"
 
+    # ---------------- 10.3 panels for KX components that were gaps on 10.2
+    def panel_for(self, comp, kind, title, notes):
+        """A panel or custom chart cell for a KX component, or None to fall back to gap_cell."""
+        if not self.modern or kind not in PANEL_REGISTRY:
+            return None
+        b = basics(comp)
+        o = comp.get("options") or {}
+        equiv = PANEL_REGISTRY[kind]
+        ds = b.get("Data", {}).get("value") if is_ref(b.get("Data"), "data") else None
+        title = title or kind
+        if kind == "Gauge" and ds:
+            return self.gauge_panel(comp, b, o, ds, title, notes, equiv)
+        if kind == "Heatmap" and ds:
+            layer = next((L for L in (o.get("Data") or []) if isinstance(L, dict)), {})
+            if len(o.get("Data") or []) > 1:
+                notes.append(f"{len(o['Data'])} layers; the treemap draws the first")
+            group = o.get("GroupBy") or {}
+            path = [c for c in ([group.get("GroupByColumns")] if group.get("UseGroupBy") else []) + [layer.get("Column")]
+                    if c]
+            pal = o.get("ColorPalette") or {}
+            change, formats = None, None
+            if pal.get("ColorType") in ("Scaled", "Gradient", "Gradient Percentage") and layer.get("Color"):
+                change = layer["Color"]
+                formats = [OrderedDict(column=change, kind=None, decimals=None, compact=None, prefix=None,
+                                       suffix=None, thresholds=None, base_tone=None, sign_tone=True, visual=None)]
+                notes.append(f"KX {pal.get('ColorType')} colouring on {change}: tiles coloured by sign "
+                             "(green up, red down) (inferred)")
+            elif pal.get("ColorType"):
+                notes.append(f"KX {pal.get('ColorType')} colouring not carried; tiles use the group palette")
+            if (o.get("NodeLabel") or {}).get("customLabel"):
+                notes.append("custom node label template not carried: " + o["NodeLabel"]["customLabel"])
+            click = self.click_for(b.get("Selected"), b.get("SelectedAttr") or layer.get("Column"), notes,
+                                   "tile selection")
+            if b.get("Actions"):
+                left = b["Actions"]
+                if click is None:
+                    click, left = self.click_from_actions(left, notes, "tile click")
+                if left:
+                    self.note_actions(left, title)
+            return self.panel_cell(title, ds, "treemap", {"path": path or None, "value": layer.get("Size"),
+                                                          "change": change},
+                                   "treemap", notes, equiv, formats=formats, click=click)
+        if kind == "Radar" and ds:
+            return self.radar_chart(comp, o, ds, title, notes, equiv)
+        if kind == "Sankey" and ds:
+            agg = o.get("AggregateColumn") or b.get("AggregateColumn")
+            cols = [c for c in (self.ds_info(ds).get("columns") or []) if c != agg]
+            if len(cols) >= 2:
+                src, dst = cols[0], cols[1]
+                notes.append(f"flow ends {src} -> {dst}: the first two columns of the data source (inferred: KX "
+                             "documents no source or target fields)")
+            else:
+                src, dst = "source", "target"
+                notes.append("KX documents no source or target fields: the translation must return the flow ends "
+                             "as columns source and target")
+            if not agg:
+                notes.append("no AggregateColumn: the translation must return the flow size as column value")
+            return self.panel_cell(title, ds, "sankey", {"from": src, "to": dst, "value": agg or "value"},
+                                   "sankey", notes, equiv)
+        if kind == "Sunburst" and ds:
+            cols = self.ds_info(ds).get("columns") or []
+            if len(cols) >= 2:
+                path, value = cols[:-1], cols[-1]
+                notes.append(f"rings {path}, sizes from {value}: the data source columns in order, the last one "
+                             "numeric (inferred)")
+            else:
+                path, value = None, None
+                notes.append("the data source lists no columns: set path (ring columns, inner first) and value "
+                             "after translation")
+            click = self.click_for(b.get("Selected"), path[-1] if path else None, notes, "sector selection")
+            return self.panel_cell(title, ds, "sunburst", {"path": path, "value": value}, "sunburst", notes,
+                                   equiv, click=click)
+        if kind == "Graph":
+            data = o.get("Data") or {}
+            edges = data.get("Edges", {}).get("value") if is_ref(data.get("Edges"), "data") else None
+            if not edges:
+                return None
+            if is_ref(data.get("Nodes"), "data"):
+                self.ds_info(data["Nodes"]["value"])["used_by"].append(f"Graph {title} (node labels, not drawn)")
+                notes.append(f"node source {data['Nodes']['value']!r} not drawn: nodes are named by their id; "
+                             "join the labels into the edges query if they matter")
+            if is_ref(b.get("Selected"), "viewstate") or is_ref(b.get("SelectedEdge"), "viewstate"):
+                notes.append("node and edge selection not carried: a click on a node has no single column")
+                self.gaps.append(OrderedDict(item="Graph selection to ViewState", where=title,
+                                             fallback="set the variable by hand"))
+            notes.append("edge columns from and to as KX documents; edges are weighted by column weight: return "
+                         "1 per edge (or a count) as weight")
+            return self.panel_cell(title, edges, "graph", {"from": "from", "to": "to", "value": "weight"},
+                                   "graph edges", notes, equiv)
+        if kind in ("OfflineMap", "QuadMap"):
+            return self.map_panel(comp, kind, o, title, notes, equiv)
+        return None
+
+    def gauge_panel(self, comp, b, o, ds, title, notes, equiv):
+        ct = b.get("ChartType") or {}
+        if not isinstance(ct, dict):
+            ct = {}
+
+        def num(v):
+            try:
+                return float(v)
+            except (TypeError, ValueError):
+                return None
+        if ct.get("_Type") == "Bullet":
+            if ct.get("Transposed") is False:
+                notes.append("vertical bullet bars drawn horizontal")
+            base = hex_to_hue(ct.get("ProgressColor"))
+            fmt = self.format_from_kx(ct.get("ProgressData"), o.get("Format"), notes)
+            if b.get("HighlightRules"):
+                notes.append("bullet background bands not carried; add thresholds to the value format by hand")
+            return self.panel_cell(title, ds, "bullet",
+                                   {"label": ct.get("AxisData") or None, "value": ct.get("ProgressData") or None,
+                                    "target": ct.get("Target") or None},
+                                   "bullet", notes, ("sql cell, draw mode, bullet panel", "direct"),
+                                   formats=[fmt] if fmt else None, min=num(ct.get("Min")), max=num(ct.get("Max")),
+                                   base_color=base)
+        col = ct.get("DataColumn") or None
+        rules = []
+        for r in b.get("HighlightRules") or []:
+            v = num(r.get("RuleValue"))
+            if v is not None:
+                rules.append((v, hex_to_hue(r.get("RuleColor")), r.get("RuleOperation")))
+        rules.sort(key=lambda x: x[0])
+        thresholds, base_tone = None, None
+        if rules:
+            # KX: a value below rule i's value takes rule i's colour (kx-gauge "Highlight Rules"). The
+            # console: a value at or above a threshold takes its tone, below the first the base tone.
+            base_tone = rules[0][1]
+            thresholds = [OrderedDict(value=rules[i][0], tone=rules[i + 1][1]) for i in range(len(rules) - 1)]
+            top = hex_to_hue(ct.get("Color"))
+            if top:
+                thresholds.append(OrderedDict(value=rules[-1][0], tone=top))
+            thresholds = [t for t in thresholds if t["tone"]] or None
+            notes.append("highlight rules became colour bands (format thresholds)"
+                         + ("; '<=' rules are approximated: a value equal to the rule value takes the next band"
+                            if any(r[2] == "<=" for r in rules) else ""))
+            if ct.get("ShowProgress", True):
+                notes.append("KX hides the rule colours while ShowProgress is on; the gauge shows them")
+        fmt = self.format_from_kx(col, o.get("Format"), notes, thresholds=thresholds, base_tone=base_tone)
+        return self.panel_cell(title, ds, "gauge", {"value": col}, "gauge (first row)", notes,
+                               ("sql cell, draw mode, gauge panel", "direct"), formats=[fmt] if fmt else None,
+                               min=num(ct.get("Min")), max=num(ct.get("Max")), base_color=hex_to_hue(ct.get("Color")))
+
+    def radar_chart(self, comp, o, ds, title, notes, equiv):
+        dset = o.get("DataSet") or {}
+        axis = dset.get("Radar")
+        layers = [L for L in (dset.get("Layers") or []) if isinstance(L, dict)]
+        cols = [(L.get("Display") or L.get("Data"), L.get("Data")) for L in layers if isinstance(L.get("Data"), str)]
+        if any(not isinstance(L.get("Data"), str) for L in layers):
+            notes.append("layers bound to a ViewState are not drawn")
+        if not axis or not cols:
+            return None
+        option = OrderedDict(
+            legend=OrderedDict(),
+            tooltip=OrderedDict(),
+            radar=OrderedDict(indicator={"$rows": OrderedDict(query=0, shape="items", name=axis, value=cols[0][1])}),
+            series=[OrderedDict(type="radar", data=[
+                OrderedDict(name=name, value={"$rows": OrderedDict(query=0, shape="column", column=col)},
+                            areaStyle=OrderedDict(opacity=0.2))   # each area takes its series' palette colour
+                for name, col in cols])])
+        notes.append(f"custom ECharts radar: one indicator per row of {axis}, one series per layer {[c[1] for c in cols]}; "
+                     "indicator ranges are automatic")
+        chart = self.chart_conf(custom=json.dumps(option, separators=(",", ":")))
+        cell = self.new_cell(title, self.placeholder(ds, role="radar"), mode="draw", chart=chart,
+                             refresh=self.refresh_for([ds]), kind="chart")
+        cell["_equiv"] = equiv
+        return cell
+
+    def map_panel(self, comp, kind, o, title, notes, equiv):
+        cands = []
+        for section, size_key in (("Points", None), ("Circles", "Radius")):
+            for L in o.get(section) or []:
+                if not isinstance(L, dict) or not is_ref(L.get("DataSource"), "data"):
+                    continue
+                if kind == "QuadMap" and L.get("Coordinates", "lat/lng") != "lat/lng":
+                    notes.append(f"layer {L.get('Name') or ''}: x/y coordinates have no world map equivalent")
+                    continue
+                if L.get("Latitude") and L.get("Longitude"):
+                    cands.append((section, L, size_key))
+        if not cands:
+            return None
+        section, L, size_key = cands[0]
+        ds = L["DataSource"]["value"]
+        extra = len(cands) - 1
+        dropped = [k for k in ("Lines", "Heatmap", "HeatmapGrid", "AnimatedCircles", "ConcentricCircles", "OverLay")
+                   if o.get(k) and (not isinstance(o.get(k), dict) or o[k].get("DataSource") or o[k].get("Enabled"))]
+        if extra:
+            notes.append(f"{extra} more point or circle layer(s) not drawn: one layer per world map panel")
+        if dropped:
+            notes.append(f"layers {dropped} not drawn")
+        notes.append("world map only: no street tiles, satellite view, clustering or custom GeoJSON")
+        label = L.get("Label") if (L.get("UseLabel") or (L.get("Labels") or {}).get("UseLabel")) else None
+        label = label or L.get("ID") or None
+        value = L.get(size_key) if size_key else (L.get("IconScale") or None)
+        click, left = self.click_from_actions(L.get("Actions") or [], notes, f"{section[:-1].lower()} click")
+        if left:
+            self.note_actions(left, title)
+        return self.panel_cell(title, ds, "map", {"lat": L["Latitude"], "lon": L["Longitude"], "label": label,
+                                                  "value": value or None},
+                               f"map {section.lower()}", notes, equiv, click=click, map_mode="points",
+                               point_color=hex_to_hue(L.get("Color")) if str(L.get("Color", "")).startswith("#") else None)
+
     def gap_cell(self, comp, kind, title, notes):
         refs = walk_refs(comp, "data")
-        advice = GAP_ADVICE.get(kind, "No notebook equivalent.")
+        advice = (self.modern and PANEL_ADVICE.get(kind)) or GAP_ADVICE.get(kind, "No notebook equivalent.")
         self.gaps.append(OrderedDict(item=f"{kind} component", where=title or comp.get("id"),
                                      fallback="table cell" if (refs and kind in TABLE_GAPS) else "note cell"))
         if refs and kind in TABLE_GAPS:
@@ -1152,10 +1580,16 @@ class Converter:
                         variables=[self.var_names.get(v, v) for v in vs], cell="parameters note")))
                     continue
                 else:
-                    cell = self.gap_cell(comp, kind, title, notes)
-                    acts = walk_actions(comp)
-                    if acts:
-                        self.note_actions(acts, title or kind)
+                    cell = self.panel_for(comp, kind, title, notes)
+                    if cell is not None and kind not in ("Heatmap", "OfflineMap", "QuadMap"):
+                        acts = walk_actions(comp)   # those three turn a click action into click to filter
+                        if acts:
+                            self.note_actions(acts, title or kind)
+                    if cell is None:
+                        cell = self.gap_cell(comp, kind, title, notes)
+                        acts = walk_actions(comp)
+                        if acts:
+                            self.note_actions(acts, title or kind)
                 if cell is not None and not cell["name"]:
                     cell["name"] = kind
                 if cell is None:
@@ -1246,10 +1680,32 @@ class Converter:
                     c["auto_refresh"] = False if default else None
         apply = OrderedDict(
             buffer_id=None, layout_mode="grid", auto_refresh_default=default if default else False,
-            maximized_cell_id=None, variables=self.variables,
-            cells=[OrderedDict((k, v) for k, v in c.items() if not k.startswith("_")) for c in out])
+            maximized_cell_id=None)
+        if self.modern:
+            apply["notebook_mode"] = None    # keep the console's mode (edit while translations are filled)
+        apply["variables"] = self.variables
+        apply["cells"] = [self.emit_cell(c) for c in out]
+        if self.modern:
+            apply["chart_sync"] = None
         return OrderedDict(index=si + 1, screen=screen.get("name"), screen_id=screen.get("id"), label=label,
                            apply=apply, _cells=out)
+
+    def emit_cell(self, c):
+        """The apply_notebook_state cell for the target console: 10.2 has no formats, interactions,
+        panels or per-type chart options."""
+        cell = OrderedDict((k, v) for k, v in c.items() if not k.startswith("_"))
+        if self.modern:
+            return cell
+        cell.pop("formats", None)
+        cell.pop("interactions", None)
+        cc = cell.get("chart_config")
+        if cc:
+            cell["chart_config"] = OrderedDict(
+                x_column=cc["x_column"], right_axis=cc["right_axis"],
+                queries=[OrderedDict((k, v) for k, v in q.items() if k not in QUERY_MODERN)
+                         for q in cc["queries"]])
+            cell["chart_config"].move_to_end("right_axis")
+        return cell
 
     # ---------------- export (console import format)
     def export(self, notebooks):
@@ -1274,11 +1730,20 @@ class Converter:
                 else:
                     if c["mode"] == "draw":
                         e["mode"] = "draw"
-                        e["chartConfig"] = self.export_chart(c["chart_config"])
+                        e["chartConfig"] = self.export_chart(c["chart_config"], self.modern)
                         ttypes[f"notebookViewState.cells.{pos}.chartConfig.queries"] = "arrayNonindexKeys"
                         for qi, q in enumerate(e["chartConfig"]["queries"]):
                             if "yColumns" in q:
                                 ttypes[f"notebookViewState.cells.{pos}.chartConfig.queries.{qi}.yColumns"] = "arrayNonindexKeys"
+                        for k in ("visual", "custom"):
+                            if k in e["chartConfig"]:
+                                tag_arrays(e["chartConfig"][k], f"notebookViewState.cells.{pos}.chartConfig.{k}", ttypes)
+                    if self.modern and c.get("formats"):
+                        e["formats"] = export_formats(c["formats"])
+                        tag_arrays(e["formats"], f"notebookViewState.cells.{pos}.formats", ttypes)
+                    if self.modern and c.get("interactions"):
+                        e["interactions"] = OrderedDict(click=OrderedDict(
+                            (k, v) for k, v in c["interactions"]["click"].items() if v is not None))
                     ar = c["auto_refresh"]
                     if ar is not None:
                         e["autoRefresh"] = ar
@@ -1291,7 +1756,15 @@ class Converter:
                 e["result"] = 0
                 e["lastRunStatus"] = 0
                 e["lastRunError"] = 0
-                for k in ("result", "lastRunStatus", "lastRunError"):
+                undef = ["result", "lastRunStatus", "lastRunError"]
+                if self.modern and c["type"] == "sql" and c["mode"] == "run":
+                    # The 10.3 console runs an imported table cell on first open only when the
+                    # export marks it as having shown a result (questdb/ui
+                    # src/utils/notebooks/importRunPlan.ts, cellsShowingResults), and only when
+                    # it is read-only; without the marker it opens as bare SQL.
+                    e["lastRunStatus"] = "success"
+                    undef.remove("lastRunStatus")
+                for k in undef:
                     ttypes[f"notebookViewState.cells.{pos}.{k}"] = "undef"
                 cells_out.append(e)
                 g = c["grid"]
@@ -1316,8 +1789,11 @@ class Converter:
             data=[OrderedDict(tableName="buffers", inbound=True, rows=rows)]))
 
     @staticmethod
-    def export_chart(cc):
-        out = OrderedDict(xColumn=cc["x_column"]) if cc.get("x_column") else OrderedDict()
+    def export_chart(cc, modern=False):
+        """chartConfig as the console stores it (camelCase; the 10.3 fields follow ChartConfig and
+        VisualConfig in questdb/ui src/scenes/Editor/Notebook/CellChart/chartTypes.ts)."""
+        # ChartConfig.xColumn is `string | null` and always present in the console's own state
+        out = OrderedDict(xColumn=cc["x_column"]) if (cc.get("x_column") or modern) else OrderedDict()
         qs = []
         for q in cc["queries"]:
             e = OrderedDict(type=q["type"])
@@ -1333,11 +1809,35 @@ class Converter:
                 e["axis"] = q["axis"]
             if q.get("name"):
                 e["name"] = q["name"]
+            if modern and q.get("pie_shape"):
+                e["pieShape"] = q["pie_shape"]
+            if modern and q.get("scatter"):
+                e["scatter"] = OrderedDict((k, v) for k, v in q["scatter"].items() if v is not None)
             qs.append(e)
         out["queries"] = qs
         ra = cc.get("right_axis")
         if ra:
             out["rightAxis"] = OrderedDict((k, v) for k, v in ra.items() if v is not None)
+        if not modern:
+            return out
+        la = cc.get("left_axis")
+        if la:
+            out["leftAxis"] = OrderedDict((k, v) for k, v in la.items() if v is not None)
+        if cc.get("horizontal"):
+            out["horizontal"] = True
+        v = cc.get("visual")
+        if v:
+            ev = OrderedDict(type=v["type"])
+            cols = OrderedDict((k, c) for k, c in v["columns"].items() if c is not None)
+            if cols:
+                ev["columns"] = cols
+            for k in ("min", "max", "source", "price_interval", "map_mode", "color_scale", "point_color",
+                      "base_color", "animate_digits"):
+                if v.get(k) is not None:
+                    ev[re.sub(r"_(\w)", lambda m: m.group(1).upper(), k)] = v[k]
+            out["visual"] = ev
+        if cc.get("custom_option_json"):
+            out["custom"] = OrderedDict(option=json.loads(cc["custom_option_json"], object_pairs_hook=OrderedDict))
         return out
 
     # ---------------- report
@@ -1357,7 +1857,7 @@ class Converter:
             if isinstance(c, dict) and "type" in c:
                 e["notebook_cell"] = OrderedDict(
                     name=c.get("name"), type=c["type"], mode=c.get("mode"),
-                    chart_types=[q["type"] for q in (c.get("chart_config") or {}).get("queries") or []] or None,
+                    chart_types=chart_types(c.get("chart_config")),
                     grid=c.get("grid"), auto_refresh=c.get("auto_refresh"),
                     highlight_rules=len((c.get("highlight_config") or {}).get("rules") or []) or None)
             else:
@@ -1375,6 +1875,43 @@ class Converter:
             to_translate=sum(1 for i in self.ds_report.values() if i.get("translate")),
             variables=len(self.variables), gaps=len(self.gaps))
         return r
+
+
+def export_formats(formats):
+    """Cell formats as the console stores them: a map column -> ColumnFormat, camelCase
+    (questdb/ui src/utils/formats/columnFormat.ts)."""
+    out = OrderedDict()
+    for f in formats:
+        e = OrderedDict()
+        for k, ek in (("kind", "kind"), ("decimals", "decimals"), ("compact", "compact"), ("prefix", "prefix"),
+                      ("suffix", "suffix"), ("thresholds", "thresholds"), ("base_tone", "baseTone"),
+                      ("sign_tone", "signTone"), ("visual", "visual")):
+            if f.get(k) is not None:
+                e[ek] = f[k]
+        out[f["column"]] = e
+    return out
+
+
+def tag_arrays(obj, prefix, ttypes):
+    """Dexie export-import tags every array path in $types (as the example exports do)."""
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            tag_arrays(v, f"{prefix}.{k}", ttypes)
+    elif isinstance(obj, list):
+        ttypes[prefix] = "arrayNonindexKeys"
+        for i, v in enumerate(obj):
+            tag_arrays(v, f"{prefix}.{i}", ttypes)
+
+
+def chart_types(cc):
+    """What a draw cell shows, for the report: preset types, the panel or the custom chart."""
+    if not cc:
+        return None
+    if cc.get("visual"):
+        return [cc["visual"]["type"] + " panel"]
+    if cc.get("custom_option_json"):
+        return ["custom ECharts"]
+    return [q["type"] for q in cc.get("queries") or [] if q] or None
 
 
 def md_cell(v):
@@ -1485,12 +2022,100 @@ APPLY_RULE = {"kind", "column", "enabled", "display", "applies_to", "color", "op
 REFRESH_RE = re.compile(r"^[1-9][0-9]*(ms|s|m)$")
 
 
-def check_apply(a, where, errors):
-    """Assert the payload matches the apply_notebook_state input schema (transcribed from the MCP tool)."""
+MODERN_TOP = APPLY_TOP | {"notebook_mode", "chart_sync"}
+MODERN_CELL = APPLY_CELL | {"formats", "interactions"}
+MODERN_CHART = {"x_column", "queries", "right_axis", "visual", "custom_option_json", "horizontal",
+                "scatter_color_scales", "references", "single_query"}
+MODERN_CHART_OPTIONAL = {"left_axis", "fit_x_axis_to_data"}
+MODERN_QUERY = APPLY_QUERY | set(QUERY_MODERN)
+MODERN_CHART_TYPES = CHART_TYPES + ["heatmap", "band", "rangeBar", "boxplot", "events"]
+FORMAT_KEYS = {"column", "kind", "decimals", "compact", "prefix", "suffix", "thresholds", "base_tone",
+               "sign_tone", "visual"}
+
+
+def check_modern_cell(c, cw, variables, err):
+    """The 10.3 parts of a cell: panel, custom chart, formats, click (transcribed from
+    apply_notebook_state in questdb/ui src/consts/shared-definitions.json)."""
+    cc = c["chart_config"]
+    if cc:
+        v = cc.get("visual")
+        if v is not None:
+            if set(v) != {"type", "columns"} | set(VISUAL_OPTIONS):
+                err(f"{cw}: visual keys {sorted(set(v) ^ ({'type', 'columns'} | set(VISUAL_OPTIONS)))}")
+            elif v["type"] not in VISUAL_TYPES:
+                err(f"{cw}: visual type {v['type']!r}")
+            else:
+                cols = v["columns"] or {}
+                if set(cols) != set(VISUAL_ROLES):
+                    err(f"{cw}: visual column roles {sorted(set(cols) ^ set(VISUAL_ROLES))}")
+                for r, col in cols.items():
+                    if r == "path":
+                        if col is not None and not (isinstance(col, list) and col and all(isinstance(x, str) for x in col)):
+                            err(f"{cw}: visual path must be a list of column names")
+                    elif col is not None and not isinstance(col, str):
+                        err(f"{cw}: visual role {r} must name a column")
+                for k in ("color_scale", "point_color", "base_color"):
+                    if v[k] is not None and v[k] not in HUES:
+                        err(f"{cw}: visual {k} {v[k]!r}")
+                if v["map_mode"] not in ("countries", "points", None):
+                    err(f"{cw}: visual map_mode")
+                for k in ("min", "max"):
+                    if v[k] is not None and not isinstance(v[k], (int, float)):
+                        err(f"{cw}: visual {k}")
+                if v["type"] in ("bullet", "planTree") and c.get("interactions"):
+                    err(f"{cw}: {v['type']} panels take no click binding")
+        if cc.get("custom_option_json") is not None:
+            try:
+                opt = json.loads(cc["custom_option_json"])
+                if not isinstance(opt, dict):
+                    err(f"{cw}: custom_option_json must be an object")
+            except ValueError:
+                err(f"{cw}: custom_option_json is not JSON")
+        if cc.get("visual") and cc.get("custom_option_json"):
+            err(f"{cw}: a cell shows a panel or a custom chart, not both")
+        if cc.get("horizontal") and any(q and q["type"] not in ("bar", "stackedBar", "rangeBar") for q in cc["queries"]):
+            err(f"{cw}: horizontal applies to bar charts only")
+        for k in ("left_axis", "right_axis"):
+            if cc.get(k) is not None and set(cc[k]) != {"name", "min", "max"}:
+                err(f"{cw}: {k} keys")
+    for f in c.get("formats") or []:
+        if set(f) != FORMAT_KEYS:
+            err(f"{cw}: format keys {sorted(set(f) ^ FORMAT_KEYS)}")
+            continue
+        if f["kind"] not in FORMAT_KINDS + [None]:
+            err(f"{cw}: format kind {f['kind']!r}")
+        if f["base_tone"] is not None and f["base_tone"] not in TONES:
+            err(f"{cw}: format base_tone {f['base_tone']!r}")
+        for t in f["thresholds"] or []:
+            if set(t) != {"value", "tone"} or not isinstance(t["value"], (int, float)) or t["tone"] not in TONES:
+                err(f"{cw}: threshold {t}")
+        for k in ("prefix", "suffix"):
+            if f[k] is not None and len(f[k]) > 16:
+                err(f"{cw}: format {k} longer than 16")
+    it = c.get("interactions")
+    if it is not None:
+        click = it.get("click") if set(it) == {"click"} else None
+        if click is None or set(click) != {"variable", "column"}:
+            err(f"{cw}: interactions must be {{click: {{variable, column}}}}")
+        elif click["variable"].lower() not in variables:
+            err(f"{cw}: click sets @{click['variable']}, which is not a notebook variable")
+
+
+def check_apply(a, where, errors, modern=True):
+    """Assert the payload matches the apply_notebook_state input schema (transcribed from the MCP tool:
+    the 10.3 console's when modern, else the 10.2 console's)."""
     def err(msg):
         errors.append(f"{where}: {msg}")
-    if set(a) != APPLY_TOP:
-        err(f"top-level keys {sorted(set(a) ^ APPLY_TOP)} differ")
+    top, cell_keys = (MODERN_TOP, MODERN_CELL) if modern else (APPLY_TOP, APPLY_CELL)
+    qkeys, ctypes = (MODERN_QUERY, MODERN_CHART_TYPES) if modern else (APPLY_QUERY, CHART_TYPES)
+    if set(a) != top:
+        err(f"top-level keys {sorted(set(a) ^ top)} differ")
+    if modern:
+        if a.get("notebook_mode") not in ("edit", "preview", None):
+            err("notebook_mode")
+        cs = a.get("chart_sync")
+        if cs is not None and (set(cs) != {"crosshair", "zoom"} or cs["crosshair"] not in ("off", "line", "tooltip", None)):
+            err("chart_sync")
     if a.get("buffer_id") is not None and not isinstance(a.get("buffer_id"), (int, float)):
         err("buffer_id must be a number (null here, to be filled from create_notebook)")
     if a.get("layout_mode") not in ("list", "grid", None):
@@ -1510,9 +2135,11 @@ def check_apply(a, where, errors):
         names.add(v["name"].lower())
     for i, c in enumerate(a.get("cells") or []):
         cw = f"cell {i} ({c.get('name')})"
-        if set(c) != APPLY_CELL:
-            err(f"{cw}: keys {sorted(set(c) ^ APPLY_CELL)} differ")
+        if set(c) != cell_keys:
+            err(f"{cw}: keys {sorted(set(c) ^ cell_keys)} differ")
             continue
+        if modern:
+            check_modern_cell(c, cw, names, err)
         if (c["value"] is None) == (c["preserve_value"] is not True):
             err(f"{cw}: exactly one of value / preserve_value")
         if c["type"] not in ("sql", "markdown", None):
@@ -1548,19 +2175,24 @@ def check_apply(a, where, errors):
                 err(f"{cw}: result_height {rh} outside {lo}..{MAX_PX}")
         if c["mode"] == "draw":
             cc = c["chart_config"]
-            if not cc or set(cc) != {"x_column", "queries", "right_axis"}:
+            ok = cc and (set(cc) - MODERN_CHART_OPTIONAL == MODERN_CHART if modern
+                         else set(cc) == {"x_column", "queries", "right_axis"})
+            if not ok:
                 err(f"{cw}: chart_config keys")
                 continue
             stmts = split_statements(c["value"] or "")
-            if len(cc["queries"] or []) != len(stmts):
+            panel = modern and (cc.get("visual") or cc.get("custom_option_json"))
+            if not (panel and not cc["queries"]) and len(cc["queries"] or []) != len(stmts):
                 err(f"{cw}: {len(cc['queries'] or [])} chart queries for {len(stmts)} statements")
             for q in cc["queries"] or []:
                 if q is None:
                     continue
-                if set(q) != APPLY_QUERY:
-                    err(f"{cw}: query keys {sorted(set(q) ^ APPLY_QUERY)}")
-                if q["type"] not in CHART_TYPES:
+                if set(q) != qkeys:
+                    err(f"{cw}: query keys {sorted(set(q) ^ qkeys)}")
+                if q["type"] not in ctypes:
                     err(f"{cw}: chart type {q['type']}")
+                if modern and q.get("pie_shape") not in ("pie", "donut", "halfDonut", None):
+                    err(f"{cw}: pie_shape")
                 if q["type"] == "candlestick" and not (q["ohlc"] and set(q["ohlc"]) == {"open", "high", "low", "close"}):
                     err(f"{cw}: candlestick needs ohlc")
                 if q["axis"] not in ("left", "right", None):
@@ -1619,7 +2251,21 @@ EXPORT_TYPE_EXCEPTIONS = {
 }
 
 
-def check_export(exp, examples_dir, errors):
+# Fields the 10.3 console stores that the example exports (made before it) do not show; names from
+# questdb/ui src/store/notebook.ts, CellChart/chartTypes.ts and utils/formats/columnFormat.ts.
+CELLS = "$.data.data[].rows[].notebookViewState.cells[]"
+MODERN_EXPORT_KEYS = {
+    CELLS: {"formats", "interactions"},
+    CELLS + ".chartConfig": {"visual", "custom", "horizontal", "leftAxis"},
+    CELLS + ".chartConfig.queries[]": {"pieShape", "scatter"},
+}
+MODERN_EXPORT_SUBTREES = [CELLS + ".formats", CELLS + ".interactions", CELLS + ".chartConfig.visual",
+                          CELLS + ".chartConfig.custom", CELLS + ".chartConfig.horizontal",
+                          CELLS + ".chartConfig.leftAxis", CELLS + ".chartConfig.queries[].pieShape",
+                          CELLS + ".chartConfig.queries[].scatter"]
+
+
+def check_export(exp, examples_dir, errors, modern=True):
     files = sorted(f for f in os.listdir(examples_dir) if f.endswith(".json"))
     if not files:
         errors.append(f"no example notebooks in {examples_dir}")
@@ -1631,15 +2277,24 @@ def check_export(exp, examples_dir, errors):
     ours = shape_index(exp, "$", {})
     # Paths under these keys are free-form content keyed by data, not schema.
     for path, node in ours.items():
+        if modern and any(path == p or path.startswith(p + ".") or path.startswith(p + "[")
+                          for p in MODERN_EXPORT_SUBTREES):
+            continue
         if path not in ref:
             errors.append(f"export: path {path} not present in the example notebooks")
             continue
         bad = node["types"] - ref[path]["types"] - EXPORT_TYPE_EXCEPTIONS.get(path, set())
+        if modern and path == CELLS + ".chartConfig.xColumn":
+            bad -= {"null"}   # panels and custom charts have no x column (ChartConfig.xColumn: string | null)
+        if modern and path == CELLS + ".lastRunStatus":
+            bad -= {"string"}   # the run marker of table cells (RunStatus, src/store/notebook.ts)
         if bad:
             errors.append(f"export: {path} has types {sorted(bad)}, examples have {sorted(ref[path]['types'])}")
         if node["keys"]:
             allowed = set().union(*ref[path]["keys"]) if ref[path]["keys"] else set()
             required = set.intersection(*ref[path]["keys"]) if ref[path]["keys"] else set()
+            if modern:
+                allowed = allowed | MODERN_EXPORT_KEYS.get(path, set())
             for ks in node["keys"]:
                 extra = ks - allowed
                 if extra:
@@ -1697,6 +2352,9 @@ def main(argv=None):
     ap.add_argument("--check", action="store_true",
                     help="validate outputs against the apply_notebook_state schema and the example notebooks")
     ap.add_argument("--examples", default=EXAMPLES_DIR, help="directory with example notebook exports")
+    ap.add_argument("--console", choices=["10.3", "10.2"], default="10.3",
+                    help="Web Console to target: 10.3 (also 10.4 and later; panels, formats, click to filter) "
+                         "or 10.2 (those KX components fall back to tables). Default 10.3")
     a = ap.parse_args(argv)
     try:
         with open(a.input, encoding="utf-8") as fh:
@@ -1711,7 +2369,7 @@ def main(argv=None):
     for suf in (".json", ".kx"):
         if stem.endswith(suf):
             stem = stem[: -len(suf)]
-    conv = Converter(dash, os.path.basename(a.input))
+    conv = Converter(dash, os.path.basename(a.input), console=a.console)
     notebooks = conv.convert()
     exp = conv.export(notebooks)
     rep = conv.report(notebooks)
@@ -1748,9 +2406,9 @@ def main(argv=None):
     if a.check:
         errors = []
         for nb in notebooks:
-            check_apply(nb["apply"], f"apply {nb['index']}", errors)
+            check_apply(nb["apply"], f"apply {nb['index']}", errors, modern=conv.modern)
         if os.path.isdir(a.examples):
-            check_export(exp, a.examples, errors)
+            check_export(exp, a.examples, errors, modern=conv.modern)
         else:
             errors.append(f"examples directory {a.examples} not found (use --examples)")
         check_invariants(conv, notebooks, rep, errors)
@@ -1759,7 +2417,7 @@ def main(argv=None):
             print(("warn: " if e.startswith("WARNING") else "FAIL: ") + e, file=sys.stderr)
         if hard:
             sys.exit(1)
-        print(f"check OK: {len(notebooks)} apply payload(s), export compared with "
+        print(f"check OK ({a.console} console): {len(notebooks)} apply payload(s), export compared with "
               f"{len([f for f in os.listdir(a.examples) if f.endswith('.json')])} example notebook(s)")
 
 

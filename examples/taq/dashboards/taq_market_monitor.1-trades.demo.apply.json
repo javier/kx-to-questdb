@@ -3,6 +3,7 @@
  "layout_mode": "grid",
  "auto_refresh_default": "1s",
  "maximized_cell_id": null,
+ "notebook_mode": null,
  "variables": [
   {
    "name": "Filters_date",
@@ -47,12 +48,14 @@
     "y": 0,
     "w": 8
    },
-   "highlight_config": null
+   "highlight_config": null,
+   "formats": null,
+   "interactions": null
   },
   {
    "id": null,
    "name": "Parameters",
-   "value": "**Parameters** (Variables popover):\n- `@Filters_date` = `'2024-01-02'` (DatePicker Date:, ViewState `Filters/date`, date)\n- `@Filters_sym` = `'ZION'` (Dropdown Symbol:, ViewState `Filters/sym`, symbol)\n- `@Filters_condPattern` = `'*'` (TextInput Condition filter (q like pattern), ViewState `Filters/condPattern`, string)",
+   "value": "**Parameters** (Variables popover):\n- `@Filters_date` = `'2026-07-01'` (DatePicker Date:, ViewState `Filters/date`, date)\n- `@Filters_sym` = `'ZSL'` (Dropdown Symbol:, ViewState `Filters/sym`, symbol)\n- `@Filters_condPattern` = `'*'` (TextInput Condition filter (q like pattern), ViewState `Filters/condPattern`, string)",
    "preserve_value": null,
    "type": "markdown",
    "mode": null,
@@ -66,7 +69,9 @@
     "y": 0,
     "w": 4
    },
-   "highlight_config": null
+   "highlight_config": null,
+   "formats": null,
+   "interactions": null
   },
   {
    "id": null,
@@ -77,7 +82,7 @@
    "mode": "run",
    "auto_refresh": "2s",
    "editor_height": null,
-   "result_height": 100,
+   "result_height": 170,
    "view": "result",
    "chart_config": null,
    "grid": {
@@ -85,67 +90,196 @@
     "y": 3,
     "w": 3
    },
-   "highlight_config": null
+   "highlight_config": null,
+   "formats": null,
+   "interactions": null
   },
   {
    "id": null,
-   "name": "[Gauge] Quoted spread (bps)",
-   "value": "-- GAP: KX Gauge has no notebook equivalent. Shown as a one-row table with a gradient over the gauge Min..Max range.\n-- translated data source \"spreadNow\" (query, polling every 1s, connection taq_hdb)\n-- Role: Gauge fallback table\n-- Expected columns: spreadBps\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '\uff1b':\n--   {[s] select spreadBps: 1e4 * (last ask - last bid) % 0.5 * last ask + last bid from quote where date=.z.d, sym=s}\nSELECT 1e4 * (last(ask)::double - last(bid)) / (0.5 * (last(ask)::double + last(bid))) spreadBps FROM quote WHERE time IN '$today' AND sym = @Filters_sym",
+   "name": "Quoted spread (bps)",
+   "value": "-- translated data source \"spreadNow\" (query, polling every 1s, connection taq_hdb)\n-- Role: gauge (first row)\n-- Expected columns: spreadBps\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '\uff1b':\n--   {[s] select spreadBps: 1e4 * (last ask - last bid) % 0.5 * last ask + last bid from quote where date=.z.d, sym=s}\nSELECT 1e4 * (last(ask)::double - last(bid)) / (0.5 * (last(ask)::double + last(bid))) spreadBps FROM quote WHERE time IN '$today' AND sym = @Filters_sym",
    "preserve_value": null,
    "type": "sql",
-   "mode": "run",
+   "mode": "draw",
    "auto_refresh": null,
    "editor_height": null,
-   "result_height": 100,
+   "result_height": 296,
    "view": "result",
-   "chart_config": null,
+   "chart_config": {
+    "x_column": null,
+    "queries": [],
+    "right_axis": null,
+    "visual": {
+     "type": "gauge",
+     "columns": {
+      "value": "spreadBps",
+      "label": null,
+      "caption": null,
+      "change": null,
+      "target": null,
+      "time": null,
+      "end": null,
+      "lane": null,
+      "state": null,
+      "from": null,
+      "to": null,
+      "lat": null,
+      "lon": null,
+      "group": null,
+      "region": null,
+      "price": null,
+      "size": null,
+      "buy": null,
+      "sell": null,
+      "text": null,
+      "path": null,
+      "sparkline": null,
+      "line": null,
+      "open": null,
+      "high": null,
+      "low": null,
+      "close": null
+     },
+     "min": 0.0,
+     "max": 50.0,
+     "animate_digits": null,
+     "state_mappings": null,
+     "source": null,
+     "order_book": null,
+     "footprint_trades": null,
+     "price_interval": null,
+     "map_mode": null,
+     "color_scale": null,
+     "point_color": null,
+     "base_color": "amber",
+     "category_colors": null,
+     "bar_colors": null,
+     "stat_series": null
+    },
+    "custom_option_json": null,
+    "horizontal": null,
+    "scatter_color_scales": null,
+    "references": null,
+    "single_query": null
+   },
    "grid": {
     "x": 6,
     "y": 3,
     "w": 3
    },
-   "highlight_config": {
-    "identity_columns": [],
-    "rules": [
-     {
-      "kind": "value",
-      "column": "spreadBps",
-      "enabled": null,
-      "display": "always",
-      "applies_to": "cell",
-      "color": "green",
-      "op": "between",
-      "value": 0,
-      "to": 50,
-      "threshold": null,
-      "unit": null,
-      "text": null,
-      "steps": null,
-      "base_color": null,
-      "fill": "gradient",
-      "high_color": "red"
-     }
-    ]
-   }
+   "highlight_config": null,
+   "formats": [
+    {
+     "column": "spreadBps",
+     "kind": "number",
+     "decimals": 1,
+     "compact": null,
+     "prefix": null,
+     "suffix": " bps",
+     "thresholds": null,
+     "base_tone": null,
+     "sign_tone": null,
+     "visual": null
+    }
+   ],
+   "interactions": null
   },
   {
    "id": null,
-   "name": "[Heatmap] Volume by symbol",
-   "value": "-- GAP: KX Heatmap has no notebook equivalent. KX Heatmap is a treemap. Shown as a table; a bar chart sorted by the size column is a close alternative.\n-- TODO(translate) data source \"volBySym\" (analytic, static, connection taq_hdb)\n-- Role: Heatmap fallback table\n-- Param d (date) = @Filters_date  (ViewState Filters/date)\n-- Source q function name, verbatim in the conversion report; here ';' is shown as '\uff1b':\n--   .taq.volBySym\n-- Note: analytic: named server-side q function; port its body, not just its name\nSELECT 'TODO(translate): volBySym' AS todo",
+   "name": "Volume by symbol",
+   "value": "-- TODO(translate) data source \"volBySym\" (analytic, static, connection taq_hdb)\n-- Role: treemap\n-- Param d (date) = @Filters_date  (ViewState Filters/date)\n-- Source q function name, verbatim in the conversion report; here ';' is shown as '\uff1b':\n--   .taq.volBySym\n-- Note: analytic: named server-side q function; port its body, not just its name\nSELECT 'TODO(translate): volBySym' AS todo",
    "preserve_value": null,
    "type": "sql",
-   "mode": "run",
+   "mode": "draw",
    "auto_refresh": false,
    "editor_height": null,
-   "result_height": 100,
+   "result_height": 296,
    "view": "result",
-   "chart_config": null,
+   "chart_config": {
+    "x_column": null,
+    "queries": [],
+    "right_axis": null,
+    "visual": {
+     "type": "treemap",
+     "columns": {
+      "value": "volume",
+      "label": null,
+      "caption": null,
+      "change": "pctChange",
+      "target": null,
+      "time": null,
+      "end": null,
+      "lane": null,
+      "state": null,
+      "from": null,
+      "to": null,
+      "lat": null,
+      "lon": null,
+      "group": null,
+      "region": null,
+      "price": null,
+      "size": null,
+      "buy": null,
+      "sell": null,
+      "text": null,
+      "path": [
+       "sym"
+      ],
+      "sparkline": null,
+      "line": null,
+      "open": null,
+      "high": null,
+      "low": null,
+      "close": null
+     },
+     "min": null,
+     "max": null,
+     "animate_digits": null,
+     "state_mappings": null,
+     "source": null,
+     "order_book": null,
+     "footprint_trades": null,
+     "price_interval": null,
+     "map_mode": null,
+     "color_scale": null,
+     "point_color": null,
+     "base_color": null,
+     "category_colors": null,
+     "bar_colors": null,
+     "stat_series": null
+    },
+    "custom_option_json": null,
+    "horizontal": null,
+    "scatter_color_scales": null,
+    "references": null,
+    "single_query": null
+   },
    "grid": {
     "x": 9,
     "y": 3,
     "w": 3
    },
-   "highlight_config": null
+   "highlight_config": null,
+   "formats": [
+    {
+     "column": "pctChange",
+     "kind": null,
+     "decimals": null,
+     "compact": null,
+     "prefix": null,
+     "suffix": null,
+     "thresholds": null,
+     "base_tone": null,
+     "sign_tone": true,
+     "visual": null
+    }
+   ],
+   "interactions": {
+    "click": {
+     "variable": "Filters_sym",
+     "column": "sym"
+    }
+   }
   },
   {
    "id": null,
@@ -170,7 +304,18 @@
       "partition_by_column": null,
       "axis": "left",
       "enabled": null,
-      "name": "Trade price"
+      "name": "Trade price",
+      "heatmap": null,
+      "color_scale": null,
+      "series_colors": null,
+      "category_colors": null,
+      "role_colors": null,
+      "band": null,
+      "range": null,
+      "box": null,
+      "percent_stack": null,
+      "pie_shape": null,
+      "scatter": null
      },
      {
       "type": "stepLine",
@@ -181,7 +326,18 @@
       "partition_by_column": null,
       "axis": "left",
       "enabled": null,
-      "name": "VWAP 1m"
+      "name": "VWAP 1m",
+      "heatmap": null,
+      "color_scale": null,
+      "series_colors": null,
+      "category_colors": null,
+      "role_colors": null,
+      "band": null,
+      "range": null,
+      "box": null,
+      "percent_stack": null,
+      "pie_shape": null,
+      "scatter": null
      },
      {
       "type": "bar",
@@ -192,21 +348,40 @@
       "partition_by_column": null,
       "axis": "right",
       "enabled": null,
-      "name": "Volume 1m"
+      "name": "Volume 1m",
+      "heatmap": null,
+      "color_scale": null,
+      "series_colors": null,
+      "category_colors": null,
+      "role_colors": null,
+      "band": null,
+      "range": null,
+      "box": null,
+      "percent_stack": null,
+      "pie_shape": null,
+      "scatter": null
      }
     ],
     "right_axis": {
      "name": "Volume",
      "min": 0.0,
      "max": 500000.0
-    }
+    },
+    "visual": null,
+    "custom_option_json": null,
+    "horizontal": null,
+    "scatter_color_scales": null,
+    "references": null,
+    "single_query": null
    },
    "grid": {
     "x": 0,
-    "y": 6,
+    "y": 13,
     "w": 8
    },
-   "highlight_config": null
+   "highlight_config": null,
+   "formats": null,
+   "interactions": null
   },
   {
    "id": null,
@@ -231,17 +406,41 @@
       "partition_by_column": null,
       "axis": null,
       "enabled": null,
-      "name": "Volume"
+      "name": "Volume",
+      "heatmap": null,
+      "color_scale": null,
+      "series_colors": null,
+      "category_colors": null,
+      "role_colors": null,
+      "band": null,
+      "range": null,
+      "box": null,
+      "percent_stack": null,
+      "pie_shape": "donut",
+      "scatter": null
      }
     ],
-    "right_axis": null
+    "right_axis": null,
+    "visual": null,
+    "custom_option_json": null,
+    "horizontal": null,
+    "scatter_color_scales": null,
+    "references": null,
+    "single_query": null
    },
    "grid": {
     "x": 8,
-    "y": 6,
+    "y": 13,
     "w": 4
    },
-   "highlight_config": null
+   "highlight_config": null,
+   "formats": null,
+   "interactions": {
+    "click": {
+     "variable": "Filters_ex",
+     "column": "ex"
+    }
+   }
   },
   {
    "id": null,
@@ -266,17 +465,36 @@
       "partition_by_column": null,
       "axis": "left",
       "enabled": null,
-      "name": "VWAP"
+      "name": "VWAP",
+      "heatmap": null,
+      "color_scale": null,
+      "series_colors": null,
+      "category_colors": null,
+      "role_colors": null,
+      "band": null,
+      "range": null,
+      "box": null,
+      "percent_stack": null,
+      "pie_shape": null,
+      "scatter": null
      }
     ],
-    "right_axis": null
+    "right_axis": null,
+    "visual": null,
+    "custom_option_json": null,
+    "horizontal": null,
+    "scatter_color_scales": null,
+    "references": null,
+    "single_query": null
    },
    "grid": {
     "x": 0,
-    "y": 16,
+    "y": 23,
     "w": 4
    },
-   "highlight_config": null
+   "highlight_config": null,
+   "formats": null,
+   "interactions": null
   },
   {
    "id": null,
@@ -292,7 +510,7 @@
    "chart_config": null,
    "grid": {
     "x": 4,
-    "y": 16,
+    "y": 23,
     "w": 8
    },
    "highlight_config": {
@@ -373,6 +591,38 @@
       "high_color": null
      }
     ]
+   },
+   "formats": [
+    {
+     "column": "price",
+     "kind": "number",
+     "decimals": 4,
+     "compact": null,
+     "prefix": null,
+     "suffix": null,
+     "thresholds": null,
+     "base_tone": null,
+     "sign_tone": null,
+     "visual": null
+    },
+    {
+     "column": "size",
+     "kind": "number",
+     "decimals": 0,
+     "compact": null,
+     "prefix": null,
+     "suffix": null,
+     "thresholds": null,
+     "base_tone": null,
+     "sign_tone": null,
+     "visual": null
+    }
+   ],
+   "interactions": {
+    "click": {
+     "variable": "Filters_ex",
+     "column": "ex"
+    }
    }
   },
   {
@@ -389,10 +639,13 @@
    "chart_config": null,
    "grid": {
     "x": 0,
-    "y": 26,
+    "y": 33,
     "w": 2
    },
-   "highlight_config": null
+   "highlight_config": null,
+   "formats": null,
+   "interactions": null
   }
- ]
+ ],
+ "chart_sync": null
 }

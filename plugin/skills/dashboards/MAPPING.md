@@ -18,9 +18,20 @@ Notebook facts come from:
 - the two console exports in `~/.claude/skills/questdb/references/examples/`
   (`fx-live-dashboard.json`, `monitoring-dashboard.json`, cited as **examples**)
 
-The section "Pending: notebook dashboards" also cites the tool definitions
-of an unmerged console pull request (questdb/ui #635); `convert.py` does not
-use them yet.
+- for the 10.3 and later console, the `apply_notebook_state`, `set_cell_visual`,
+  `set_cell_custom_chart`, `set_cell_formats` and `set_cell_interactions`
+  definitions in questdb/ui `src/consts/shared-definitions.json` (merged with
+  pull request #635, "notebook dashboards", on 2026-12-10; cited as
+  **console schema**), and for the import file the types in
+  `src/store/notebook.ts`, `CellChart/chartTypes.ts` and
+  `utils/formats/columnFormat.ts` (cited as **console types**)
+
+`convert_dashboard.py` targets the 10.3 console (also 10.4) by default, and
+the 10.2 console with `--console 10.2`, where every row below marked
+**10.3** falls back to the 10.2 mapping (tables, notes, dropped fields).
+Rendering on 10.4.0 was checked with `tests/dashboards/panels.kx.json`,
+applied through the QuestDB MCP server 0.6.0 and imported as a file: every
+panel, custom chart and table drew, and the render reports were read back.
 
 Anything marked **(inferred)** was not read in a source; it is a judgement
 the converter makes and the report flags.
@@ -48,11 +59,11 @@ Registry keys and `definitionId` values are from `kx-dashboard-core/SKILL.md`,
 | ChartGL `669` | `kx-chartgl/reference/component-schema.md` | `sql`, mode `draw`, one statement per layer group | per layer, see next table | | direct |
 | ChartJS `1007` | `kx-specialist/reference/component-schemas.md`, "Visualization-Only Reference" | `sql`, `draw` | `line`, y = all numeric **(inferred**: layer schema not documented) | | partial |
 | ChartIQ `79` | same | `sql`, `draw` | `candlestick`, ohlc guessed as open/high/low/close **(inferred)** | | partial |
-| PieJS `1009` | `kx-pie/reference/component-schema.md` | `sql`, `draw` | `pie`: `x_column = DataSet.Label`, `y_columns = [Layers[0].Segment]` | | direct (extra rings and donut hole dropped) |
+| PieJS `1009` | `kx-pie/reference/component-schema.md` | `sql`, `draw` | `pie`: `x_column = DataSet.Label`, `y_columns = [Layers[0].Segment]`; **10.3**: `DonutRatio` > 0 gives `pie_shape: donut`, `Selected` or `Focus` a click on a slice setting that variable from the label column | | direct (extra rings dropped) |
 | Datagrid `21` | `kx-datagrid/reference/component-schema.md` | `sql`, mode `run`, `highlight_config` | | | direct |
 | Datatable (pivot grid) `3` | `kx-query/reference/pivot-grid.md` | `sql`, `run`; the pivot moves into the translated SQL (`PIVOT`) | | | partial |
 | Text `17` (static `HtmlText`) | `kx-text/SKILL.md` | `markdown` (HTML converted to markdown) | | | direct |
-| Text `17` with `Data` + `Template` (KPI tile) | `kx-text/SKILL.md`, "Single-value stat / KPI tile" | `sql`, `run` table of the first row; template kept in the report | | | partial |
+| Text `17` with `Data` + `Template` (KPI tile) | `kx-text/SKILL.md`, "Single-value stat / KPI tile" | **10.3**, template naming one column (`{{this.0.col}}`): `draw`, `stat` panel with `value = col`; the template's other text is dropped (a stat caption comes from a column). Several columns, or 10.2: `run` table of the first row; template kept in the report | | | partial |
 | Text `17` with a ViewState-only `Template` | `kx-text/SKILL.md`, "ViewState interpolation" | `markdown` naming `@variable` (markdown does not interpolate) | | | partial |
 | Dropdown `16` | `kx-dropdown/reference/component-schema.md` | entry in a "Parameters" markdown cell | | plain variable from `SelectedValue`; value list query reported for typed `list` variables on newer consoles (MCP doc, "Newer consoles") | partial |
 | DatePicker `15` | `kx-datepicker/reference/component-schema.md` | Parameters cell | | variable from `SelectedDate`; the notebook time range (`@timeFilter`) on newer consoles is the better target | partial |
@@ -61,7 +72,8 @@ Registry keys and `definitionId` values are from `kx-dashboard-core/SKILL.md`,
 | PlayBack `47` | `kx-playback/SKILL.md` | Parameters cell | | variable from `Selected`; replay by editing it, like `@asof` in the FX example (MCP doc) | partial |
 | Tabs `26`, Accordion `56` | `kx-tabs/reference/component-schema.md`, `kx-accordion/reference/component-schema.md` | flattened: one `## <tab>` markdown cell per tab, children below it | | | partial |
 | Panel `50`, FlexPanel `1011`, OverlayPanel `57` | `kx-dashboard-core/SKILL.md` "Widget Wrapper", `kx-flex-panel/SKILL.md` | flattened into the container's rectangle; children assumed on a 36x24 grid inside it, FlexPanel children flowed left to right **(inferred)** | | | partial |
-| Gauge `11178` and the gap components below | see Gaps | fallback cell | | | none |
+| Gauge `11178`, Heatmap `5`, Radar `1008`, Sankey `134`, Sunburst `1134`, Graph `11110`, OfflineMap `1035`, QuadMap `1036` | see "Panels and custom charts (10.3 console)" | **10.3**: panel or custom chart; 10.2: fallback cell (see Gaps) | | | direct or partial; none on 10.2 |
+| the other gap components | see Gaps | fallback cell | | | none |
 
 ### ChartGL layers
 
@@ -73,10 +85,10 @@ Notebook chart types from MCP doc, "Charts", and the apply schema enum.
 | `Line` | `Line.Interpolation.Interpolation` = `Linear` or `Monotone`, `Fill` = `No Fill` | `line` | Monotone drawn straight; `LineStyle` dashes dropped |
 | `Line` | `Fill` = `Solid`, `Gradient`, `Above` or `Below` | `area` | |
 | `Line` | `Interpolation` = `Stepped` | `stepLine`, or `stepArea` when filled | |
-| `Bar` | | `bar` | `BarOrientation: Horizontal` drawn vertical |
+| `Bar` | | `bar` | `BarOrientation: Horizontal`: **10.3** `horizontal: true` when every series of the chart is a bar; otherwise drawn vertical |
 | `Bar` | any axis with `Stacked: true` | `stackedBar` | single-query only (MCP doc); downgraded to `bar` when the cell has several statements |
 | `Waterfall` | | `bar` | running totals must move into SQL |
-| `Bubble` | | `scatter` | radius column dropped; single-query only, downgraded to `line` in multi-statement cells |
+| `Bubble` | | `scatter` | `Bubbles.RadiusData` column: **10.3** `scatter {size}`; 10.2 dropped. Single-query only, downgraded to `line` in multi-statement cells |
 | `Candlestick` | `Open`, `High`, `Low`, `Close` fields | `candlestick` with `ohlc` mapping | MCP doc: candlesticks need explicit `ohlc` |
 | `Bounds`, `Baseline`, `Heatmap` | | dropped, reported | a baseline can be a constant column in SQL |
 
@@ -91,12 +103,13 @@ query's x axis (MCP doc, "Charts"), so differing x columns are reported.
 |---|---|---|
 | Layer `YAxisId` pointing at a `Yaxes[]` entry with `Position: "Right"` | query `axis: "right"` | direct |
 | Right axis `Title.LabelString`, `Range.UseMinMax` + `Min`/`Max` | `right_axis {name, min, max}` | direct |
-| Left axis range, `Logarithmic` axis type | dropped (apply schema has `right_axis` only) | none |
+| Left axis `Title.LabelString`, `Range.UseMinMax` + `Min`/`Max` | **10.3** `left_axis {name, min, max}`; 10.2 dropped (its apply schema has `right_axis` only) | direct on 10.3 |
+| `Logarithmic` axis type | drawn linear | none |
 | `YAxis: "*"` or a pattern like `ema*` (`kx-chartgl/reference/examples.md`, Example 4) | expanded against the data source `_columns`; else `y_columns: null` (all numeric) | direct |
 | `ColorData` column | `partition_by_column` **(inferred**: KX documents ColorData as colour by column) | partial |
 | `Name` | query `name`; `Basics.Name` becomes the cell name (chart title) | direct |
 | `OverrideRules`, layer `HighlightRules`, `Overlay`, `Annotations`, `Legend`, `FileExport` | dropped, reported | none |
-| Layer `Actions` | gap | none |
+| Layer `Actions`: the first `map` action on `Click` (`Current` column into a `Target` ViewState, `kx-actions/SKILL.md`) | **10.3** `interactions.click {variable, column: Current}` (click to filter); other actions are gaps | direct on 10.3 |
 
 ### Datagrid
 
@@ -115,8 +128,14 @@ the apply schema (`highlight_config`).
 | `TargetElement` text, border or icon | background colour | partial |
 | Hex colours | nearest console hue (red, orange, amber, lime, green, teal, blue, purple, pink, olive) by hue angle **(inferred)** | partial |
 | Column min/max/range colours | `between` gradient over the column's current min..max **(inferred)** | partial |
-| `DisplayName`, `Hidden`, `Format`/`Precision`, `Footer`, `SortColumn`/`SortOrder`, grouping | listed in the report as SQL work (aliases, column list, `round`, `ORDER BY`, `GROUP BY`) | partial |
-| `EditMode`, `Selection.SelectedValue`, `Selection.Actions` | gaps | none |
+| Column `Format` `Number`, `Formatted Number`, `Smart Number`, `Percentage` with `Precision`, `Prefix`, `Suffix` | **10.3** `formats {column, kind: number or percent, decimals, compact for Smart Number, prefix, suffix}` (console schema); `Percentage` assumes the values are fractions **(inferred)**; dates, times and 10.2: listed as SQL work | direct on 10.3 |
+| `DisplayName`, `Hidden`, `Footer`, `SortColumn`/`SortOrder`, grouping | listed in the report as SQL work (aliases, column list, `ORDER BY`, `GROUP BY`) | partial |
+| `Selection.SelectedValue` with `SelectedField` (or `RowSelectionColumn`); a `map` action in `Selection.Actions` | **10.3** `interactions.click {variable, column}`: a click on a row sets the variable | direct on 10.3 |
+| `EditMode`, other `Selection.Actions` | gaps | none |
+
+`fill_translations` points formats, the click column and panel roles at the
+columns the translated query returns, as it does for highlight rules (the
+SQL alias, or a match that differs only in case).
 
 ## ViewState to notebook variables
 
@@ -183,103 +202,65 @@ the statement count. In the cell's copy of the q, `;` is written as the
 full-width `；` so the console never splits a statement inside a comment;
 the report and `report.json` hold the exact text.
 
+## Panels and custom charts (10.3 console)
+
+The 10.3 console draws a draw-mode cell as a preset chart, a panel
+(`chart_config.visual`: 16 types, each mapping roles such as `value`,
+`label`, `path`, `from`, `to`, `lat` to result columns) or a custom ECharts
+option (`chart_config.custom_option_json`, rows bound by placeholders, no
+JavaScript), with `queries: []` (console schema). Every panel reads the
+first statement of its cell; its header lists the columns the translation
+must return. Colours become the nearest console hue **(inferred**, as for
+highlight rules).
+
+| KX | KX fields (source) | Notebook | Fidelity |
+|---|---|---|---|
+| Gauge `11178`, `ChartType._Type: Gauge` | `DataColumn`, `Min`, `Max`, `Color`, `HighlightRules {RuleColor, RuleOperation, RuleValue}`, `Format {Format, Precision, Prefix, Suffix}` (`kx-gauge/reference/component-schema.md`) | `gauge` panel: `value = DataColumn`, `min`, `max`, `base_color` from `Color`; the format of `DataColumn` from `Format`; highlight rules become format thresholds: KX colours a value below a rule's value with that rule's colour, the console gives a value at or above a threshold its tone, so the first rule's colour is the base tone, each next rule's colour starts at the previous rule's value, and `Color` starts at the last one. A `<=` rule's boundary value takes the next band. KX hides the rule colours while `ShowProgress` is on; the panel shows them | direct |
+| Gauge `11178`, `ChartType._Type: Bullet` | `ProgressData`, `Target`, `AxisData`, `ProgressColor`, `Min`, `Max`, `Transposed` (same) | `bullet` panel: `label = AxisData`, `value = ProgressData`, `target = Target`, `min`, `max`, `base_color` from `ProgressColor`; vertical bullets drawn horizontal; background bands not carried | direct |
+| Heatmap `5` (a treemap) | `Data[0] {Column, Size, Color}`, `GroupBy {UseGroupBy, GroupByColumns}`, `ColorPalette.ColorType`, `Basics.Selected` + `SelectedAttr`, `Actions` (`kx-heatmap/reference/component-schema.md`) | `treemap` panel: `path = [GroupByColumns, Column]` (or `[Column]`), `value = Size`; for `Scaled`, `Gradient` or `Gradient Percentage` colouring, `change = Color` with a sign-coloured format on it (green up, red down) **(inferred)**; `Selected` becomes a click on a tile setting that variable from `SelectedAttr`; extra layers, custom labels and palettes dropped | direct |
+| Radar `1008` | `DataSet.Radar` (axis column), `DataSet.Layers[].Data` and `Display` (`kx-radar/reference/component-schema.md`) | custom ECharts radar: one indicator per row of the axis column (`$rows` shape `items`), one series per layer column (`$rows` shape `column`), named by `Display`; indicator ranges are automatic; layers bound to a ViewState dropped | partial |
+| Sankey `134` | `Data`, `AggregateColumn` (`kx-specialist/reference/component-schemas.md`, "Visualization-Only Reference") | `sankey` panel: `value = AggregateColumn`; `from`, `to` = the first two other columns of the data source **(inferred**: KX documents no source or target fields), else columns `source` and `target` the translation must return | partial |
+| Sunburst `1134` | `Data`, `Selected` (same) | `sunburst` panel: `path` = the data source columns but the last, `value` = the last **(inferred)**; `Selected` becomes a click setting that variable from the outermost ring's column **(inferred)** | partial |
+| Graph `11110` / `200` | `Data.Edges` (`from`, `to`), `Data.Nodes`, `Basic.Selected` (`kx-specialist/reference/component-schemas.md`, "GRAPH") | `graph` panel on the Edges source: `from`, `to`, and `value = weight`, which the translation returns (1 per edge, or a count); node labels from the Nodes source are not drawn (nodes are named by id); node and edge selections are gaps (a node is drawn from rows that disagree on any one column) | partial |
+| OfflineMap `1035` | `Points[]` and `Circles[]` with `DataSource`, `ID`, `Latitude`, `Longitude`, `Label` + `UseLabel`, `IconScale` or `Radius`, `Actions` (`kx-offline-map/reference/map-blocks.md`) | `map` panel, `map_mode: points`: `lat`, `lon`, `label` (`Label` when shown, else `ID`), `value` (`Radius` for circles, `IconScale` for points); the first layer with lat/lng columns only; a `map` action on click becomes click to filter; lines, heatmaps, GeoJSON and other layers dropped; world map only, no tiles | partial |
+| QuadMap `1036` | `Points[]` with `Coordinates: lat/lng`, `DataSource`, `Latitude`, `Longitude` (`kx-quad-map/reference/component-schema.md`) | as OfflineMap; `x/y` layers are not mapped | partial |
+| Text `17` KPI, Datagrid formats and selections, Pie donut and selection, ChartGL horizontal bars, bubbles, left axis, click actions | see the component, ChartGL and Datagrid tables above | | |
+
+Click to filter (`interactions.click {variable, column}`, console schema)
+replaces a KX `map` action on `Click` and a selection written to a
+ViewState, for one binding per cell. A click sets the variable to the
+clicked row's value of that column, and every cell using the variable
+refreshes. The console has no drag-to-filter: a drag on a time chart zooms
+it (and, with `chart_sync.zoom`, the other time charts) without setting a
+variable, so a KX range selection stays a gap.
+
 ## Gaps and fallbacks
 
 | KX feature | Source | Fallback in the notebook |
 |---|---|---|
-| Heatmap `5` (a treemap) | `kx-heatmap/reference/component-schema.md` | run-mode table of the source; a sorted bar chart is a close manual alternative |
-| Gauge `11178` (and Bullet) | `kx-gauge/reference/component-schema.md` | one-row table with a `between` gradient over the gauge `Min`..`Max` on `DataColumn` |
-| Radar `1008` | `kx-radar/reference/component-schema.md` | table; bar chart with the radar axis column on x by hand |
-| Sankey `134`, Sunburst `1134`, Contour `135`, CompareChart `43`, ChartVega `100` | `kx-specialist/reference/component-schemas.md` | table |
+| Heatmap `5`, Gauge `11178`, Radar `1008`, Sankey `134`, Sunburst `1134`, Graph `11110`, OfflineMap `1035`, QuadMap `1036` on the 10.2 console | as above | run-mode table of the source; the gauge as a one-row table with a `between` gradient over `Min`..`Max` on `DataColumn` |
+| Contour `135`, CompareChart `43`, ChartVega `100` | `kx-specialist/reference/component-schemas.md` | table; on 10.3 a custom ECharts option can be written by hand (the console's built-in `contour` series for Contour, the Vega-lite spec rewritten for ChartVega) |
 | Chart3D `20` | `kx-chart3d/reference/component-schema.md` | table, or 2D charts by hand |
-| GeoMap `46`, OfflineMap `1035`, QuadMap `1036` | `kx-maps/SKILL.md`, `kx-offline-map/...`, `kx-quad-map/...` | table of coordinates |
-| Graph `11110` / `200`, TreeView `2002` | `kx-specialist/reference/component-schemas.md` | table of edges or nodes |
-| Trade `1013` (level 2 book on its own connection) | same | note cell; rebuild as a `stepArea` depth chart with a numeric x (FX example) |
+| GeoMap `46` | `kx-maps/SKILL.md` (its point layers are not documented) | table; a `map` panel by hand on 10.3 |
+| TreeView `2002` | `kx-specialist/reference/component-schemas.md` | table of nodes; on 10.3 a custom ECharts tree by hand, which needs one path column per level (one self-join per level in SQL) |
+| Trade `1013` (level 2 book on its own connection) | same | note cell; rebuild as an `orderBook` panel (10.3: `price`, `size` and a side column from one query) or a `stepArea` depth chart with a numeric x (FX example) |
 | EditableList `668`, ActionTracker `1001` | same | read-only table |
 | Bitmap `1999` (EmbedPy image) | same | note cell |
 | Dataform `27`, FormBuilder `1014`, Datagrid edit mode (write-back) | `kx-dataform/...`, `kx-formbuilder/...` | note cell; notebooks never auto-run DDL/DML (apply schema), so the submit q becomes an INSERT the user runs, or moves to QWP ingestion |
 | DataFilter `48`, QueryBuilder `10254` | `kx-datafilter/SKILL.md` | note cell; filter with variables |
 | Button `25`, NavigationMenu `35`, Breadcrumbs `19` | `kx-button/...`, `kx-breadcrumbs/SKILL.md` | note cell |
 | TextToSpeech `36` | `kx-texttospeech/SKILL.md` | note cell |
-| Actions `map`, `nav`, `query`, `url` | `kx-actions/SKILL.md` | listed per widget: set the variable by hand, open the other tab, rely on refresh, put the link in markdown |
-| Selection or focus written to a ViewState (grid, pie, heatmap) | component schemas | none; set the variable by hand |
+| Actions `nav`, `query`, `url`; `map` actions on hover or double click; a second click binding in one widget | `kx-actions/SKILL.md` | listed per widget: open the other tab, rely on refresh, put the link in markdown, set the variable by hand |
+| Selection or focus written to a ViewState on 10.2; Graph selections; range selections | component schemas | none; set the variable by hand |
 | Notifications (`notifications.Notifications.triggers`) | `kx-dashboard-core/SKILL.md`, "Notifications" | none; a run-mode table of the trigger source with a `newRow` rule, or alerting outside the console |
 | Streaming subscriptions | `kx-query/reference/schema.md` | 1s polling |
 | Analytic data sources | `kx-query/reference/schema.md` | port the q function |
-| Popups, themes, CSS | `kx-dashboard-core/SKILL.md` | none |
+| Popups, themes, CSS; JavaScript formatters and tooltips | `kx-dashboard-core/SKILL.md` | none (custom ECharts options take templates, not functions) |
 
 Data-bound gaps become a run-mode table cell named `[<Component>] <title>`
 whose SQL starts with a `-- GAP:` line, so the data is still visible.
 Widgets without data become a markdown note cell. Every gap is in the
 report's gap table.
-
-## Pending: notebook dashboards (questdb/ui PR #635)
-
-**Not used by `convert.py` yet.** questdb/ui pull request 635 ("feat:
-notebook dashboards", a draft) adds chart types, components, custom ECharts
-options, column formats and click interactions to notebooks. Everything
-below was read from the PR's tool definitions
-(`src/consts/shared-definitions.json` at commit `dc223d4`, cited as **PR
-schema**); nothing was run against a console with the PR. The converter keeps
-targeting the released format until the PR merges, then gains these
-mappings behind a target switch, and its `--check` moves to the merged
-schema. Field names may change before the merge: recheck this section then.
-
-### What the PR adds to `apply_notebook_state`
-
-| Field (per cell unless noted) | Meaning (PR schema) |
-|---|---|
-| `chart_config.queries[].type`: `heatmap`, `band`, `rangeBar`, `boxplot`, `events` | new presets, with `heatmap {y, value}`, `band {lower, upper}`, `range {start, end}`, `box {min, q1, median, q3, max}`, `events {time, end, label, tone}` |
-| `chart_config.queries[]`: `percent_stack`, `pie_shape` (`pie`, `donut`, `halfDonut`), `scatter {size, color}` | per-type options |
-| `chart_config.horizontal`, `chart_config.thresholds` (`off`, `lines`, `bands`) | horizontal bars; threshold lines or bands from column formats |
-| `chart_config.visual {type, columns, min, max, sparkline_query, animate_digits, buckets, severity}` | a component instead of a chart: `stat`, `gauge`, `bullet`, `orderBook`, `stateTimeline`, `uptime`, `treemap`, `sunburst`, `graph`, `sankey`, `chord`, `map`, `liquidityHeatmap`, `volumeProfile`, `footprint`, `planTree`; `columns` maps roles (`value`, `label`, `change`, `target`, `from`, `to`, `lat`, `lon`, `region`, `price`, `size`, `path`, ...) to column names, null = default by position |
-| `chart_config.custom_option_json` | an ECharts option as JSON; rows bound by dataset id `q0`, `q1`... or `$rows` placeholders; no functions, colours as tones (`$positive`...); built-in custom series `barRange`, `areaRange`, `lineRange`, `stage`, `violin`, `contour`, `segmentedDoughnut`, `footprint`; maps: `world` only |
-| `formats[] {column, kind, decimals, compact, prefix, suffix, thresholds, base_tone, sign_tone, visual}` | one number format per column for grid, charts and components; `kind` `number`, `percent` (a fraction), `price`, `bytes`, `duration` (ms), `text`; grid in-cell `bar`, `meter`, `sparkline` |
-| `interactions {click {variable, column}, brush {from_variable, to_variable}}` | a click sets a variable from the clicked item; a drag on a time chart sets two |
-| `grid_mode` (`default`, `stable`, `stream`) | `stable` keeps rows in place across refreshes; `stream` flashes new rows |
-| top level `chart_sync {crosshair, zoom}` | linked crosshair and zoom across time charts |
-
-`get_cell` gains a `render_report` (drawn or not, missing columns) and
-`get_cell_image` returns a picture of a draw cell. The dashboards skill
-should check both for every converted cell after applying a notebook.
-
-### KX features the PR would map
-
-| KX | KX fields (source) | Target with the PR | Fidelity |
-|---|---|---|---|
-| Heatmap `5` (a treemap) | `Data[] {Column, Size, Color}`, `GroupBy.GroupByColumns`, `SelectedAttr` + `Selected` (`kx-heatmap/reference/component-schema.md`) | `visual treemap`: `path = [GroupByColumns, Column]` (or `[Column]`), `value = Size`, `change = Color`; `interactions.click {variable: Selected, column: SelectedAttr}` | direct; colour palette replaced by the red-to-green change scale |
-| Gauge `11178` | `ChartType {DataColumn, Min, Max}`, `Format {Format, Precision, Prefix, Suffix}`, `HighlightRules` (`kx-gauge/reference/component-schema.md`) | `visual gauge`: `value = DataColumn`, `min`, `max`; `formats` from `Format`; highlight rule values become `thresholds` **(inferred)** | direct |
-| Bullet (in `kx-gauge`) | `ChartType {ProgressData, Target, AxisData}` | `visual bullet`: `value = ProgressData`, `target = Target`, `label = AxisData` | direct |
-| Text `17` KPI tile (`Data` + `Template`) | `kx-text/SKILL.md`, "Single-value stat / KPI tile" | `visual stat` on the first row: value, label; the template's other text in `caption` **(inferred)** | partial |
-| Radar `1008` | `DataSet {Radar, Layers[] {Data}}` (`kx-radar/reference/component-schema.md`) | `custom_option_json` radar: indicators from the `Radar` axis column, one series per layer column via `$rows` (`items`, `column`); ECharts needs a max per indicator, computed in SQL **(inferred)** | partial |
-| Sankey `134` | `Data`, `AggregateColumn` (`kx-specialist`, visualization-only table) | `visual sankey`: `value = AggregateColumn`; `from`, `to` = the first two text columns **(inferred**: KX documents no source/target fields) | partial |
-| Sunburst `1134` | `Data`, `NodeClick`, `Selected` | `visual sunburst`: `path` = text columns in order, `value` = first numeric (PR defaults) **(inferred)**; `Selected` becomes a click interaction | partial |
-| Graph `11110` / `200` | `Data {Nodes, Edges}`, edges `from`, `to`; `Basic.Selected` (`kx-specialist`, "GRAPH") | `visual graph` on the Edges source: `from`, `to`, `value` (`count()` per pair in SQL when there is none); node labels from the Nodes source are dropped (nodes are named by id); `Selected` becomes a click interaction | partial |
-| TreeView `2002` | `NodeId`, `NodeParent`, `NodeText` (`kx-specialist`, "TREEVIEW") | `custom_option_json` tree series with a `$rows` `tree` shape, which needs one path column per level: id/parent pairs need one self-join per level in SQL (no recursive queries) | partial, fixed depth only |
-| Contour `135` | `Data`, `Type` | `custom_option_json` with the built-in `contour` custom series; its fields are not in the PR's tool description, so this is filled by hand | partial |
-| ChartVega `100` | `Config` (a Vega-lite spec) | `custom_option_json` written from the spec by the agent; Vega-lite transforms move into SQL | partial, by hand |
-| GeoMap `46`, OfflineMap `1035`, QuadMap `1036` | `Points` (lat/lng), `OverLay` (GeoJSON choropleth), `Heatmap`, `Lines`, `Circles`, `Voronoi` (`kx-maps/SKILL.md`) | `Points`: `visual map` with `lat`, `lon`, `value`, `label`; `OverLay` with country regions: `visual map` with `region`, `value` (Natural Earth names); `Lines`: custom chart `lines` series on `geo`. World map only: no street tiles, satellite view or custom GeoJSON | partial |
-| Trade `1013` (level 2 book) | `Connection`, `Symbols`, `Cells`, `PriceLevel` (`kx-specialist`, "TRADE") | `visual orderBook`: statement 0 asks (best first), statement 1 bids (best first), price and size; Trade reads kdb+ directly rather than a data source, so both statements are TODO placeholders for the translator; colours dropped | partial |
-| Datagrid `Format`/`Precision`, `Prefix`/`Suffix` per column | `kx-datagrid/reference/component-schema.md` | `formats` `{kind: number or price, decimals, prefix, suffix}` | direct |
-| Datagrid `HighlightChanges` / `ShowArrowsOnChange` | same | the existing `previous` rules plus `grid_mode: stable` | direct |
-| Datagrid `Selection.SelectedValue`, `RowSelectionColumn` | same | `interactions.click {variable, column: RowSelectionColumn}` | direct |
-| Pie donut hole | `kx-pie/reference/component-schema.md` | `pie_shape: donut` | direct |
-| ChartGL `Bar` with `BarOrientation: Horizontal` | `kx-chartgl/reference/component-schema.md` | `horizontal: true` | direct |
-| ChartGL `Bubble` | same | `scatter {size}` from the radius column | direct |
-| ChartGL `Bounds` | same | `band {lower, upper}` **(inferred**: the layer's two bound columns) | partial |
-| ChartGL `Heatmap` layer | same | `heatmap {y, value}`, x = the chart's x column | partial |
-| ChartGL `Annotations`, `Overlay` | same | `events {time, end, label}` from a query; static annotations become a constant SELECT | partial |
-| Actions `query`, `map` that set a ViewState; selections written to a ViewState | `kx-actions/SKILL.md`, component schemas | `interactions.click` setting the variable (declared in `variables` with its default) | direct |
-| Streaming tape-like grids | `kx-query/reference/schema.md` | polling as before, plus `grid_mode: stream` to flash new rows | partial: still polling |
-
-### Still gaps with the PR
-
-Chart3D; CompareChart; write-back (Dataform, FormBuilder, grid edit mode,
-EditableList, ActionTracker); Button, NavigationMenu, Breadcrumbs,
-DataFilter, QueryBuilder; Actions `nav` and `url`; notifications; popups;
-themes and CSS; TextToSpeech; Bitmap; street maps and custom GeoJSON;
-push streaming. ECharts custom charts cannot run JavaScript, so KX
-formatters or tooltips written as code are dropped.
 
 ## Notebook format notes
 
@@ -289,6 +270,14 @@ formatters or tooltips written as code are dropped.
   `type`, `mode`, `auto_refresh`, `editor_height`, `result_height`, `view`,
   `chart_config`, `grid`, `highlight_config`. New cells have `id: null`.
   `buffer_id` comes from `create_notebook` and is left `null` in the files.
+- The 10.3 console schema requires every key and accepts no others: top-level
+  `notebook_mode` and `chart_sync` too (both `null`: keep the console's);
+  per cell `formats` and `interactions`; `chart_config` also takes `visual`,
+  `custom_option_json`, `horizontal`, `scatter_color_scales`, `references`,
+  `single_query` (and optionally `left_axis`); each query also takes
+  `heatmap`, `color_scale`, `series_colors`, `category_colors`,
+  `role_colors`, `band`, `range`, `box`, `percent_stack`, `pie_shape`,
+  `scatter`. A panel or custom chart cell has `queries: []`.
 - Console export (camelCase, examples): Dexie envelope
   `formatName: "dexie"`, table `buffers`, one row per tab with `label`,
   `value`, `position`, `id`, `notebookViewState {cells, focusedCellId,
@@ -296,7 +285,19 @@ formatters or tooltips written as code are dropped.
   autoRefreshDefault}}` and a `$types` map. Cells use `chartConfig`
   (`xColumn`, `queries[{type, yColumns, ohlc, axis, name,
   partitionByColumn}]`, `rightAxis`), `autoRefresh`, `paneView`,
-  `topHeight`, `bottomHeight`.
-- `convert.py --check` validates the apply payloads against the apply schema
-  (keys, enums, ranges, statement count per chart) and the export against
-  the key paths and value types of the two examples.
+  `topHeight`, `bottomHeight`. On 10.3 (console types): `chartConfig` also
+  `visual` (camelCase roles and options), `custom {option}` (the parsed
+  ECharts object), `horizontal`, `leftAxis`, queries `pieShape` and
+  `scatter`; the cell `formats` (an object keyed by column) and
+  `interactions {click}`. Run-mode cells carry `lastRunStatus: "success"`:
+  the console runs an imported table cell on first open only with that
+  marker, and only when it is read-only (console types,
+  `utils/notebooks/importRunPlan.ts`); without it the cell opens as bare
+  SQL. An import is skipped when a tab with the same label and content
+  exists (`Monaco/importTabs.ts`). Highlight rules are not written to the export
+  (the console stores them in another shape); the apply payloads carry them.
+- `convert.py --check` validates the apply payloads against the target
+  console's apply schema (keys, enums, ranges, statement count per chart,
+  panel roles, formats, that a click names a notebook variable) and the
+  export against the key paths and value types of the two examples, plus the
+  10.3 fields above.

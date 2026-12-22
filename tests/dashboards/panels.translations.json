@@ -1,0 +1,16 @@
+{
+ "_comment": "QuestDB SQL for the q data sources of panels.kx.json, over the synthetic tables of seed.py. Variables are the converter's notebook variables.",
+ "spreadNow": "SELECT 1e4 * (last(ask) - last(bid)) / (0.5 * (last(ask) + last(bid))) spreadBps FROM quote WHERE sym = @Filters_sym",
+ "deskLimits": "SELECT desk, used, lim FROM limits",
+ "volBySym": "SELECT 'equity' sector, sym, sum(size) volume, last(price) / first(price) - 1 pctChange FROM trade ORDER BY sym",
+ "bookShape": "SELECT ex, last(bsize) bsize, last(asize) asize FROM quote WHERE sym = @Filters_sym ORDER BY ex",
+ "deskFlows": "SELECT desk, venue, sum(notional) notional FROM flows ORDER BY desk, venue",
+ "nodes": "SELECT DISTINCT src id, src label FROM edges",
+ "links": "SELECT src AS \"from\", dst AS \"to\", count() weight FROM edges ORDER BY 1, 2",
+ "siteLoad": "SELECT name, lat, lon, load FROM sites",
+ "tradeCount": "SELECT count() trades FROM trade WHERE sym = @Filters_sym",
+ "volByEx": "SELECT ex, sum(size) volume, avg(size) avgSize FROM trade WHERE sym = @Filters_sym ORDER BY ex",
+ "lastTrades": "SELECT time, sym, ex, price AS \"Price\", size FROM trade WHERE sym = @Filters_sym LIMIT -20",
+ "symTree": "SELECT sym id, '' parent, sym text FROM (SELECT DISTINCT sym FROM trade)",
+ "symList": "SELECT DISTINCT sym FROM trade"
+}

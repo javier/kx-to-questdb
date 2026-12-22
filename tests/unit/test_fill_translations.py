@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "plugin" / "scripts"))
-from fill_translations import fill, fix_highlight, set_defaults  # noqa: E402
+from fill_translations import fill, fix_columns, fix_highlight, set_defaults  # noqa: E402
 
 SQL = 'SELECT time AS "Time", sym AS "Symbol", ex AS "Exch", price AS "Price", size FROM trade'
 
@@ -49,6 +49,29 @@ class TestHighlight(unittest.TestCase):
         _, missing = fix_highlight(h, ["Bid size"], 'SELECT bsize AS "Bid size" FROM quote')
         self.assertEqual(missing, [])
         self.assertEqual(h["rules"][0]["column"], "Bid size")
+
+
+class TestPanelColumns(unittest.TestCase):
+    """10.3 cells: formats, the click binding and panel roles follow the query's columns too."""
+
+    def test_formats_click_and_visual(self):
+        cell = {"highlight_config": None,
+                "formats": [{"column": "price"}],
+                "interactions": {"click": {"variable": "Filters_ex", "column": "ex"}},
+                "chart_config": {"visual": {"columns": {"value": "size", "path": ["sym", "ex"], "label": None}}}}
+        changes, missing = fix_columns(cell, self.COLS, SQL)
+        self.assertEqual(missing, [])
+        self.assertEqual(cell["formats"][0]["column"], "Price")
+        self.assertEqual(cell["interactions"]["click"]["column"], "Exch")
+        self.assertEqual(cell["chart_config"]["visual"]["columns"],
+                         {"value": "size", "path": ["Symbol", "Exch"], "label": None})
+
+    def test_missing_panel_role(self):
+        cell = {"chart_config": {"visual": {"columns": {"value": "spreadBps"}}}}
+        _, missing = fix_columns(cell, self.COLS, SQL)
+        self.assertEqual(missing, ["spreadBps"])
+
+    COLS = ["Time", "Symbol", "Exch", "Price", "size"]
 
 
 class TestDefaults(unittest.TestCase):

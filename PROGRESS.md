@@ -2,6 +2,42 @@
 
 Newest first. Times UTC.
 
+## 2026-12-22: dashboards target the 10.3 console's panels
+
+questdb/ui #635 (notebook dashboards) merged on 2026-12-10 and ships with
+the 10.3 and 10.4 consoles, with the QuestDB MCP server 0.6.0. Its merged
+tool definitions differ from the draft the "Pending" mapping was written
+from: no `grid_mode`, no drag-to-filter (`brush`; a drag on a chart zooms
+it, and old saves lose the binding on open), no chart `thresholds` (guides
+are `references`), and the order book reads one result with a side column.
+
+- `convert_dashboard.py` targets the 10.3 console by default and keeps the
+  10.2 output byte for byte with `--console 10.2`. KX Gauge and Bullet,
+  Heatmap (a treemap), Sankey, Sunburst, Graph, OfflineMap and QuadMap
+  points and single-value KPI texts become panels; Radar a custom ECharts
+  chart; Datagrid formats become column formats; selections and `map`
+  click actions become click to filter; ChartGL horizontal bars, bubble
+  sizes and the left axis range carry over; pies get their donut. Gauge
+  highlight rules become format thresholds (KX colours a value below a rule,
+  the console from a threshold up).
+- `--check` follows the merged schema, which requires every key and accepts
+  no others. The import file writes the new fields as the console stores
+  them (read from its types), and marks table cells as run: without that
+  marker the console opens imported tables as bare SQL.
+- `fill_translations` points formats, the click column and panel roles at
+  the query's columns, in the payload and the import file, and creates its
+  `-o` directory.
+- `tests/dashboards/panels.kx.json` has one widget per mapped component plus
+  two gaps; `tests/unit/test_convert_dashboard.py` checks both fixtures for
+  both consoles. On QuestDB 10.4.0 with synthetic data, its 14 translated
+  queries ran, and every cell drew, through `apply_notebook_state` and
+  through the import file (render reports and pictures read back over the
+  MCP server). One fix came from looking at them: radar areas now take
+  their series' colours.
+- Still gaps: 3D charts, TreeView, the Trade widget, write-back, buttons
+  and navigation, `nav` and `url` actions, range selections,
+  notifications, popups, themes, JavaScript formatters, push streaming.
+
 ## 2026-12-04 (evening): TAQ translations checked against q on PeachQ
 
 The TAQ references were KX's DuckDB outputs corrected to q semantics by
