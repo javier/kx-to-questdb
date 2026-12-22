@@ -116,8 +116,16 @@ class TestPanels(unittest.TestCase):
         self.assertEqual(c["formats"][0]["prefix"], "$")
         self.assertEqual(c["interactions"]["click"], {"variable": "Filters_ex", "column": "ex"})
 
+    def test_tree_view(self):
+        c = self.cells["Desks, books and instruments"]
+        opt = json.loads(c["chart_config"]["custom_option_json"])
+        rows = opt["series"][0]["data"]["$rows"]
+        self.assertEqual(opt["series"][0]["type"], "tree")
+        self.assertEqual((rows["shape"], rows["path"], rows["value"]),
+                         ("tree", ["root", "level1", "level2", "level3"], "size"))
+        self.assertIn("TreeView selection to ViewState", [g["item"] for g in self.conv.gaps])
+
     def test_gaps_stay_gaps(self):
-        self.assertEqual(self.cells["[TreeView] Symbols"]["mode"], "run")
         self.assertEqual(self.cells["[Trade] Level 2"]["type"], "markdown")
         self.assertIn("orderBook", self.cells["[Trade] Level 2"]["value"])
 
@@ -128,6 +136,7 @@ class TestOldConsole(unittest.TestCase):
         cells = cells_by_name(notebooks)
         self.assertEqual(cells["[Gauge] Quoted spread (bps)"]["mode"], "run")
         self.assertEqual(cells["[Heatmap] Volume by symbol"]["mode"], "run")
+        self.assertEqual(cells["[TreeView] Desks, books and instruments"]["mode"], "run")
         for c in cells.values():
             self.assertNotIn("formats", c)
             self.assertNotIn("interactions", c)

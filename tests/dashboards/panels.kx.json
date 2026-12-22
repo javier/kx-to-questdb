@@ -600,7 +600,7 @@
      "layout": {
       "row": 18,
       "column": 27,
-      "rowSpan": 3,
+      "rowSpan": 6,
       "colSpan": 9
      },
      "component": {
@@ -612,14 +612,18 @@
       "widgets": [],
       "options": {
        "Basics": {
-        "Name": "Symbols",
+        "Name": "Desks, books and instruments",
         "Data": {
          "_dashboardsType": "data",
          "value": "symTree"
         },
         "NodeId": "id",
         "NodeParent": "parent",
-        "NodeText": "text"
+        "NodeText": "text",
+        "Selected": {
+         "_dashboardsType": "viewstate",
+         "value": "Filters/node"
+        }
        }
       }
      }
@@ -627,7 +631,7 @@
     {
      "id": "d427e2cf-2f4d-5347-bd8c-8dfbeb5cc974",
      "layout": {
-      "row": 21,
+      "row": 24,
       "column": 27,
       "rowSpan": 3,
       "colSpan": 9
@@ -910,7 +914,7 @@
     "parent",
     "text"
    ],
-   "_queryString": "select id: sym, parent: `, text: string sym from distinct select sym from trade",
+   "_queryString": "select id, parent, text from booktree",
    "_queryParams": [],
    "_subscriptionType": "static",
    "_subscriptionInterval": 3,

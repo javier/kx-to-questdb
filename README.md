@@ -548,9 +548,10 @@ Layout, charts, tables, variables and refresh convert mechanically; each q
 data source becomes a placeholder the translator fills; the agent applies
 the result to your Web Console. On QuestDB 10.3 and later the console's
 notebook dashboards take most KX components as they are: gauges, bullets,
-treemaps, sankeys, sunbursts, graphs and point maps become panels, radars a
-custom ECharts chart, a KPI text a stat tile, grid formats carry over, and
-KX selections and click actions become click to filter, which re-runs every
+treemaps, sankeys, sunbursts, graphs and point maps become panels, radars
+and tree views custom ECharts charts, a KPI text a stat tile, grid formats
+carry over, and KX selections and click actions become click to filter,
+which re-runs every
 cell using the clicked variable. For a 10.2 console, `--console 10.2` keeps
 the earlier mapping, where those components fall back to tables.
 `plugin/skills/dashboards/MAPPING.md` lists every KX component and how it
@@ -696,7 +697,7 @@ Three different schemas, all run through the same generic scripts.
 | Tick replay over QWP, 09:30 to 10:00 | 1,220,923 ticks in 7.4 s from one Python sender; live tables identical to history row by row, in order; materialized views populated |
 | Index variants (posting, `/*+ no_index */`, covering) | 84/84 identical results in all three (`results/index-experiment-table.md`) |
 | KX Dashboards fixture | two notebooks; 10 of 11 cell queries translated and run |
-| KX dashboard with one widget of each component the 10.3 console can draw (`tests/dashboards/panels.kx.json`), on QuestDB 10.4.0 over synthetic data | 14 of 14 translated queries run; every gauge, bullet, treemap, radar, sankey, sunburst, graph, map, stat, horizontal bar, bubble and donut cell drawn, through `apply_notebook_state` and through the import file alike (render reports read back over the QuestDB MCP server 0.6.0); TreeView and the Trade widget stay gaps |
+| KX dashboard with one widget of each component the 10.3 console can draw (`tests/dashboards/panels.kx.json`), on QuestDB 10.4.0 over synthetic data | 14 of 14 translated queries run; every gauge, bullet, treemap, radar, sankey, sunburst, graph, map, stat, tree, horizontal bar, bubble and donut cell drawn, through `apply_notebook_state` and through the import file alike (render reports read back over the QuestDB MCP server 0.6.0); the Trade widget stays a gap |
 | Scale: TAQ `small`, one day, 104.3M quotes in 20 sym-sorted files, on one 4 vCPU machine (`results/scale/`) | every column verified; staged in time order in 97 s and loaded in 111 s (the same files loaded sym by sym took 38 minutes). QuestDB-side timings of the plugin's own steps, not a benchmark |
 
 **Synthetic export 1** (`tests/synthetic`): every scalar q type, SQL keyword
@@ -1292,13 +1293,16 @@ for them.
   rejected (`CaUsedAsEndEntity`), so demo boxes with one use
   `tls_verify=unsafe_off`.
 - Dashboards: on the 10.3 and later console, gauges, bullets, treemaps,
-  sankeys, sunbursts, graphs, point maps, radars and KPI texts convert to
-  panels or custom charts, and selections and click actions to click to
+  sankeys, sunbursts, graphs, point maps, radars, tree views and KPI texts
+  convert to panels or custom charts, and selections and click actions to click to
   filter (one binding per cell). Some of those mappings are inferences the
   report flags: KX documents no flow ends for Sankey and no ring columns for
   Sunburst, so they come from the data source's column order; a Graph's
-  node labels and selections are dropped. Still no equivalent for 3D
-  charts, TreeView, the Trade widget, write-back forms, buttons and
+  node labels and selections are dropped; a tree view needs one column per
+  level from the translation (QuestDB has no recursive queries, so the depth
+  must be known), shows a `(null)` leaf where a branch is shorter, and
+  drops its selection. Still no equivalent for 3D
+  charts, the Trade widget, write-back forms, buttons and
   navigation, `nav` and `url` actions, range selections (a drag on a chart
   zooms it without setting a variable), notifications, popups, themes and
   JavaScript formatters; streaming becomes 1 second polling. On a 10.2

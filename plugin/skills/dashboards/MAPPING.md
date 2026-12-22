@@ -72,7 +72,7 @@ Registry keys and `definitionId` values are from `kx-dashboard-core/SKILL.md`,
 | PlayBack `47` | `kx-playback/SKILL.md` | Parameters cell | | variable from `Selected`; replay by editing it, like `@asof` in the FX example (MCP doc) | partial |
 | Tabs `26`, Accordion `56` | `kx-tabs/reference/component-schema.md`, `kx-accordion/reference/component-schema.md` | flattened: one `## <tab>` markdown cell per tab, children below it | | | partial |
 | Panel `50`, FlexPanel `1011`, OverlayPanel `57` | `kx-dashboard-core/SKILL.md` "Widget Wrapper", `kx-flex-panel/SKILL.md` | flattened into the container's rectangle; children assumed on a 36x24 grid inside it, FlexPanel children flowed left to right **(inferred)** | | | partial |
-| Gauge `11178`, Heatmap `5`, Radar `1008`, Sankey `134`, Sunburst `1134`, Graph `11110`, OfflineMap `1035`, QuadMap `1036` | see "Panels and custom charts (10.3 console)" | **10.3**: panel or custom chart; 10.2: fallback cell (see Gaps) | | | direct or partial; none on 10.2 |
+| Gauge `11178`, Heatmap `5`, Radar `1008`, Sankey `134`, Sunburst `1134`, Graph `11110`, OfflineMap `1035`, QuadMap `1036`, TreeView `2002` | see "Panels and custom charts (10.3 console)" | **10.3**: panel or custom chart; 10.2: fallback cell (see Gaps) | | | direct or partial; none on 10.2 |
 | the other gap components | see Gaps | fallback cell | | | none |
 
 ### ChartGL layers
@@ -223,6 +223,7 @@ highlight rules).
 | Sunburst `1134` | `Data`, `Selected` (same) | `sunburst` panel: `path` = the data source columns but the last, `value` = the last **(inferred)**; `Selected` becomes a click setting that variable from the outermost ring's column **(inferred)** | partial |
 | Graph `11110` / `200` | `Data.Edges` (`from`, `to`), `Data.Nodes`, `Basic.Selected` (`kx-specialist/reference/component-schemas.md`, "GRAPH") | `graph` panel on the Edges source: `from`, `to`, and `value = weight`, which the translation returns (1 per edge, or a count); node labels from the Nodes source are not drawn (nodes are named by id); node and edge selections are gaps (a node is drawn from rows that disagree on any one column) | partial |
 | OfflineMap `1035` | `Points[]` and `Circles[]` with `DataSource`, `ID`, `Latitude`, `Longitude`, `Label` + `UseLabel`, `IconScale` or `Radius`, `Actions` (`kx-offline-map/reference/map-blocks.md`) | `map` panel, `map_mode: points`: `lat`, `lon`, `label` (`Label` when shown, else `ID`), `value` (`Radius` for circles, `IconScale` for points); the first layer with lat/lng columns only; a `map` action on click becomes click to filter; lines, heatmaps, GeoJSON and other layers dropped; world map only, no tiles | partial |
+| TreeView `2002` | `NodeId`, `NodeParent`, `NodeText`, `Selected`, `Opened` (`kx-specialist/reference/component-schemas.md`, "TREEVIEW") | custom ECharts tree (`$rows` shape `tree`), laid out left to right, two levels open, a click expands a node. The console builds the nesting from one column per level, and SQL has no recursive queries, so the translation turns the id/parent rows into a constant column `root` (the top node), `level1`, `level2`, ... holding `NodeText` at each depth (one self-join per level: the depth must be known; three assumed, and `fill_translations` follows the level columns the query returns), and `size`, 1 per row (the tree needs a value; a node's tooltip then counts the rows under it). A branch shorter than the deepest one ends in a `(null)` leaf. Node selection, opened nodes, checkboxes and the node template are not carried | partial |
 | QuadMap `1036` | `Points[]` with `Coordinates: lat/lng`, `DataSource`, `Latitude`, `Longitude` (`kx-quad-map/reference/component-schema.md`) | as OfflineMap; `x/y` layers are not mapped | partial |
 | Text `17` KPI, Datagrid formats and selections, Pie donut and selection, ChartGL horizontal bars, bubbles, left axis, click actions | see the component, ChartGL and Datagrid tables above | | |
 
@@ -238,11 +239,11 @@ variable, so a KX range selection stays a gap.
 
 | KX feature | Source | Fallback in the notebook |
 |---|---|---|
-| Heatmap `5`, Gauge `11178`, Radar `1008`, Sankey `134`, Sunburst `1134`, Graph `11110`, OfflineMap `1035`, QuadMap `1036` on the 10.2 console | as above | run-mode table of the source; the gauge as a one-row table with a `between` gradient over `Min`..`Max` on `DataColumn` |
+| Heatmap `5`, Gauge `11178`, Radar `1008`, Sankey `134`, Sunburst `1134`, Graph `11110`, OfflineMap `1035`, QuadMap `1036`, TreeView `2002` on the 10.2 console | as above | run-mode table of the source; the gauge as a one-row table with a `between` gradient over `Min`..`Max` on `DataColumn` |
 | Contour `135`, CompareChart `43`, ChartVega `100` | `kx-specialist/reference/component-schemas.md` | table; on 10.3 a custom ECharts option can be written by hand (the console's built-in `contour` series for Contour, the Vega-lite spec rewritten for ChartVega) |
 | Chart3D `20` | `kx-chart3d/reference/component-schema.md` | table, or 2D charts by hand |
 | GeoMap `46` | `kx-maps/SKILL.md` (its point layers are not documented) | table; a `map` panel by hand on 10.3 |
-| TreeView `2002` | `kx-specialist/reference/component-schemas.md` | table of nodes; on 10.3 a custom ECharts tree by hand, which needs one path column per level (one self-join per level in SQL) |
+| TreeView `2002` on the 10.2 console | `kx-specialist/reference/component-schemas.md` | table of nodes |
 | Trade `1013` (level 2 book on its own connection) | same | note cell; rebuild as an `orderBook` panel (10.3: `price`, `size` and a side column from one query) or a `stepArea` depth chart with a numeric x (FX example) |
 | EditableList `668`, ActionTracker `1001` | same | read-only table |
 | Bitmap `1999` (EmbedPy image) | same | note cell |
@@ -251,7 +252,7 @@ variable, so a KX range selection stays a gap.
 | Button `25`, NavigationMenu `35`, Breadcrumbs `19` | `kx-button/...`, `kx-breadcrumbs/SKILL.md` | note cell |
 | TextToSpeech `36` | `kx-texttospeech/SKILL.md` | note cell |
 | Actions `nav`, `query`, `url`; `map` actions on hover or double click; a second click binding in one widget | `kx-actions/SKILL.md` | listed per widget: open the other tab, rely on refresh, put the link in markdown, set the variable by hand |
-| Selection or focus written to a ViewState on 10.2; Graph selections; range selections | component schemas | none; set the variable by hand |
+| Selection or focus written to a ViewState on 10.2; Graph and TreeView selections; range selections | component schemas | none; set the variable by hand |
 | Notifications (`notifications.Notifications.triggers`) | `kx-dashboard-core/SKILL.md`, "Notifications" | none; a run-mode table of the trigger source with a `newRow` rule, or alerting outside the console |
 | Streaming subscriptions | `kx-query/reference/schema.md` | 1s polling |
 | Analytic data sources | `kx-query/reference/schema.md` | port the q function |

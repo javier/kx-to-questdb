@@ -21,8 +21,8 @@ lists every KX component and how it maps, with fidelity and source.
 First check the target console: `kdbmig run qsql "SELECT build()"`. QuestDB
 10.3 and later (`--console 10.3`, the default) draws panels: KX gauges,
 bullets, treemaps (KX Heatmap), sankeys, sunbursts, graphs and point maps
-become panels, radars a custom ECharts chart, a single-value KPI text a stat
-tile; grid number formats carry over, and KX selections and click actions
+become panels, radars and tree views a custom ECharts chart, a single-value
+KPI text a stat tile; grid number formats carry over, and KX selections and click actions
 become click to filter. On 10.2, pass `--console 10.2`: those components
 fall back to tables.
 
@@ -37,11 +37,16 @@ and data source with its verbatim q, parameters and the gaps). `--check`
 validates against the target console's tool schema (and against the
 `questdb` skill's example notebooks when that skill is installed). Read the
 report and tell the user the gaps: components still without a notebook
-equivalent (3D charts, TreeView, the Trade widget, write-back forms,
+equivalent (3D charts, the Trade widget, write-back forms,
 buttons and navigation) fall back to tables or notes; other actions,
 notifications and popups are listed only; streaming becomes 1 second
 polling. Each panel cell's header lists the columns the translation must
-return (a sankey's flow ends, a map's lat and lon).
+return (a sankey's flow ends, a map's lat and lon). A tree view's
+translation turns KX's id/parent rows into a constant `root` column,
+`level1`, `level2`, ... (the node text at each depth, one self-join per
+level, as deep as the hierarchy goes) and `size` (1 per row); ask the user
+the hierarchy's depth if the data does not show it. Branches shorter than
+the deepest end in a `(null)` leaf, so tell the user when depths differ.
 
 ## 2. Translate the data sources
 

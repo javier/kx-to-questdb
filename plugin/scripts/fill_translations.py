@@ -120,6 +120,40 @@ def fix_columns(cell, cols, sql=""):
     return sorted(set(changes)), sorted(set(missing))
 
 
+LEVEL = re.compile(r"level(\d+)$")
+
+
+def fix_tree_path(cc, cols):
+    """A converted KX TreeView draws an ECharts tree from a constant column root and one column
+    per level (level1, level2, ...). Point the tree's path at the level columns the translation
+    returns, however deep. cc is chart_config (apply) or chartConfig (import file).
+    Returns the new path, [] when the query lacks root or level columns, None when the cell is
+    not such a tree."""
+    if not cc:
+        return None
+    raw = cc.get("custom_option_json")
+    option = json.loads(raw) if isinstance(raw, str) else (cc.get("custom") or {}).get("option")
+    if not isinstance(option, dict):
+        return None
+    changed = None
+    for s in option.get("series") or []:
+        rows = (s.get("data") or {}).get("$rows") if isinstance(s.get("data"), dict) else None
+        if s.get("type") != "tree" or not rows or rows.get("shape") != "tree" or (rows.get("path") or [None])[0] != "root":
+            continue
+        levels = sorted((c for c in cols if LEVEL.match(c)), key=lambda c: int(LEVEL.match(c).group(1)))
+        if "root" in cols and levels:
+            rows["path"] = ["root"] + levels
+            changed = rows["path"]
+        elif changed is None:
+            changed = []
+    if changed:
+        if isinstance(raw, str):
+            cc["custom_option_json"] = json.dumps(option, separators=(",", ":"))
+        else:
+            cc["custom"]["option"] = option
+    return changed
+
+
 def set_defaults(variables: list, cells: list, overrides: dict):
     """Make --set values the notebook's defaults: its variables and the
     Parameters note cell, which lists each variable with its value."""
@@ -148,7 +182,7 @@ def rename_export_cell(cell, renames: dict):
         cols[role] = [renames.get(c, c) for c in col] if isinstance(col, list) else renames.get(col, col)
 
 
-def fill_export(path: Path, tr: dict, outdir, overrides=None, renames=None):
+def fill_export(path: Path, tr: dict, outdir, overrides=None, renames=None, trees=None):
     exp = json.loads(path.read_text())
     filled = 0
     for table in exp.get("data", {}).get("data", []):
@@ -162,6 +196,8 @@ def fill_export(path: Path, tr: dict, outdir, overrides=None, renames=None):
                 cell["value"], done, _ = fill(cell["value"], tr)
                 filled += len(done)
                 rename_export_cell(cell, (renames or {}).get(cell.get("name")))
+                if cell.get("name") in (trees or {}):
+                    fix_tree_path(cell.get("chartConfig"), trees[cell["name"]])
     out = (outdir or path.parent) / path.name.replace(".export.json", ".translated.export.json")
     out.write_text(json.dumps(exp, indent=1) + "\n")
     print(f"wrote {out} ({filled} placeholders filled)")
@@ -188,6 +224,7 @@ def main() -> None:
     failures = 0
     exports = set()
     renames = {}   # export file -> cell name -> {column: query's column}
+    trees = {}     # export file -> cell name -> the query's columns (TreeView trees)
     for path in a.apply:
         if path.name.endswith(".translated.apply.json"):
             continue  # an output of an earlier run
@@ -214,6 +251,14 @@ def main() -> None:
                 failures += bool(err)
                 print(f"[{path.name}] {cell['name']}: {name}: {status}")
                 changes, missing = fix_columns(cell, cols, sql)
+                tree = fix_tree_path(cell.get("chart_config"), cols)
+                if tree:
+                    trees.setdefault(path.parent / f"{stem}.export.json", {})[cell["name"]] = cols
+                    print(f"  tree levels from the query: {', '.join(tree)}")
+                    if "size" not in cols:
+                        missing.append("size (tree)")
+                elif tree == [] and not err:
+                    missing.append("root and level1..levelN (tree)")
                 for ch in changes:
                     old, new = ch.split(" -> ", 1)
                     renames.setdefault(path.parent / f"{stem}.export.json", {}).setdefault(
@@ -236,7 +281,7 @@ def main() -> None:
         print(f"wrote {out}")
     for e in sorted(exports):
         if e.exists():
-            fill_export(e, tr, a.outdir, overrides, renames.get(e))
+            fill_export(e, tr, a.outdir, overrides, renames.get(e), trees.get(e))
     sys.exit(1 if failures else 0)
 
 

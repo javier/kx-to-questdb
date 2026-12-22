@@ -160,6 +160,7 @@ PANEL_REGISTRY = {
     "Gauge":      ("sql cell, draw mode, gauge or bullet panel", "direct"),
     "Heatmap":    ("sql cell, draw mode, treemap panel", "direct"),
     "Radar":      ("sql cell, draw mode, custom ECharts radar", "partial"),
+    "TreeView":   ("sql cell, draw mode, custom ECharts tree (one column per level)", "partial"),
     "Sankey":     ("sql cell, draw mode, sankey panel", "partial"),
     "Sunburst":   ("sql cell, draw mode, sunburst panel", "partial"),
     "Graph":      ("sql cell, draw mode, graph panel on the edges", "partial"),
@@ -184,6 +185,7 @@ VISUAL_ROLES = ["value", "label", "caption", "change", "target", "time", "end", 
 TONES = HUES + ["positive", "negative", "warning", "info", "accent", "neutral", "muted"] + \
     [f"series{i}" for i in range(1, 9)]
 FORMAT_KINDS = ["number", "percent", "price", "bytes", "duration", "text"]
+TREE_LEVELS = 3   # inferred default depth of a TreeView; fill_translations follows the query's level columns
 # apply_notebook_state keys added by the 10.3 console (questdb/ui src/consts/shared-definitions.json)
 QUERY_MODERN = ["heatmap", "color_scale", "series_colors", "category_colors", "role_colors", "band", "range",
                 "box", "percent_stack", "pie_shape", "scatter"]
@@ -1307,6 +1309,8 @@ class Converter:
                                    "treemap", notes, equiv, formats=formats, click=click)
         if kind == "Radar" and ds:
             return self.radar_chart(comp, o, ds, title, notes, equiv)
+        if kind == "TreeView" and ds:
+            return self.tree_chart(b, ds, title, notes, equiv)
         if kind == "Sankey" and ds:
             agg = o.get("AggregateColumn") or b.get("AggregateColumn")
             cols = [c for c in (self.ds_info(ds).get("columns") or []) if c != agg]
@@ -1428,6 +1432,37 @@ class Converter:
         chart = self.chart_conf(custom=json.dumps(option, separators=(",", ":")))
         cell = self.new_cell(title, self.placeholder(ds, role="radar"), mode="draw", chart=chart,
                              refresh=self.refresh_for([ds]), kind="chart")
+        cell["_equiv"] = equiv
+        return cell
+
+    def tree_chart(self, b, ds, title, notes, equiv):
+        """KX TreeView (id/parent rows of any depth) as a custom ECharts tree. The console builds
+        nested children from one column per level ($rows shape tree), so the translation returns a
+        constant root column and the node labels level by level (TREE_LEVELS by default);
+        fill_translations sets the path to the level columns the query returns."""
+        nid, parent, text = b.get("NodeId"), b.get("NodeParent"), b.get("NodeText")
+        levels = [f"level{i}" for i in range(1, TREE_LEVELS + 1)]
+        option = OrderedDict(
+            tooltip=OrderedDict(),
+            series=[OrderedDict(type="tree", orient="LR", initialTreeDepth=2, roam=True,
+                                data={"$rows": OrderedDict(query=0, shape="tree", path=["root"] + levels,
+                                                           value="size")})])
+        notes.append(f"custom ECharts tree: the translation turns the {nid}/{parent} rows into a constant column "
+                     f"root (the tree's top node) and one column per level, level1, level2, ..., holding "
+                     f"{text or nid} of the node at that depth (one self-join per level: SQL has no recursive "
+                     f"queries, so the depth must be known; {TREE_LEVELS} assumed, fill_translations follows the "
+                     "level columns the query returns), and a numeric column size, 1 per row (the console's tree "
+                     "needs a value)")
+        notes.append("a branch shorter than the deepest one ends in a '(null)' leaf (the console draws null levels)")
+        if is_ref(b.get("Selected"), "viewstate") or is_ref(b.get("Opened"), "viewstate"):
+            notes.append("node selection and opened nodes not carried: a node at any depth has no single column")
+            self.gaps.append(OrderedDict(item="TreeView selection to ViewState", where=title,
+                                         fallback="set the variable by hand"))
+        if b.get("Checked") or b.get("Template"):
+            notes.append("checkboxes and the node template not carried")
+        chart = self.chart_conf(custom=json.dumps(option, separators=(",", ":")))
+        cell = self.new_cell(title, self.placeholder(ds, role="tree: columns root, " + ", ".join(levels) + ", size"),
+                             mode="draw", chart=chart, refresh=self.refresh_for([ds]), kind="chart")
         cell["_equiv"] = equiv
         return cell
 

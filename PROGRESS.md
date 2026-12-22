@@ -34,9 +34,19 @@ are `references`), and the order book reads one result with a side column.
   through the import file (render reports and pictures read back over the
   MCP server). One fix came from looking at them: radar areas now take
   their series' colours.
-- Still gaps: 3D charts, TreeView, the Trade widget, write-back, buttons
+- Still gaps: 3D charts, the Trade widget, write-back, buttons
   and navigation, `nav` and `url` actions, range selections,
   notifications, popups, themes, JavaScript formatters, push streaming.
+- TreeView, added after the first push: a custom ECharts tree. The
+  console's tree builder takes one column per level and QuestDB has no
+  recursive queries, so the translation self-joins the id/parent rows once
+  per level into `root`, `level1`, `level2`, ... and returns `size` (the
+  tree needs a value; tried without, the console reports the missing
+  column). `fill_translations` follows however many level columns the query
+  returns. Checked on 10.4.0 with a desks, books and instruments hierarchy:
+  drawn, two levels open, a click expands a book. Ragged hierarchies end
+  shorter branches in a `(null)` leaf (the console draws null levels), and
+  selections are not carried.
 
 ## 2026-12-04 (evening): TAQ translations checked against q on PeachQ
 

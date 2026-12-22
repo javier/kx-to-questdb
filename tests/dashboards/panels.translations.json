@@ -11,6 +11,6 @@
  "tradeCount": "SELECT count() trades FROM trade WHERE sym = @Filters_sym",
  "volByEx": "SELECT ex, sum(size) volume, avg(size) avgSize FROM trade WHERE sym = @Filters_sym ORDER BY ex",
  "lastTrades": "SELECT time, sym, ex, price AS \"Price\", size FROM trade WHERE sym = @Filters_sym LIMIT -20",
- "symTree": "SELECT sym id, '' parent, sym text FROM (SELECT DISTINCT sym FROM trade)",
+ "symTree": "SELECT 'All desks' root, d.text level1, b.text level2, i.text level3, 1 size FROM booktree i JOIN booktree b ON i.parent = b.id JOIN booktree d ON b.parent = d.id WHERE d.parent = '' ORDER BY level1, level2, level3",
  "symList": "SELECT DISTINCT sym FROM trade"
 }

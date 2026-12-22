@@ -2,9 +2,9 @@
 """Write tests/dashboards/panels.kx.json: a KX Dashboards file with one widget
 of each component the 10.3 Web Console maps to a panel, a custom chart, a
 column format or click to filter (gauge, bullet, treemap, radar, sankey,
-sunburst, graph, offline map, KPI text, horizontal bars, bubbles, a grid with
-formats and a row selection, a donut with a selection), plus two that stay
-gaps (TreeView, Trade).
+sunburst, graph, offline map, KPI text, a tree view, horizontal bars,
+bubbles, a grid with formats and a row selection, a donut with a selection),
+plus the Trade widget, which stays a gap.
 
 Field names follow the KX Dashboards skills in KxSystems/kx-skills (Apache
 2.0, copyright KX), read for their documented JSON fields; no KX code is
@@ -70,8 +70,7 @@ SOURCES = {
                       ["ex", "volume", "avgSize"], [("s", "symbol", "Filters/sym")]),
     "lastTrades": source("lastTrades", "{[s] -20#select time, sym, ex, price, size from trade where sym=s}",
                          ["time", "sym", "ex", "price", "size"], [("s", "symbol", "Filters/sym")], polling=2),
-    "symTree": source("symTree", "select id: sym, parent: `, text: string sym from distinct select sym from trade",
-                      ["id", "parent", "text"]),
+    "symTree": source("symTree", "select id, parent, text from booktree", ["id", "parent", "text"]),
     "symList": source("symList", "select distinct sym from trade", ["sym"]),
 }
 
@@ -149,10 +148,10 @@ W.append(widget("grid", 18, 0, 6, 18, "Datagrid", "21", {
 W.append(widget("donut", 18, 18, 6, 9, "PieJS", "1009", {
     "Basics": {"Name": "Volume share by exchange", "Data": data("volByEx"), "Selected": vs("Filters/ex")},
     "DataSet": {"Label": "ex", "DonutRatio": 50, "Layers": [{"Segment": "volume", "Display": "Volume"}]}}))
-W.append(widget("tree", 18, 27, 3, 9, "TreeView", "2002", {
-    "Basics": {"Name": "Symbols", "Data": data("symTree"), "NodeId": "id", "NodeParent": "parent",
-               "NodeText": "text"}}))
-W.append(widget("trade", 21, 27, 3, 9, "Trade", "1013", {
+W.append(widget("tree", 18, 27, 6, 9, "TreeView", "2002", {
+    "Basics": {"Name": "Desks, books and instruments", "Data": data("symTree"), "NodeId": "id", "NodeParent": "parent",
+               "NodeText": "text", "Selected": vs("Filters/node")}}))
+W.append(widget("trade", 24, 27, 3, 9, "Trade", "1013", {
     "Basics": {"Name": "Level 2", "Connection": "risk_gw", "Symbols": data("symList"), "Cells": 6}}))
 
 DASH = {

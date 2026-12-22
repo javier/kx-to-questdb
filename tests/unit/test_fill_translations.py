@@ -1,11 +1,12 @@
 """fill_translations: placeholders filled, highlight rules pointed at the
 columns the translated query returns."""
+import json
 import sys
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "plugin" / "scripts"))
-from fill_translations import fill, fix_columns, fix_highlight, set_defaults  # noqa: E402
+from fill_translations import fill, fix_columns, fix_highlight, fix_tree_path, set_defaults  # noqa: E402
 
 SQL = 'SELECT time AS "Time", sym AS "Symbol", ex AS "Exch", price AS "Price", size FROM trade'
 
@@ -72,6 +73,29 @@ class TestPanelColumns(unittest.TestCase):
         self.assertEqual(missing, ["spreadBps"])
 
     COLS = ["Time", "Symbol", "Exch", "Price", "size"]
+
+
+class TestTree(unittest.TestCase):
+    """A converted TreeView follows the level columns the translation returns."""
+
+    def cc(self):
+        opt = {"series": [{"type": "tree", "data": {"$rows": {"query": 0, "shape": "tree",
+                                                              "path": ["root", "level1", "level2", "level3"],
+                                                              "value": "size"}}}]}
+        return {"custom_option_json": json.dumps(opt)}
+
+    def test_deeper_and_shallower(self):
+        cc = self.cc()
+        self.assertEqual(fix_tree_path(cc, ["root", "level2", "level1", "level10", "size"]),
+                         ["root", "level1", "level2", "level10"])
+        self.assertEqual(json.loads(cc["custom_option_json"])["series"][0]["data"]["$rows"]["path"],
+                         ["root", "level1", "level2", "level10"])
+
+    def test_missing_levels_and_import_shape(self):
+        self.assertEqual(fix_tree_path(self.cc(), ["id", "parent", "text"]), [])
+        imported = {"custom": {"option": json.loads(self.cc()["custom_option_json"])}}
+        self.assertEqual(fix_tree_path(imported, ["root", "level1", "size"]), ["root", "level1"])
+        self.assertIsNone(fix_tree_path({"custom_option_json": '{"radar": {}}'}, ["root"]))
 
 
 class TestDefaults(unittest.TestCase):
