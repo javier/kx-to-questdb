@@ -47,6 +47,14 @@ are `references`), and the order book reads one result with a side column.
   drawn, two levels open, a click expands a book. Ragged hierarchies end
   shorter branches in a `(null)` leaf (the console draws null levels), and
   selections are not carried.
+- README dashboard example (`examples/dashboards/desk_monitor/`): an
+  equities desk monitor written as KX Dashboards JSON, with a synthetic
+  trading day (eight fictional tickers, random walks with drift, U-shaped
+  intraday volume, spreads wider at the open), converted with no gaps, its
+  12 translated queries run on 10.4.0, and a 2x screenshot taken by
+  importing the converted notebook into a clean Chrome profile with
+  Playwright. Panels and custom charts now get the console's 100px minimum
+  height instead of the 296px of preset charts, so KPI tiles stay compact.
 
 ## 2026-12-04 (evening): TAQ translations checked against q on PeachQ
 

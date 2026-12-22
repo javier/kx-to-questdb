@@ -1,0 +1,534 @@
+{
+  "formatName": "dexie",
+  "formatVersion": 1,
+  "data": {
+    "databaseName": "web-console",
+    "databaseVersion": 9,
+    "tables": [
+      {
+        "name": "buffers",
+        "schema": "++id,label,position,archived,archivedAt",
+        "rowCount": 1
+      }
+    ],
+    "data": [
+      {
+        "tableName": "buffers",
+        "inbound": true,
+        "rows": [
+          {
+            "label": "Equities desk monitor",
+            "value": "",
+            "position": 901,
+            "notebookViewState": {
+              "cells": [
+                {
+                  "id": "926ba587-a874-538b-9962-9a1624b6c62f",
+                  "position": 0,
+                  "value": "-- TODO(translate) data source \"kpiTrades\" (query, polling every 5s, connection desk_gw)\n-- Role: stat (first row)\n-- Expected columns: trades\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[s] select trades: count i from trade where date=.z.d, sym=s}\nSELECT 'TODO(translate): kpiTrades' AS todo",
+                  "name": "Trades today",
+                  "mode": "draw",
+                  "chartConfig": {
+                    "xColumn": null,
+                    "queries": [],
+                    "visual": {
+                      "type": "stat",
+                      "columns": {
+                        "value": "trades"
+                      }
+                    }
+                  },
+                  "paneView": "result",
+                  "topHeight": 72,
+                  "bottomHeight": 100,
+                  "topResized": false,
+                  "bottomResized": true,
+                  "result": 0,
+                  "lastRunStatus": 0,
+                  "lastRunError": 0
+                },
+                {
+                  "id": "2798812c-f615-595a-82f2-5cb308e1f166",
+                  "position": 1,
+                  "value": "-- TODO(translate) data source \"kpiNotional\" (query, polling every 5s, connection desk_gw)\n-- Role: stat (first row)\n-- Expected columns: notionalMm\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[s] select notionalMm: 0.1 xbar 1e-6 * sum price * size from trade where date=.z.d, sym=s}\nSELECT 'TODO(translate): kpiNotional' AS todo",
+                  "name": "Notional ($m)",
+                  "mode": "draw",
+                  "chartConfig": {
+                    "xColumn": null,
+                    "queries": [],
+                    "visual": {
+                      "type": "stat",
+                      "columns": {
+                        "value": "notionalMm"
+                      }
+                    }
+                  },
+                  "paneView": "result",
+                  "topHeight": 72,
+                  "bottomHeight": 100,
+                  "topResized": false,
+                  "bottomResized": true,
+                  "result": 0,
+                  "lastRunStatus": 0,
+                  "lastRunError": 0
+                },
+                {
+                  "id": "3adf5383-0ab8-5ebd-92e1-6d43aa1a4311",
+                  "position": 2,
+                  "value": "-- TODO(translate) data source \"kpiVwap\" (query, polling every 5s, connection desk_gw)\n-- Role: stat (first row)\n-- Expected columns: vwap\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[s] select vwap: 0.01 xbar size wavg price from trade where date=.z.d, sym=s}\nSELECT 'TODO(translate): kpiVwap' AS todo",
+                  "name": "VWAP",
+                  "mode": "draw",
+                  "chartConfig": {
+                    "xColumn": null,
+                    "queries": [],
+                    "visual": {
+                      "type": "stat",
+                      "columns": {
+                        "value": "vwap"
+                      }
+                    }
+                  },
+                  "paneView": "result",
+                  "topHeight": 72,
+                  "bottomHeight": 100,
+                  "topResized": false,
+                  "bottomResized": true,
+                  "result": 0,
+                  "lastRunStatus": 0,
+                  "lastRunError": 0
+                },
+                {
+                  "id": "dd6d434d-3bfc-5ac9-b1b1-7937056d23b1",
+                  "position": 3,
+                  "value": "-- TODO(translate) data source \"kpiMove\" (query, polling every 5s, connection desk_gw)\n-- Role: stat (first row)\n-- Expected columns: movePct\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[s] select movePct: 0.01 xbar 100 * -1 + (last price) % first price from trade where date=.z.d, sym=s}\nSELECT 'TODO(translate): kpiMove' AS todo",
+                  "name": "Day move (%)",
+                  "mode": "draw",
+                  "chartConfig": {
+                    "xColumn": null,
+                    "queries": [],
+                    "visual": {
+                      "type": "stat",
+                      "columns": {
+                        "value": "movePct"
+                      }
+                    }
+                  },
+                  "paneView": "result",
+                  "topHeight": 72,
+                  "bottomHeight": 100,
+                  "topResized": false,
+                  "bottomResized": true,
+                  "result": 0,
+                  "lastRunStatus": 0,
+                  "lastRunError": 0
+                },
+                {
+                  "id": "e3e2f353-8777-536d-9dd3-cac7b013be50",
+                  "position": 4,
+                  "value": "-- TODO(translate) data source \"bars\" (query, polling every 5s, connection desk_gw)\n-- Role: candlestick series Price\n-- Expected columns: minute, open, high, low, close\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[s] select open: first price, high: max price, low: min price, close: last price by 5 xbar time.minute from trade where date=.z.d, sym=s}\nSELECT 'TODO(translate): bars' AS todo;\n-- TODO(translate) data source \"barVolume\" (query, polling every 5s, connection desk_gw)\n-- Role: bar series Volume\n-- Expected columns: minute, volume\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[s] select volume: sum size by 5 xbar time.minute from trade where date=.z.d, sym=s}\nSELECT 'TODO(translate): barVolume' AS todo",
+                  "name": "Price, 5 minute bars",
+                  "mode": "draw",
+                  "chartConfig": {
+                    "xColumn": "minute",
+                    "queries": [
+                      {
+                        "type": "candlestick",
+                        "yColumns": [],
+                        "ohlc": {
+                          "open": "open",
+                          "high": "high",
+                          "low": "low",
+                          "close": "close"
+                        },
+                        "axis": "left",
+                        "name": "Price"
+                      },
+                      {
+                        "type": "bar",
+                        "yColumns": [
+                          "volume"
+                        ],
+                        "axis": "right",
+                        "name": "Volume"
+                      }
+                    ],
+                    "rightAxis": {
+                      "name": "Volume",
+                      "min": 0.0,
+                      "max": 1000000.0
+                    }
+                  },
+                  "paneView": "result",
+                  "topHeight": 72,
+                  "bottomHeight": 325,
+                  "topResized": false,
+                  "bottomResized": true,
+                  "result": 0,
+                  "lastRunStatus": 0,
+                  "lastRunError": 0
+                },
+                {
+                  "id": "8be64637-897d-5d8d-b736-e5257e7d7809",
+                  "position": 5,
+                  "value": "-- TODO(translate) data source \"movers\" (query, polling every 10s, connection desk_gw)\n-- Role: treemap\n-- Expected columns: sym, notional, pctChange\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   select notional: sum price * size, pctChange: -1 + (last price) % first price by sym from trade where date=.z.d\nSELECT 'TODO(translate): movers' AS todo",
+                  "name": "Notional and day move by symbol",
+                  "mode": "draw",
+                  "chartConfig": {
+                    "xColumn": null,
+                    "queries": [],
+                    "visual": {
+                      "type": "treemap",
+                      "columns": {
+                        "value": "notional",
+                        "change": "pctChange",
+                        "path": [
+                          "sym"
+                        ]
+                      }
+                    }
+                  },
+                  "formats": {
+                    "pctChange": {
+                      "signTone": true
+                    }
+                  },
+                  "interactions": {
+                    "click": {
+                      "variable": "Filters_sym",
+                      "column": "sym"
+                    }
+                  },
+                  "autoRefresh": "10s",
+                  "paneView": "result",
+                  "topHeight": 72,
+                  "bottomHeight": 325,
+                  "topResized": false,
+                  "bottomResized": true,
+                  "result": 0,
+                  "lastRunStatus": 0,
+                  "lastRunError": 0
+                },
+                {
+                  "id": "6f5900a8-e8ce-580d-bfeb-587903bf5cb6",
+                  "position": 6,
+                  "value": "-- TODO(translate) data source \"spreadNow\" (query, polling every 2s, connection desk_gw)\n-- Role: gauge (first row)\n-- Expected columns: spreadBps\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[s] select spreadBps: 1e4 * avg (ask - bid) % 0.5 * ask + bid from -300#select from quote where date=.z.d, sym=s}\nSELECT 'TODO(translate): spreadNow' AS todo",
+                  "name": "Quoted spread, last 300 quotes",
+                  "mode": "draw",
+                  "chartConfig": {
+                    "xColumn": null,
+                    "queries": [],
+                    "visual": {
+                      "type": "gauge",
+                      "columns": {
+                        "value": "spreadBps"
+                      },
+                      "min": 0.0,
+                      "max": 20.0,
+                      "baseColor": "blue"
+                    }
+                  },
+                  "formats": {
+                    "spreadBps": {
+                      "kind": "number",
+                      "decimals": 1,
+                      "suffix": " bps",
+                      "thresholds": [
+                        {
+                          "value": 5.0,
+                          "tone": "amber"
+                        },
+                        {
+                          "value": 10.0,
+                          "tone": "red"
+                        },
+                        {
+                          "value": 20.0,
+                          "tone": "blue"
+                        }
+                      ],
+                      "baseTone": "green"
+                    }
+                  },
+                  "autoRefresh": "2s",
+                  "paneView": "result",
+                  "topHeight": 72,
+                  "bottomHeight": 400,
+                  "topResized": false,
+                  "bottomResized": true,
+                  "result": 0,
+                  "lastRunStatus": 0,
+                  "lastRunError": 0
+                },
+                {
+                  "id": "3d4db905-b0c7-57cc-93ab-4922109286b5",
+                  "position": 7,
+                  "value": "-- TODO(translate) data source \"venues\" (query, polling every 5s, connection desk_gw)\n-- Role: pie\n-- Expected columns: ex, volume\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[s] select volume: sum size by ex from trade where date=.z.d, sym=s}\nSELECT 'TODO(translate): venues' AS todo",
+                  "name": "Volume by venue",
+                  "mode": "draw",
+                  "chartConfig": {
+                    "xColumn": "ex",
+                    "queries": [
+                      {
+                        "type": "pie",
+                        "yColumns": [
+                          "volume"
+                        ],
+                        "name": "Volume",
+                        "pieShape": "donut"
+                      }
+                    ]
+                  },
+                  "paneView": "result",
+                  "topHeight": 72,
+                  "bottomHeight": 400,
+                  "topResized": false,
+                  "bottomResized": true,
+                  "result": 0,
+                  "lastRunStatus": 0,
+                  "lastRunError": 0
+                },
+                {
+                  "id": "f1e0e74c-450f-5e8c-b26d-269e0d46f830",
+                  "position": 8,
+                  "value": "-- TODO(translate) data source \"advUsage\" (query, polling every 10s, connection desk_gw)\n-- Role: bullet\n-- Expected columns: sym, volume, adv\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   (select volume: sum size by sym from trade where date=.z.d) lj `sym xkey adv\nSELECT 'TODO(translate): advUsage' AS todo",
+                  "name": "Volume against average daily volume",
+                  "mode": "draw",
+                  "chartConfig": {
+                    "xColumn": null,
+                    "queries": [],
+                    "visual": {
+                      "type": "bullet",
+                      "columns": {
+                        "value": "volume",
+                        "label": "sym",
+                        "target": "adv"
+                      },
+                      "min": 0.0,
+                      "baseColor": "blue"
+                    }
+                  },
+                  "formats": {
+                    "volume": {
+                      "kind": "number",
+                      "decimals": 1,
+                      "compact": true
+                    }
+                  },
+                  "autoRefresh": "10s",
+                  "paneView": "result",
+                  "topHeight": 72,
+                  "bottomHeight": 400,
+                  "topResized": false,
+                  "bottomResized": true,
+                  "result": 0,
+                  "lastRunStatus": 0,
+                  "lastRunError": 0
+                },
+                {
+                  "id": "015704cd-26c8-55c1-b948-288f9809b7db",
+                  "position": 9,
+                  "value": "-- TODO(translate) data source \"spreadDay\" (query, polling every 5s, connection desk_gw)\n-- Role: area series Spread\n-- Expected columns: minute, spreadBps\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[s] select spreadBps: 1e4 * avg (ask - bid) % 0.5 * ask + bid by 5 xbar time.minute from quote where date=.z.d, sym=s}\nSELECT 'TODO(translate): spreadDay' AS todo",
+                  "name": "Quoted spread through the day (bps)",
+                  "mode": "draw",
+                  "chartConfig": {
+                    "xColumn": "minute",
+                    "queries": [
+                      {
+                        "type": "area",
+                        "yColumns": [
+                          "spreadBps"
+                        ],
+                        "axis": "left",
+                        "name": "Spread"
+                      }
+                    ]
+                  },
+                  "paneView": "result",
+                  "topHeight": 72,
+                  "bottomHeight": 300,
+                  "topResized": false,
+                  "bottomResized": true,
+                  "result": 0,
+                  "lastRunStatus": 0,
+                  "lastRunError": 0
+                },
+                {
+                  "id": "49a86648-5ff3-5217-b83d-50eb65f15ad1",
+                  "position": 10,
+                  "value": "-- TODO(translate) data source \"tape\" (query, polling every 1s, connection desk_gw)\n-- Role: table\n-- Expected columns: time, side, ex, price, size\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[s] -14#select time, side, ex, price, size from trade where date=.z.d, sym=s}\nSELECT 'TODO(translate): tape' AS todo",
+                  "name": "Last trades",
+                  "formats": {
+                    "price": {
+                      "kind": "number",
+                      "decimals": 2
+                    },
+                    "size": {
+                      "kind": "number",
+                      "decimals": 0
+                    }
+                  },
+                  "autoRefresh": "1s",
+                  "paneView": "result",
+                  "topHeight": 72,
+                  "bottomHeight": 300,
+                  "topResized": false,
+                  "bottomResized": true,
+                  "result": 0,
+                  "lastRunStatus": "success",
+                  "lastRunError": 0
+                }
+              ],
+              "focusedCellId": 0,
+              "maximizedCellId": 0,
+              "settings": {
+                "layoutMode": "grid",
+                "layout": [
+                  {
+                    "i": "926ba587-a874-538b-9962-9a1624b6c62f",
+                    "x": 0,
+                    "y": 0,
+                    "w": 3,
+                    "h": 3
+                  },
+                  {
+                    "i": "2798812c-f615-595a-82f2-5cb308e1f166",
+                    "x": 3,
+                    "y": 0,
+                    "w": 3,
+                    "h": 3
+                  },
+                  {
+                    "i": "3adf5383-0ab8-5ebd-92e1-6d43aa1a4311",
+                    "x": 6,
+                    "y": 0,
+                    "w": 3,
+                    "h": 3
+                  },
+                  {
+                    "i": "dd6d434d-3bfc-5ac9-b1b1-7937056d23b1",
+                    "x": 9,
+                    "y": 0,
+                    "w": 3,
+                    "h": 3
+                  },
+                  {
+                    "i": "e3e2f353-8777-536d-9dd3-cac7b013be50",
+                    "x": 0,
+                    "y": 3,
+                    "w": 8,
+                    "h": 11
+                  },
+                  {
+                    "i": "8be64637-897d-5d8d-b736-e5257e7d7809",
+                    "x": 8,
+                    "y": 3,
+                    "w": 4,
+                    "h": 11
+                  },
+                  {
+                    "i": "6f5900a8-e8ce-580d-bfeb-587903bf5cb6",
+                    "x": 0,
+                    "y": 14,
+                    "w": 3,
+                    "h": 13
+                  },
+                  {
+                    "i": "3d4db905-b0c7-57cc-93ab-4922109286b5",
+                    "x": 3,
+                    "y": 14,
+                    "w": 3,
+                    "h": 13
+                  },
+                  {
+                    "i": "f1e0e74c-450f-5e8c-b26d-269e0d46f830",
+                    "x": 6,
+                    "y": 14,
+                    "w": 6,
+                    "h": 13
+                  },
+                  {
+                    "i": "015704cd-26c8-55c1-b948-288f9809b7db",
+                    "x": 0,
+                    "y": 27,
+                    "w": 6,
+                    "h": 10
+                  },
+                  {
+                    "i": "49a86648-5ff3-5217-b83d-50eb65f15ad1",
+                    "x": 6,
+                    "y": 27,
+                    "w": 6,
+                    "h": 10
+                  }
+                ],
+                "variables": [
+                  {
+                    "name": "Filters_sym",
+                    "value": "'NOVA'"
+                  }
+                ],
+                "autoRefreshDefault": "5s"
+              }
+            },
+            "id": 900001,
+            "$types": {
+              "notebookViewState.cells": "arrayNonindexKeys",
+              "notebookViewState.cells.0.chartConfig.queries": "arrayNonindexKeys",
+              "notebookViewState.cells.0.result": "undef",
+              "notebookViewState.cells.0.lastRunStatus": "undef",
+              "notebookViewState.cells.0.lastRunError": "undef",
+              "notebookViewState.cells.1.chartConfig.queries": "arrayNonindexKeys",
+              "notebookViewState.cells.1.result": "undef",
+              "notebookViewState.cells.1.lastRunStatus": "undef",
+              "notebookViewState.cells.1.lastRunError": "undef",
+              "notebookViewState.cells.2.chartConfig.queries": "arrayNonindexKeys",
+              "notebookViewState.cells.2.result": "undef",
+              "notebookViewState.cells.2.lastRunStatus": "undef",
+              "notebookViewState.cells.2.lastRunError": "undef",
+              "notebookViewState.cells.3.chartConfig.queries": "arrayNonindexKeys",
+              "notebookViewState.cells.3.result": "undef",
+              "notebookViewState.cells.3.lastRunStatus": "undef",
+              "notebookViewState.cells.3.lastRunError": "undef",
+              "notebookViewState.cells.4.chartConfig.queries": "arrayNonindexKeys",
+              "notebookViewState.cells.4.chartConfig.queries.0.yColumns": "arrayNonindexKeys",
+              "notebookViewState.cells.4.chartConfig.queries.1.yColumns": "arrayNonindexKeys",
+              "notebookViewState.cells.4.result": "undef",
+              "notebookViewState.cells.4.lastRunStatus": "undef",
+              "notebookViewState.cells.4.lastRunError": "undef",
+              "notebookViewState.cells.5.chartConfig.queries": "arrayNonindexKeys",
+              "notebookViewState.cells.5.chartConfig.visual.columns.path": "arrayNonindexKeys",
+              "notebookViewState.cells.5.result": "undef",
+              "notebookViewState.cells.5.lastRunStatus": "undef",
+              "notebookViewState.cells.5.lastRunError": "undef",
+              "notebookViewState.cells.6.chartConfig.queries": "arrayNonindexKeys",
+              "notebookViewState.cells.6.formats.spreadBps.thresholds": "arrayNonindexKeys",
+              "notebookViewState.cells.6.result": "undef",
+              "notebookViewState.cells.6.lastRunStatus": "undef",
+              "notebookViewState.cells.6.lastRunError": "undef",
+              "notebookViewState.cells.7.chartConfig.queries": "arrayNonindexKeys",
+              "notebookViewState.cells.7.chartConfig.queries.0.yColumns": "arrayNonindexKeys",
+              "notebookViewState.cells.7.result": "undef",
+              "notebookViewState.cells.7.lastRunStatus": "undef",
+              "notebookViewState.cells.7.lastRunError": "undef",
+              "notebookViewState.cells.8.chartConfig.queries": "arrayNonindexKeys",
+              "notebookViewState.cells.8.result": "undef",
+              "notebookViewState.cells.8.lastRunStatus": "undef",
+              "notebookViewState.cells.8.lastRunError": "undef",
+              "notebookViewState.cells.9.chartConfig.queries": "arrayNonindexKeys",
+              "notebookViewState.cells.9.chartConfig.queries.0.yColumns": "arrayNonindexKeys",
+              "notebookViewState.cells.9.result": "undef",
+              "notebookViewState.cells.9.lastRunStatus": "undef",
+              "notebookViewState.cells.9.lastRunError": "undef",
+              "notebookViewState.cells.10.result": "undef",
+              "notebookViewState.cells.10.lastRunError": "undef",
+              "notebookViewState.focusedCellId": "undef",
+              "notebookViewState.maximizedCellId": "undef",
+              "notebookViewState.settings.layout": "arrayNonindexKeys",
+              "notebookViewState.settings.variables": "arrayNonindexKeys"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -557,6 +557,19 @@ the earlier mapping, where those components fall back to tables.
 `plugin/skills/dashboards/MAPPING.md` lists every KX component and how it
 maps.
 
+![An equities desk monitor converted from KX Dashboards, in the QuestDB Web Console](examples/dashboards/desk_monitor/desk_monitor.png)
+
+*An equities desk monitor written as a KX Dashboards file, converted by the
+plugin and drawn by the QuestDB 10.4 Web Console over a synthetic trading
+day (fictional tickers). KPI texts became stat tiles, the ChartGL candles
+and volume a candlestick chart, the KX Heatmap a treemap (a click on a tile
+switches every cell to that symbol), the gauge kept its colour bands, the
+bullets their targets, and the grid its number formats.* The dashboard,
+its q, the SQL translations and the conversion report are in
+`examples/dashboards/desk_monitor/`; `seed.py` there loads the synthetic
+day into a throwaway QuestDB, and `screenshot.py` imports the converted
+notebook into a clean browser and takes this picture.
+
 ### 7. Clients: what your applications become
 
 The plugin does not change your applications; it tells their owners what
@@ -1194,6 +1207,7 @@ for them.
 | `plugin/scripts/` | `capture` (and `q/kdbmig_capture.q`), `workload` (and `q/kdbmig_listen.q`), `assess`, `stage`, `load`, `verify_load`, `idioms`, `harness`, `qsql`, `qpy`, `replay`, `bridge`, `shadow`, `convert_dashboard`, `fill_translations`, `permissions`, `export_schema`, `cleanup`, and the `kdbmig/` library (`subscribe.py` replaces a tickerplant subscriber) |
 | `.claude-plugin/marketplace.json` | Marketplace entry for installing from this repository |
 | `tests/synthetic/`, `tests/schema2/` | Fixture generators, blind translations, end to end runners |
+| `examples/dashboards/desk_monitor/` | The README's dashboard example: an equities desk monitor as KX Dashboards JSON, its SQL translations, the converted notebooks, a seed for a synthetic trading day and the screenshot script |
 | `tests/dashboards/` | A KX dashboard with one widget per component the 10.3 console draws as a panel, its translations, and a seed for a throwaway QuestDB |
 | `tests/capture/` | Stand-in kdb+ over IPC and the end to end run from capture |
 | `tests/bridge/` | Stand-in tickerplant and the bridge end to end, with a refill |

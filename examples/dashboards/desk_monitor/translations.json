@@ -1,0 +1,15 @@
+{
+ "_comment": "QuestDB SQL for the q data sources of desk_monitor.kx.json, over the synthetic tables of seed.py (q's trade, quote and adv are demo_trades, demo_quotes and demo_adv). date=.z.d is ts IN '$today'; 5 xbar time.minute is SAMPLE BY 5m.",
+ "kpiTrades": "SELECT count() trades FROM demo_trades WHERE ts IN '$today' AND sym = @Filters_sym",
+ "kpiNotional": "SELECT round(sum(price * size) / 1e6, 1) notionalMm FROM demo_trades WHERE ts IN '$today' AND sym = @Filters_sym",
+ "kpiVwap": "SELECT round(sum(price * size) / sum(size), 2) vwap FROM demo_trades WHERE ts IN '$today' AND sym = @Filters_sym",
+ "kpiMove": "SELECT round(100 * (last(price) / first(price) - 1), 2) movePct FROM demo_trades WHERE ts IN '$today' AND sym = @Filters_sym",
+ "bars": "SELECT ts minute, first(price) open, max(price) high, min(price) low, last(price) close FROM demo_trades WHERE ts IN '$today' AND sym = @Filters_sym SAMPLE BY 5m",
+ "barVolume": "SELECT ts minute, sum(size) volume FROM demo_trades WHERE ts IN '$today' AND sym = @Filters_sym SAMPLE BY 5m",
+ "movers": "SELECT sym, sum(price * size) notional, last(price) / first(price) - 1 pctChange FROM demo_trades WHERE ts IN '$today' ORDER BY sym",
+ "spreadNow": "SELECT 1e4 * avg((ask - bid) / (0.5 * (ask + bid))) spreadBps FROM (SELECT ask, bid FROM demo_quotes WHERE ts IN '$today' AND sym = @Filters_sym LIMIT -300)",
+ "venues": "SELECT ex, sum(size) volume FROM demo_trades WHERE ts IN '$today' AND sym = @Filters_sym ORDER BY ex",
+ "advUsage": "SELECT t.sym sym, t.volume volume, a.adv adv FROM (SELECT sym, sum(size) volume FROM demo_trades WHERE ts IN '$today') t JOIN demo_adv a ON t.sym = a.sym ORDER BY sym",
+ "spreadDay": "SELECT ts minute, 1e4 * avg((ask - bid) / (0.5 * (ask + bid))) spreadBps FROM demo_quotes WHERE ts IN '$today' AND sym = @Filters_sym SAMPLE BY 5m",
+ "tape": "SELECT ts time, side, ex, price, size FROM demo_trades WHERE ts IN '$today' AND sym = @Filters_sym LIMIT -14"
+}

@@ -103,7 +103,7 @@
    "mode": "draw",
    "auto_refresh": null,
    "editor_height": null,
-   "result_height": 296,
+   "result_height": 100,
    "view": "result",
    "chart_config": {
     "x_column": null,
@@ -193,7 +193,7 @@
    "mode": "draw",
    "auto_refresh": false,
    "editor_height": null,
-   "result_height": 296,
+   "result_height": 100,
    "view": "result",
    "chart_config": {
     "x_column": null,
@@ -376,7 +376,7 @@
    },
    "grid": {
     "x": 0,
-    "y": 13,
+    "y": 9,
     "w": 8
    },
    "highlight_config": null,
@@ -430,7 +430,7 @@
    },
    "grid": {
     "x": 8,
-    "y": 13,
+    "y": 6,
     "w": 4
    },
    "highlight_config": null,
@@ -489,7 +489,7 @@
    },
    "grid": {
     "x": 0,
-    "y": 23,
+    "y": 19,
     "w": 4
    },
    "highlight_config": null,
@@ -510,7 +510,7 @@
    "chart_config": null,
    "grid": {
     "x": 4,
-    "y": 23,
+    "y": 19,
     "w": 8
    },
    "highlight_config": {
@@ -639,7 +639,7 @@
    "chart_config": null,
    "grid": {
     "x": 0,
-    "y": 33,
+    "y": 29,
     "w": 2
    },
    "highlight_config": null,

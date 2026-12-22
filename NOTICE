@@ -35,9 +35,10 @@ are referenced as git submodules under vendor/, unmodified.
      and data source semantics taken from the kx-dashboards-knowledge
      skills, rewritten as a mapping to QuestDB notebooks. No KX code is
      included.
-   - tests/dashboards/make_panels_fixture.py and panels.kx.json: a KX
-     Dashboards file written from the field names those skills document;
-     its q queries are ours.
+   - tests/dashboards/make_panels_fixture.py and panels.kx.json, and
+     examples/dashboards/desk_monitor/make_dashboard.py and
+     desk_monitor.kx.json: KX Dashboards files written from the field names
+     those skills document; their q queries are ours.
 
 3. javakdb (https://github.com/KxSystems/javakdb)
    Copyright KX Systems, Inc., Apache License 2.0.

@@ -45,7 +45,7 @@ KX_COLS = 36            # kx-dashboard-core/SKILL.md, "Widget Wrapper"
 KX_ROWS = 24
 NB_COLS = 12            # dashboards-mcp.md, "Rules That Bite"
 DEFAULT_ROW_PX = 25     # kx-dashboard-core/SKILL.md envelope "rowHeight": 25
-CHART_MIN_PX = 296      # apply_notebook_state: charts need >= 296px
+CHART_MIN_PX = 296      # apply_notebook_state: preset charts need >= 296px; panels and custom charts 100
 TABLE_MIN_PX = 100
 # Smallest table pane that shows at least one data row under the result
 # toolbar and header (checked in a live console: 100px shows headers only).
@@ -1692,7 +1692,9 @@ class Converter:
             if c["type"] == "markdown":
                 c["editor_height"] = clamp(max(MARKDOWN_TITLE_PX if c["_kind"] != "section" else 56, px), 56, MAX_PX)
             elif c["mode"] == "draw":
-                c["result_height"] = clamp(px, CHART_MIN_PX, MAX_PX)
+                cc = c["chart_config"] or {}
+                lo = TABLE_MIN_PX if (cc.get("visual") or cc.get("custom_option_json")) else CHART_MIN_PX
+                c["result_height"] = clamp(px, lo, MAX_PX)
             else:
                 c["result_height"] = clamp(px, TABLE_USABLE_PX, MAX_PX)
             vis = c["editor_height"] if c["type"] == "markdown" else c["result_height"]
@@ -2205,7 +2207,9 @@ def check_apply(a, where, errors, modern=True):
                 err(f"{cw}: markdown highlight_config")
             continue
         if isinstance(rh, (int, float)):
-            lo = CHART_MIN_PX if c["mode"] == "draw" else TABLE_MIN_PX
+            panel = modern and c["chart_config"] and (c["chart_config"].get("visual")
+                                                      or c["chart_config"].get("custom_option_json"))
+            lo = CHART_MIN_PX if c["mode"] == "draw" and not panel else TABLE_MIN_PX
             if not (lo <= rh <= MAX_PX):
                 err(f"{cw}: result_height {rh} outside {lo}..{MAX_PX}")
         if c["mode"] == "draw":
