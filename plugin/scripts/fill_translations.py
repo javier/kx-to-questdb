@@ -169,7 +169,8 @@ def set_defaults(variables: list, cells: list, overrides: dict):
 
 def rename_export_cell(cell, renames: dict):
     """Apply the column renames found for the payload cell to the import file's cell
-    (camelCase: formats keyed by column, interactions.click, chartConfig.visual.columns)."""
+    (camelCase: formats keyed by column, interactions.click, highlightConfig rule targets and
+    identity columns, chartConfig.visual.columns)."""
     if not renames:
         return
     if isinstance(cell.get("formats"), dict):
@@ -177,6 +178,13 @@ def rename_export_cell(cell, renames: dict):
     click = (cell.get("interactions") or {}).get("click")
     if click and click.get("column") in renames:
         click["column"] = renames[click["column"]]
+    hc = cell.get("highlightConfig") or {}
+    for r in hc.get("rules") or []:
+        target = r.get("target") or {}
+        if target.get("name") in renames:
+            target["name"] = renames[target["name"]]
+    if hc.get("identityColumns"):
+        hc["identityColumns"] = [renames.get(c, c) for c in hc["identityColumns"]]
     cols = ((cell.get("chartConfig") or {}).get("visual") or {}).get("columns") or {}
     for role, col in cols.items():
         cols[role] = [renames.get(c, c) for c in col] if isinstance(col, list) else renames.get(col, col)

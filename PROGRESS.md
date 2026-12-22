@@ -55,6 +55,14 @@ are `references`), and the order book reads one result with a side column.
   importing the converted notebook into a clean Chrome profile with
   Playwright. Panels and custom charts now get the console's 100px minimum
   height instead of the 296px of preset charts, so KPI tiles stay compact.
+- The example reworked for realism: a header strip (last, change, VWAP,
+  volume, notional, spread), the running VWAP on the candles, an order
+  book depth chart from a closing book snapshot, weighted symbols and
+  venues (off-exchange reports the largest share), sizes scaled by price
+  and average daily volume from each name's own volume. Its time and sales
+  grid showed that the import file dropped highlight rules: the converter
+  now writes them as the console stores them (palette tokens, targets,
+  conditions), and `fill_translations` renames their columns there too.
 
 ## 2026-12-04 (evening): TAQ translations checked against q on PeachQ
 

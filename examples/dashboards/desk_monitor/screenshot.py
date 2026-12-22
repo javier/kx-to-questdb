@@ -21,7 +21,7 @@ EXPORT = Path(__file__).resolve().parent / "desk_monitor.translated.export.json"
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(channel="chrome", headless=True)
-    page = browser.new_page(viewport={"width": 1600, "height": 2100}, device_scale_factor=2,
+    page = browser.new_page(viewport={"width": 1600, "height": 2200}, device_scale_factor=2,
                             color_scheme="light")
     page.goto(URL)
     intro = page.locator("[data-hook=release-intro-overlay]")   # "What's new" on a fresh profile

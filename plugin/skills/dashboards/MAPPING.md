@@ -295,8 +295,12 @@ report's gap table.
   marker, and only when it is read-only (console types,
   `utils/notebooks/importRunPlan.ts`); without it the cell opens as bare
   SQL. An import is skipped when a tab with the same label and content
-  exists (`Monaco/importTabs.ts`). Highlight rules are not written to the export
-  (the console stores them in another shape); the apply payloads carry them.
+  exists (`Monaco/importTabs.ts`). On 10.3, highlight rules are written as
+  the console stores them (`components/ResultGrid/highlight/types.ts`):
+  hue names become palette tokens (`theme/chartPalette.ts`), and each rule
+  gets a `target`, an `appliesTo` and a `condition`, as the console's own
+  `utils/tools/highlightConfigWire.ts` converts the apply shape. The 10.2
+  export leaves them out; its apply payloads carry them.
 - `convert.py --check` validates the apply payloads against the target
   console's apply schema (keys, enums, ranges, statement count per chart,
   panel roles, formats, that a click names a notebook variable) and the

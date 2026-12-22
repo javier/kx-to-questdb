@@ -1775,6 +1775,9 @@ class Converter:
                         for k in ("visual", "custom"):
                             if k in e["chartConfig"]:
                                 tag_arrays(e["chartConfig"][k], f"notebookViewState.cells.{pos}.chartConfig.{k}", ttypes)
+                    if self.modern and c.get("highlight_config"):
+                        e["highlightConfig"] = export_highlight(c["highlight_config"], c["_export_id"])
+                        tag_arrays(e["highlightConfig"], f"notebookViewState.cells.{pos}.highlightConfig", ttypes)
                     if self.modern and c.get("formats"):
                         e["formats"] = export_formats(c["formats"])
                         tag_arrays(e["formats"], f"notebookViewState.cells.{pos}.formats", ttypes)
@@ -1912,6 +1915,61 @@ class Converter:
             to_translate=sum(1 for i in self.ds_report.values() if i.get("translate")),
             variables=len(self.variables), gaps=len(self.gaps))
         return r
+
+
+HUE_TOKENS = {"blue": "dataSeries9", "red": "dataNegative", "amber": "dataSeries3", "purple": "dataSeries6",
+              "olive": "dataSeries10", "pink": "dataSeries8", "green": "dataPositive", "orange": "dataSeries5",
+              "teal": "dataSeries2", "lime": "dataSeries4"}   # questdb/ui src/theme/chartPalette.ts
+
+
+def export_highlight(hc, seed):
+    """Highlight rules as the console stores them (questdb/ui
+    src/components/ResultGrid/highlight/types.ts), converted from the
+    apply_notebook_state shape the way src/utils/tools/highlightConfigWire.ts does."""
+    def tok(hue, default):
+        return HUE_TOKENS.get(hue, default) if hue else default
+
+    def rid(*parts):
+        return did(seed, *parts)
+    rules = []
+    for i, r in enumerate(hc.get("rules") or []):
+        kind = r["kind"]
+        display = r.get("display") or ("temporary" if kind in ("previous", "newRow") else "always")
+        color = tok(r.get("color"), "dataSeries2")
+        if kind == "newRow":
+            rules.append(OrderedDict(id=rid(i), enabled=r.get("enabled") is not False, kind="newRow",
+                                     display=display, color=color))
+            continue
+        e = OrderedDict(id=rid(i), enabled=r.get("enabled") is not False,
+                        target=(OrderedDict(kind="column", name=r["column"]) if r.get("column")
+                                else OrderedDict(kind="allNumeric")),
+                        kind=kind, appliesTo=r.get("applies_to") or "cell", display=display)
+        op = r.get("op")
+        if kind == "previous":
+            e["color"] = color
+            e["condition"] = (OrderedDict(op="changedBy", threshold=r.get("threshold"), unit=r.get("unit") or "percent")
+                              if op == "changedBy" else OrderedDict(op=op))
+        elif kind == "value":
+            e["color"] = color
+            if op == "isNull":
+                cond = OrderedDict(op="isNull")
+            elif op == "contains":
+                cond = OrderedDict(op="contains", text=r.get("text"))
+            elif op == "matches":
+                cond = OrderedDict(op="matches", pattern=r.get("text"))
+            elif op == "between":
+                fill = (OrderedDict(kind="gradient", highColor=tok(r.get("high_color"), "dataPositive"))
+                        if r.get("fill") == "gradient" else OrderedDict(kind="solid"))
+                cond = OrderedDict(op="between", **{"from": r.get("value")}, to=r.get("to"), fill=fill)
+            else:
+                cond = OrderedDict(op=op, value=r.get("value"))
+            e["condition"] = cond
+        elif kind == "steps":
+            e["steps"] = [OrderedDict(id=rid(i, j), **{"from": s["from"]}, color=tok(s["color"], "dataSeries3"))
+                          for j, s in enumerate(r.get("steps") or [])]
+            e["baseColor"] = tok(r.get("base_color"), "dataSeries3")
+        rules.append(e)
+    return OrderedDict(identityColumns=hc.get("identity_columns"), rules=rules)
 
 
 def export_formats(formats):
@@ -2294,11 +2352,12 @@ EXPORT_TYPE_EXCEPTIONS = {
 # questdb/ui src/store/notebook.ts, CellChart/chartTypes.ts and utils/formats/columnFormat.ts.
 CELLS = "$.data.data[].rows[].notebookViewState.cells[]"
 MODERN_EXPORT_KEYS = {
-    CELLS: {"formats", "interactions"},
+    CELLS: {"formats", "interactions", "highlightConfig"},
     CELLS + ".chartConfig": {"visual", "custom", "horizontal", "leftAxis"},
     CELLS + ".chartConfig.queries[]": {"pieShape", "scatter"},
 }
-MODERN_EXPORT_SUBTREES = [CELLS + ".formats", CELLS + ".interactions", CELLS + ".chartConfig.visual",
+MODERN_EXPORT_SUBTREES = [CELLS + ".formats", CELLS + ".interactions", CELLS + ".highlightConfig",
+                          CELLS + ".chartConfig.visual",
                           CELLS + ".chartConfig.custom", CELLS + ".chartConfig.horizontal",
                           CELLS + ".chartConfig.leftAxis", CELLS + ".chartConfig.queries[].pieShape",
                           CELLS + ".chartConfig.queries[].scatter"]

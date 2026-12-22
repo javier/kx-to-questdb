@@ -45,6 +45,13 @@ class TestSchema(unittest.TestCase):
         self.assertEqual(cells["Volume share by exchange"]["interactions"], {"click": {"variable": "Filters_ex", "column": "ex"}})
         self.assertIn("radar", cells["Displayed size by exchange"]["chartConfig"]["custom"]["option"])
         self.assertIsNone(cells["Quoted spread (bps)"]["chartConfig"]["xColumn"])
+        # highlight rules in the console's stored shape, hue names as palette tokens
+        dconv, dnb = convert(ROOT / "examples" / "dashboards" / "desk_monitor" / "desk_monitor.kx.json", "10.3")
+        dcells = {c["name"]: c for c in dconv.export(dnb)["data"]["data"][0]["rows"][0]["notebookViewState"]["cells"]}
+        buy = dcells["Time and sales"]["highlightConfig"]["rules"][0]
+        self.assertEqual((buy["kind"], buy["target"], buy["appliesTo"], buy["color"], buy["condition"]),
+                         ("value", {"kind": "column", "name": "side"}, "row", "dataPositive",
+                          {"op": "eq", "value": "B"}))
         # table cells carry the run marker the console needs to run them on first open
         self.assertEqual(cells["Last trades"]["lastRunStatus"], "success")
         self.assertEqual(cells["Quoted spread (bps)"]["lastRunStatus"], 0)

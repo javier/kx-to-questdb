@@ -256,6 +256,75 @@
          "position": 8,
          "value": "-- translated data source \"lastTrades\" (query, streaming, connection taq_hdb)\n-- Role: table\n-- Expected columns: time, sym, ex, price, size, cond\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Param p (string) = @Filters_condPattern  (ViewState Filters/condPattern)\n-- Source q, verbatim in the conversion report; here ';' is shown as '\uff1b':\n--   {[s\uff1bp] select[-50] time, sym, ex, price, size, cond from trade where date=.z.d, sym=s, cond like p}\n-- Note: streaming subscription mapped to per-cell polling every 1s (inferred)\nSELECT time, sym, ex, price, size, cond FROM trade WHERE time IN '$today' AND sym = @Filters_sym AND cond LIKE replace(replace(@Filters_condPattern, '*', '%'), '?', '_') LIMIT -50",
          "name": "Last 50 trades",
+         "highlightConfig": {
+          "identityColumns": [
+           "sym"
+          ],
+          "rules": [
+           {
+            "id": "d7a6f773-c500-5e5d-ac04-42f21617b90a",
+            "enabled": true,
+            "target": {
+             "kind": "column",
+             "name": "price"
+            },
+            "kind": "previous",
+            "appliesTo": "cell",
+            "display": "temporary",
+            "color": "dataPositive",
+            "condition": {
+             "op": "gt"
+            }
+           },
+           {
+            "id": "857101a4-a674-5c8f-8212-3f68a7db032b",
+            "enabled": true,
+            "target": {
+             "kind": "column",
+             "name": "price"
+            },
+            "kind": "previous",
+            "appliesTo": "cell",
+            "display": "temporary",
+            "color": "dataNegative",
+            "condition": {
+             "op": "lt"
+            }
+           },
+           {
+            "id": "4e59fe3b-94de-58b2-8bd4-95ca20edd810",
+            "enabled": true,
+            "target": {
+             "kind": "column",
+             "name": "size"
+            },
+            "kind": "value",
+            "appliesTo": "cell",
+            "display": "always",
+            "color": "dataSeries3",
+            "condition": {
+             "op": "gte",
+             "value": 10000
+            }
+           },
+           {
+            "id": "fd7ae7c7-214a-5c4c-aae8-0dfa7be62012",
+            "enabled": true,
+            "target": {
+             "kind": "column",
+             "name": "ex"
+            },
+            "kind": "value",
+            "appliesTo": "row",
+            "display": "always",
+            "color": "dataSeries2",
+            "condition": {
+             "op": "eq",
+             "value": "N"
+            }
+           }
+          ]
+         },
          "formats": {
           "price": {
            "kind": "number",
@@ -436,6 +505,8 @@
        "notebookViewState.cells.7.result": "undef",
        "notebookViewState.cells.7.lastRunStatus": "undef",
        "notebookViewState.cells.7.lastRunError": "undef",
+       "notebookViewState.cells.8.highlightConfig.identityColumns": "arrayNonindexKeys",
+       "notebookViewState.cells.8.highlightConfig.rules": "arrayNonindexKeys",
        "notebookViewState.cells.8.result": "undef",
        "notebookViewState.cells.8.lastRunError": "undef",
        "notebookViewState.cells.9.result": "undef",
@@ -595,6 +666,32 @@
          "position": 4,
          "value": "-- translated data source \"quoteByEx\" (query, polling every 2s, connection taq_hdb)\n-- Role: table\n-- Expected columns: ex, bid, ask, bsize, asize\n-- Param d (date) = @Filters_date  (ViewState Filters/date)\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '\uff1b':\n--   {[d\uff1bs] select bid: last bid, ask: last ask, bsize: last bsize, asize: last asize by ex from quote where date=d, sym=s}\nSELECT ex, last(bid) bid, last(ask) ask, last(bsize) bsize, last(asize) asize FROM quote WHERE time IN @Filters_date AND sym = @Filters_sym GROUP BY ex ORDER BY ex",
          "name": "Top of book by exchange",
+         "highlightConfig": {
+          "identityColumns": [],
+          "rules": [
+           {
+            "id": "d1c93aa6-4a85-52ef-9c16-f44c3b62f46b",
+            "enabled": true,
+            "target": {
+             "kind": "column",
+             "name": "bsize"
+            },
+            "kind": "value",
+            "appliesTo": "cell",
+            "display": "always",
+            "color": "dataSeries2",
+            "condition": {
+             "op": "between",
+             "from": 0,
+             "to": 5000,
+             "fill": {
+              "kind": "gradient",
+              "highColor": "dataSeries2"
+             }
+            }
+           }
+          ]
+         },
          "formats": {
           "bid": {
            "kind": "number",
@@ -733,6 +830,8 @@
        "notebookViewState.cells.3.result": "undef",
        "notebookViewState.cells.3.lastRunStatus": "undef",
        "notebookViewState.cells.3.lastRunError": "undef",
+       "notebookViewState.cells.4.highlightConfig.identityColumns": "arrayNonindexKeys",
+       "notebookViewState.cells.4.highlightConfig.rules": "arrayNonindexKeys",
        "notebookViewState.cells.4.result": "undef",
        "notebookViewState.cells.4.lastRunError": "undef",
        "notebookViewState.cells.5.result": "undef",

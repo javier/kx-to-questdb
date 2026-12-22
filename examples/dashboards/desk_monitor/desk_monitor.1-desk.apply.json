@@ -13,12 +13,12 @@
   "cells": [
     {
       "id": null,
-      "name": "Trades today",
-      "value": "-- TODO(translate) data source \"kpiTrades\" (query, polling every 5s, connection desk_gw)\n-- Role: stat (first row)\n-- Expected columns: trades\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[s] select trades: count i from trade where date=.z.d, sym=s}\nSELECT 'TODO(translate): kpiTrades' AS todo",
+      "name": "Last",
+      "value": "-- TODO(translate) data source \"kpiLast\" (query, polling every 1s, connection desk_gw)\n-- Role: stat (first row)\n-- Expected columns: USD\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[s] select USD: last price from trade where date=.z.d, sym=s}\nSELECT 'TODO(translate): kpiLast' AS todo",
       "preserve_value": null,
       "type": "sql",
       "mode": "draw",
-      "auto_refresh": null,
+      "auto_refresh": "1s",
       "editor_height": null,
       "result_height": 100,
       "view": "result",
@@ -29,7 +29,7 @@
         "visual": {
           "type": "stat",
           "columns": {
-            "value": "trades",
+            "value": "USD",
             "label": null,
             "caption": null,
             "change": null,
@@ -82,7 +82,7 @@
       "grid": {
         "x": 0,
         "y": 0,
-        "w": 3
+        "w": 2
       },
       "highlight_config": null,
       "formats": null,
@@ -90,12 +90,12 @@
     },
     {
       "id": null,
-      "name": "Notional ($m)",
-      "value": "-- TODO(translate) data source \"kpiNotional\" (query, polling every 5s, connection desk_gw)\n-- Role: stat (first row)\n-- Expected columns: notionalMm\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[s] select notionalMm: 0.1 xbar 1e-6 * sum price * size from trade where date=.z.d, sym=s}\nSELECT 'TODO(translate): kpiNotional' AS todo",
+      "name": "Change",
+      "value": "-- TODO(translate) data source \"kpiChange\" (query, polling every 1s, connection desk_gw)\n-- Role: stat (first row)\n-- Expected columns: pct\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[s] select pct: 0.01 xbar 100 * -1 + (last price) % first price from trade where date=.z.d, sym=s}\nSELECT 'TODO(translate): kpiChange' AS todo",
       "preserve_value": null,
       "type": "sql",
       "mode": "draw",
-      "auto_refresh": null,
+      "auto_refresh": "1s",
       "editor_height": null,
       "result_height": 100,
       "view": "result",
@@ -106,7 +106,7 @@
         "visual": {
           "type": "stat",
           "columns": {
-            "value": "notionalMm",
+            "value": "pct",
             "label": null,
             "caption": null,
             "change": null,
@@ -157,9 +157,9 @@
         "single_query": null
       },
       "grid": {
-        "x": 3,
+        "x": 2,
         "y": 0,
-        "w": 3
+        "w": 2
       },
       "highlight_config": null,
       "formats": null,
@@ -168,7 +168,7 @@
     {
       "id": null,
       "name": "VWAP",
-      "value": "-- TODO(translate) data source \"kpiVwap\" (query, polling every 5s, connection desk_gw)\n-- Role: stat (first row)\n-- Expected columns: vwap\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[s] select vwap: 0.01 xbar size wavg price from trade where date=.z.d, sym=s}\nSELECT 'TODO(translate): kpiVwap' AS todo",
+      "value": "-- TODO(translate) data source \"kpiVwap\" (query, polling every 5s, connection desk_gw)\n-- Role: stat (first row)\n-- Expected columns: USD\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[s] select USD: 0.01 xbar size wavg price from trade where date=.z.d, sym=s}\nSELECT 'TODO(translate): kpiVwap' AS todo",
       "preserve_value": null,
       "type": "sql",
       "mode": "draw",
@@ -183,7 +183,84 @@
         "visual": {
           "type": "stat",
           "columns": {
-            "value": "vwap",
+            "value": "USD",
+            "label": null,
+            "caption": null,
+            "change": null,
+            "target": null,
+            "time": null,
+            "end": null,
+            "lane": null,
+            "state": null,
+            "from": null,
+            "to": null,
+            "lat": null,
+            "lon": null,
+            "group": null,
+            "region": null,
+            "price": null,
+            "size": null,
+            "buy": null,
+            "sell": null,
+            "text": null,
+            "path": null,
+            "sparkline": null,
+            "line": null,
+            "open": null,
+            "high": null,
+            "low": null,
+            "close": null
+          },
+          "min": null,
+          "max": null,
+          "animate_digits": null,
+          "state_mappings": null,
+          "source": null,
+          "order_book": null,
+          "footprint_trades": null,
+          "price_interval": null,
+          "map_mode": null,
+          "color_scale": null,
+          "point_color": null,
+          "base_color": null,
+          "category_colors": null,
+          "bar_colors": null,
+          "stat_series": null
+        },
+        "custom_option_json": null,
+        "horizontal": null,
+        "scatter_color_scales": null,
+        "references": null,
+        "single_query": null
+      },
+      "grid": {
+        "x": 4,
+        "y": 0,
+        "w": 2
+      },
+      "highlight_config": null,
+      "formats": null,
+      "interactions": null
+    },
+    {
+      "id": null,
+      "name": "Volume",
+      "value": "-- TODO(translate) data source \"kpiVolume\" (query, polling every 5s, connection desk_gw)\n-- Role: stat (first row)\n-- Expected columns: shares\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[s] select shares: sum size from trade where date=.z.d, sym=s}\nSELECT 'TODO(translate): kpiVolume' AS todo",
+      "preserve_value": null,
+      "type": "sql",
+      "mode": "draw",
+      "auto_refresh": null,
+      "editor_height": null,
+      "result_height": 100,
+      "view": "result",
+      "chart_config": {
+        "x_column": null,
+        "queries": [],
+        "right_axis": null,
+        "visual": {
+          "type": "stat",
+          "columns": {
+            "value": "shares",
             "label": null,
             "caption": null,
             "change": null,
@@ -236,7 +313,7 @@
       "grid": {
         "x": 6,
         "y": 0,
-        "w": 3
+        "w": 2
       },
       "highlight_config": null,
       "formats": null,
@@ -244,8 +321,8 @@
     },
     {
       "id": null,
-      "name": "Day move (%)",
-      "value": "-- TODO(translate) data source \"kpiMove\" (query, polling every 5s, connection desk_gw)\n-- Role: stat (first row)\n-- Expected columns: movePct\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[s] select movePct: 0.01 xbar 100 * -1 + (last price) % first price from trade where date=.z.d, sym=s}\nSELECT 'TODO(translate): kpiMove' AS todo",
+      "name": "Notional",
+      "value": "-- TODO(translate) data source \"kpiNotional\" (query, polling every 5s, connection desk_gw)\n-- Role: stat (first row)\n-- Expected columns: USDm\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[s] select USDm: 0.1 xbar 1e-6 * sum price * size from trade where date=.z.d, sym=s}\nSELECT 'TODO(translate): kpiNotional' AS todo",
       "preserve_value": null,
       "type": "sql",
       "mode": "draw",
@@ -260,7 +337,7 @@
         "visual": {
           "type": "stat",
           "columns": {
-            "value": "movePct",
+            "value": "USDm",
             "label": null,
             "caption": null,
             "change": null,
@@ -311,9 +388,9 @@
         "single_query": null
       },
       "grid": {
-        "x": 9,
+        "x": 8,
         "y": 0,
-        "w": 3
+        "w": 2
       },
       "highlight_config": null,
       "formats": null,
@@ -321,14 +398,91 @@
     },
     {
       "id": null,
-      "name": "Price, 5 minute bars",
-      "value": "-- TODO(translate) data source \"bars\" (query, polling every 5s, connection desk_gw)\n-- Role: candlestick series Price\n-- Expected columns: minute, open, high, low, close\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[s] select open: first price, high: max price, low: min price, close: last price by 5 xbar time.minute from trade where date=.z.d, sym=s}\nSELECT 'TODO(translate): bars' AS todo;\n-- TODO(translate) data source \"barVolume\" (query, polling every 5s, connection desk_gw)\n-- Role: bar series Volume\n-- Expected columns: minute, volume\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[s] select volume: sum size by 5 xbar time.minute from trade where date=.z.d, sym=s}\nSELECT 'TODO(translate): barVolume' AS todo",
+      "name": "Spread",
+      "value": "-- TODO(translate) data source \"kpiSpread\" (query, polling every 1s, connection desk_gw)\n-- Role: stat (first row)\n-- Expected columns: bps\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[s] select bps: 0.1 xbar 1e4 * avg (ask - bid) % 0.5 * ask + bid from -300#select from quote where date=.z.d, sym=s}\nSELECT 'TODO(translate): kpiSpread' AS todo",
+      "preserve_value": null,
+      "type": "sql",
+      "mode": "draw",
+      "auto_refresh": "1s",
+      "editor_height": null,
+      "result_height": 100,
+      "view": "result",
+      "chart_config": {
+        "x_column": null,
+        "queries": [],
+        "right_axis": null,
+        "visual": {
+          "type": "stat",
+          "columns": {
+            "value": "bps",
+            "label": null,
+            "caption": null,
+            "change": null,
+            "target": null,
+            "time": null,
+            "end": null,
+            "lane": null,
+            "state": null,
+            "from": null,
+            "to": null,
+            "lat": null,
+            "lon": null,
+            "group": null,
+            "region": null,
+            "price": null,
+            "size": null,
+            "buy": null,
+            "sell": null,
+            "text": null,
+            "path": null,
+            "sparkline": null,
+            "line": null,
+            "open": null,
+            "high": null,
+            "low": null,
+            "close": null
+          },
+          "min": null,
+          "max": null,
+          "animate_digits": null,
+          "state_mappings": null,
+          "source": null,
+          "order_book": null,
+          "footprint_trades": null,
+          "price_interval": null,
+          "map_mode": null,
+          "color_scale": null,
+          "point_color": null,
+          "base_color": null,
+          "category_colors": null,
+          "bar_colors": null,
+          "stat_series": null
+        },
+        "custom_option_json": null,
+        "horizontal": null,
+        "scatter_color_scales": null,
+        "references": null,
+        "single_query": null
+      },
+      "grid": {
+        "x": 10,
+        "y": 0,
+        "w": 2
+      },
+      "highlight_config": null,
+      "formats": null,
+      "interactions": null
+    },
+    {
+      "id": null,
+      "name": "Price, 5 minute bars, with VWAP and volume",
+      "value": "-- TODO(translate) data source \"bars\" (query, polling every 5s, connection desk_gw)\n-- Role: candlestick series Price\n-- Expected columns: minute, open, high, low, close\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[s] select open: first price, high: max price, low: min price, close: last price by minute: 5 xbar time.minute from trade where date=.z.d, sym=s}\nSELECT 'TODO(translate): bars' AS todo;\n-- TODO(translate) data source \"vwapLine\" (query, polling every 5s, connection desk_gw)\n-- Role: line series VWAP\n-- Expected columns: minute, vwap\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[s] update vwap: (sums pv) % sums v from select pv: sum price * size, v: sum size by minute: 5 xbar time.minute from trade where date=.z.d, sym=s}\nSELECT 'TODO(translate): vwapLine' AS todo;\n-- TODO(translate) data source \"barVolume\" (query, polling every 5s, connection desk_gw)\n-- Role: bar series Volume\n-- Expected columns: minute, volume\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[s] select volume: sum size by minute: 5 xbar time.minute from trade where date=.z.d, sym=s}\nSELECT 'TODO(translate): barVolume' AS todo",
       "preserve_value": null,
       "type": "sql",
       "mode": "draw",
       "auto_refresh": null,
       "editor_height": null,
-      "result_height": 325,
+      "result_height": 350,
       "view": "result",
       "chart_config": {
         "x_column": "minute",
@@ -346,6 +500,28 @@
             "axis": "left",
             "enabled": null,
             "name": "Price",
+            "heatmap": null,
+            "color_scale": null,
+            "series_colors": null,
+            "category_colors": null,
+            "role_colors": null,
+            "band": null,
+            "range": null,
+            "box": null,
+            "percent_stack": null,
+            "pie_shape": null,
+            "scatter": null
+          },
+          {
+            "type": "line",
+            "y_columns": [
+              "vwap"
+            ],
+            "ohlc": null,
+            "partition_by_column": null,
+            "axis": "left",
+            "enabled": null,
+            "name": "VWAP",
             "heatmap": null,
             "color_scale": null,
             "series_colors": null,
@@ -404,14 +580,14 @@
     },
     {
       "id": null,
-      "name": "Notional and day move by symbol",
+      "name": "Movers: notional and change by symbol",
       "value": "-- TODO(translate) data source \"movers\" (query, polling every 10s, connection desk_gw)\n-- Role: treemap\n-- Expected columns: sym, notional, pctChange\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   select notional: sum price * size, pctChange: -1 + (last price) % first price by sym from trade where date=.z.d\nSELECT 'TODO(translate): movers' AS todo",
       "preserve_value": null,
       "type": "sql",
       "mode": "draw",
       "auto_refresh": "10s",
       "editor_height": null,
-      "result_height": 325,
+      "result_height": 350,
       "view": "result",
       "chart_config": {
         "x_column": null,
@@ -501,8 +677,8 @@
     },
     {
       "id": null,
-      "name": "Quoted spread, last 300 quotes",
-      "value": "-- TODO(translate) data source \"spreadNow\" (query, polling every 2s, connection desk_gw)\n-- Role: gauge (first row)\n-- Expected columns: spreadBps\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[s] select spreadBps: 1e4 * avg (ask - bid) % 0.5 * ask + bid from -300#select from quote where date=.z.d, sym=s}\nSELECT 'TODO(translate): spreadNow' AS todo",
+      "name": "Order book depth at the close",
+      "value": "-- TODO(translate) data source \"depth\" (query, polling every 2s, connection desk_gw)\n-- Role: stepArea series Bids / Asks\n-- Expected columns: price, bidDepth, askDepth\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[s] b: select price, bidDepth: sums size from `price xdesc select from book where sym=s, side=`bid； a: select price, askDepth: sums size from `price xasc select from book where sym=s, side=`ask； `price xasc b uj a}\nSELECT 'TODO(translate): depth' AS todo",
       "preserve_value": null,
       "type": "sql",
       "mode": "draw",
@@ -511,56 +687,34 @@
       "result_height": 400,
       "view": "result",
       "chart_config": {
-        "x_column": null,
-        "queries": [],
+        "x_column": "price",
+        "queries": [
+          {
+            "type": "stepArea",
+            "y_columns": [
+              "bidDepth",
+              "askDepth"
+            ],
+            "ohlc": null,
+            "partition_by_column": null,
+            "axis": "left",
+            "enabled": null,
+            "name": "Bids / Asks",
+            "heatmap": null,
+            "color_scale": null,
+            "series_colors": null,
+            "category_colors": null,
+            "role_colors": null,
+            "band": null,
+            "range": null,
+            "box": null,
+            "percent_stack": null,
+            "pie_shape": null,
+            "scatter": null
+          }
+        ],
         "right_axis": null,
-        "visual": {
-          "type": "gauge",
-          "columns": {
-            "value": "spreadBps",
-            "label": null,
-            "caption": null,
-            "change": null,
-            "target": null,
-            "time": null,
-            "end": null,
-            "lane": null,
-            "state": null,
-            "from": null,
-            "to": null,
-            "lat": null,
-            "lon": null,
-            "group": null,
-            "region": null,
-            "price": null,
-            "size": null,
-            "buy": null,
-            "sell": null,
-            "text": null,
-            "path": null,
-            "sparkline": null,
-            "line": null,
-            "open": null,
-            "high": null,
-            "low": null,
-            "close": null
-          },
-          "min": 0.0,
-          "max": 20.0,
-          "animate_digits": null,
-          "state_mappings": null,
-          "source": null,
-          "order_book": null,
-          "footprint_trades": null,
-          "price_interval": null,
-          "map_mode": null,
-          "color_scale": null,
-          "point_color": null,
-          "base_color": "blue",
-          "category_colors": null,
-          "bar_colors": null,
-          "stat_series": null
-        },
+        "visual": null,
         "custom_option_json": null,
         "horizontal": null,
         "scatter_color_scales": null,
@@ -569,37 +723,11 @@
       },
       "grid": {
         "x": 0,
-        "y": 14,
-        "w": 3
+        "y": 15,
+        "w": 4
       },
       "highlight_config": null,
-      "formats": [
-        {
-          "column": "spreadBps",
-          "kind": "number",
-          "decimals": 1,
-          "compact": null,
-          "prefix": null,
-          "suffix": " bps",
-          "thresholds": [
-            {
-              "value": 5.0,
-              "tone": "amber"
-            },
-            {
-              "value": 10.0,
-              "tone": "red"
-            },
-            {
-              "value": 20.0,
-              "tone": "blue"
-            }
-          ],
-          "base_tone": "green",
-          "sign_tone": null,
-          "visual": null
-        }
-      ],
+      "formats": null,
       "interactions": null
     },
     {
@@ -648,8 +776,8 @@
         "single_query": null
       },
       "grid": {
-        "x": 3,
-        "y": 14,
+        "x": 4,
+        "y": 15,
         "w": 3
       },
       "highlight_config": null,
@@ -725,9 +853,9 @@
         "single_query": null
       },
       "grid": {
-        "x": 6,
-        "y": 14,
-        "w": 6
+        "x": 7,
+        "y": 15,
+        "w": 5
       },
       "highlight_config": null,
       "formats": [
@@ -748,8 +876,94 @@
     },
     {
       "id": null,
+      "name": "Time and sales",
+      "value": "-- TODO(translate) data source \"tape\" (query, polling every 1s, connection desk_gw)\n-- Role: table\n-- Expected columns: time, side, ex, price, size\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[s] -16#select time, side, ex, price, size from trade where date=.z.d, sym=s}\nSELECT 'TODO(translate): tape' AS todo",
+      "preserve_value": null,
+      "type": "sql",
+      "mode": "run",
+      "auto_refresh": "1s",
+      "editor_height": null,
+      "result_height": 300,
+      "view": "result",
+      "chart_config": null,
+      "grid": {
+        "x": 0,
+        "y": 28,
+        "w": 5
+      },
+      "highlight_config": {
+        "identity_columns": [],
+        "rules": [
+          {
+            "kind": "value",
+            "column": "side",
+            "enabled": null,
+            "display": "always",
+            "applies_to": "row",
+            "color": "green",
+            "op": "eq",
+            "value": "B",
+            "to": null,
+            "threshold": null,
+            "unit": null,
+            "text": null,
+            "steps": null,
+            "base_color": null,
+            "fill": null,
+            "high_color": null
+          },
+          {
+            "kind": "value",
+            "column": "side",
+            "enabled": null,
+            "display": "always",
+            "applies_to": "row",
+            "color": "red",
+            "op": "eq",
+            "value": "S",
+            "to": null,
+            "threshold": null,
+            "unit": null,
+            "text": null,
+            "steps": null,
+            "base_color": null,
+            "fill": null,
+            "high_color": null
+          }
+        ]
+      },
+      "formats": [
+        {
+          "column": "price",
+          "kind": "number",
+          "decimals": 2,
+          "compact": null,
+          "prefix": null,
+          "suffix": null,
+          "thresholds": null,
+          "base_tone": null,
+          "sign_tone": null,
+          "visual": null
+        },
+        {
+          "column": "size",
+          "kind": "number",
+          "decimals": 0,
+          "compact": null,
+          "prefix": null,
+          "suffix": null,
+          "thresholds": null,
+          "base_tone": null,
+          "sign_tone": null,
+          "visual": null
+        }
+      ],
+      "interactions": null
+    },
+    {
+      "id": null,
       "name": "Quoted spread through the day (bps)",
-      "value": "-- TODO(translate) data source \"spreadDay\" (query, polling every 5s, connection desk_gw)\n-- Role: area series Spread\n-- Expected columns: minute, spreadBps\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[s] select spreadBps: 1e4 * avg (ask - bid) % 0.5 * ask + bid by 5 xbar time.minute from quote where date=.z.d, sym=s}\nSELECT 'TODO(translate): spreadDay' AS todo",
+      "value": "-- TODO(translate) data source \"spreadDay\" (query, polling every 5s, connection desk_gw)\n-- Role: area series Spread\n-- Expected columns: minute, spreadBps\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[s] select spreadBps: 1e4 * avg (ask - bid) % 0.5 * ask + bid by minute: 5 xbar time.minute from quote where date=.z.d, sym=s}\nSELECT 'TODO(translate): spreadDay' AS todo",
       "preserve_value": null,
       "type": "sql",
       "mode": "draw",
@@ -792,136 +1006,12 @@
         "single_query": null
       },
       "grid": {
-        "x": 0,
-        "y": 27,
-        "w": 6
+        "x": 5,
+        "y": 28,
+        "w": 7
       },
       "highlight_config": null,
       "formats": null,
-      "interactions": null
-    },
-    {
-      "id": null,
-      "name": "Last trades",
-      "value": "-- TODO(translate) data source \"tape\" (query, polling every 1s, connection desk_gw)\n-- Role: table\n-- Expected columns: time, side, ex, price, size\n-- Param s (symbol) = @Filters_sym  (ViewState Filters/sym)\n-- Source q, verbatim in the conversion report; here ';' is shown as '；':\n--   {[s] -14#select time, side, ex, price, size from trade where date=.z.d, sym=s}\nSELECT 'TODO(translate): tape' AS todo",
-      "preserve_value": null,
-      "type": "sql",
-      "mode": "run",
-      "auto_refresh": "1s",
-      "editor_height": null,
-      "result_height": 300,
-      "view": "result",
-      "chart_config": null,
-      "grid": {
-        "x": 6,
-        "y": 27,
-        "w": 6
-      },
-      "highlight_config": {
-        "identity_columns": [
-          "ex"
-        ],
-        "rules": [
-          {
-            "kind": "previous",
-            "column": "price",
-            "enabled": null,
-            "display": "temporary",
-            "applies_to": null,
-            "color": "green",
-            "op": "gt",
-            "value": null,
-            "to": null,
-            "threshold": null,
-            "unit": null,
-            "text": null,
-            "steps": null,
-            "base_color": null,
-            "fill": null,
-            "high_color": null
-          },
-          {
-            "kind": "previous",
-            "column": "price",
-            "enabled": null,
-            "display": "temporary",
-            "applies_to": null,
-            "color": "red",
-            "op": "lt",
-            "value": null,
-            "to": null,
-            "threshold": null,
-            "unit": null,
-            "text": null,
-            "steps": null,
-            "base_color": null,
-            "fill": null,
-            "high_color": null
-          },
-          {
-            "kind": "value",
-            "column": "side",
-            "enabled": null,
-            "display": "always",
-            "applies_to": "cell",
-            "color": "green",
-            "op": "eq",
-            "value": "B",
-            "to": null,
-            "threshold": null,
-            "unit": null,
-            "text": null,
-            "steps": null,
-            "base_color": null,
-            "fill": null,
-            "high_color": null
-          },
-          {
-            "kind": "value",
-            "column": "side",
-            "enabled": null,
-            "display": "always",
-            "applies_to": "cell",
-            "color": "red",
-            "op": "eq",
-            "value": "S",
-            "to": null,
-            "threshold": null,
-            "unit": null,
-            "text": null,
-            "steps": null,
-            "base_color": null,
-            "fill": null,
-            "high_color": null
-          }
-        ]
-      },
-      "formats": [
-        {
-          "column": "price",
-          "kind": "number",
-          "decimals": 2,
-          "compact": null,
-          "prefix": null,
-          "suffix": null,
-          "thresholds": null,
-          "base_tone": null,
-          "sign_tone": null,
-          "visual": null
-        },
-        {
-          "column": "size",
-          "kind": "number",
-          "decimals": 0,
-          "compact": null,
-          "prefix": null,
-          "suffix": null,
-          "thresholds": null,
-          "base_tone": null,
-          "sign_tone": null,
-          "visual": null
-        }
-      ],
       "interactions": null
     }
   ],

@@ -559,12 +559,14 @@ maps.
 
 ![An equities desk monitor converted from KX Dashboards, in the QuestDB Web Console](examples/dashboards/desk_monitor/desk_monitor.png)
 
-*An equities desk monitor written as a KX Dashboards file, converted by the
-plugin and drawn by the QuestDB 10.4 Web Console over a synthetic trading
-day (fictional tickers). KPI texts became stat tiles, the ChartGL candles
-and volume a candlestick chart, the KX Heatmap a treemap (a click on a tile
-switches every cell to that symbol), the gauge kept its colour bands, the
-bullets their targets, and the grid its number formats.* The dashboard,
+*A single-stock equities desk monitor written as a KX Dashboards file,
+converted by the plugin and drawn by the QuestDB 10.4 Web Console over a
+synthetic trading day (fictional tickers). The KX Text tiles of the header
+became stat tiles; the ChartGL candles, running VWAP and volume one chart;
+the KX Heatmap of movers a treemap (a click on a tile switches every cell to
+that symbol); two stepped ChartGL layers the order book depth chart; the
+bullets kept their average daily volume targets, and the time and sales
+grid its number formats and buy and sell colours.* The dashboard,
 its q, the SQL translations and the conversion report are in
 `examples/dashboards/desk_monitor/`; `seed.py` there loads the synthetic
 day into a throwaway QuestDB, and `screenshot.py` imports the converted
@@ -1320,8 +1322,8 @@ for them.
   navigation, `nav` and `url` actions, range selections (a drag on a chart
   zooms it without setting a variable), notifications, popups, themes and
   JavaScript formatters; streaming becomes 1 second polling. On a 10.2
-  console the panel components fall back to tables. The import file does not
-  carry highlight rules (the apply payloads do).
+  console the panel components fall back to tables, and its import file
+  leaves out highlight rules (the apply payloads carry them).
 - Performance: QuestDB timings exist only QuestDB against QuestDB (index
   variants). No kdb+ performance comparison has been made or will be
   published from this work.

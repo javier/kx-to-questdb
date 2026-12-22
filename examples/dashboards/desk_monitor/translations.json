@@ -1,15 +1,18 @@
 {
- "_comment": "QuestDB SQL for the q data sources of desk_monitor.kx.json, over the synthetic tables of seed.py (q's trade, quote and adv are demo_trades, demo_quotes and demo_adv). date=.z.d is ts IN '$today'; 5 xbar time.minute is SAMPLE BY 5m.",
- "kpiTrades": "SELECT count() trades FROM demo_trades WHERE ts IN '$today' AND sym = @Filters_sym",
- "kpiNotional": "SELECT round(sum(price * size) / 1e6, 1) notionalMm FROM demo_trades WHERE ts IN '$today' AND sym = @Filters_sym",
- "kpiVwap": "SELECT round(sum(price * size) / sum(size), 2) vwap FROM demo_trades WHERE ts IN '$today' AND sym = @Filters_sym",
- "kpiMove": "SELECT round(100 * (last(price) / first(price) - 1), 2) movePct FROM demo_trades WHERE ts IN '$today' AND sym = @Filters_sym",
+ "_comment": "QuestDB SQL for the q data sources of desk_monitor.kx.json, over the synthetic tables of seed.py (q's trade, quote, book and adv are demo_trades, demo_quotes, demo_book and demo_adv). date=.z.d is ts IN '$today'; 5 xbar time.minute is SAMPLE BY 5m; sums is a cumulative window sum.",
+ "kpiLast": "SELECT last(price) USD FROM demo_trades WHERE ts IN '$today' AND sym = @Filters_sym",
+ "kpiChange": "SELECT round(100 * (last(price) / first(price) - 1), 2) pct FROM demo_trades WHERE ts IN '$today' AND sym = @Filters_sym",
+ "kpiVwap": "SELECT round(sum(price * size) / sum(size), 2) USD FROM demo_trades WHERE ts IN '$today' AND sym = @Filters_sym",
+ "kpiVolume": "SELECT sum(size) shares FROM demo_trades WHERE ts IN '$today' AND sym = @Filters_sym",
+ "kpiNotional": "SELECT round(sum(price * size) / 1e6, 1) USDm FROM demo_trades WHERE ts IN '$today' AND sym = @Filters_sym",
+ "kpiSpread": "SELECT round(1e4 * avg((ask - bid) / (0.5 * (ask + bid))), 1) bps FROM (SELECT ask, bid FROM demo_quotes WHERE ts IN '$today' AND sym = @Filters_sym LIMIT -300)",
  "bars": "SELECT ts minute, first(price) open, max(price) high, min(price) low, last(price) close FROM demo_trades WHERE ts IN '$today' AND sym = @Filters_sym SAMPLE BY 5m",
+ "vwapLine": "SELECT minute, sum(pv) OVER (ORDER BY minute CUMULATIVE) / sum(v) OVER (ORDER BY minute CUMULATIVE) vwap FROM (SELECT ts minute, sum(price * size) pv, sum(size) v FROM demo_trades WHERE ts IN '$today' AND sym = @Filters_sym SAMPLE BY 5m)",
  "barVolume": "SELECT ts minute, sum(size) volume FROM demo_trades WHERE ts IN '$today' AND sym = @Filters_sym SAMPLE BY 5m",
  "movers": "SELECT sym, sum(price * size) notional, last(price) / first(price) - 1 pctChange FROM demo_trades WHERE ts IN '$today' ORDER BY sym",
- "spreadNow": "SELECT 1e4 * avg((ask - bid) / (0.5 * (ask + bid))) spreadBps FROM (SELECT ask, bid FROM demo_quotes WHERE ts IN '$today' AND sym = @Filters_sym LIMIT -300)",
- "venues": "SELECT ex, sum(size) volume FROM demo_trades WHERE ts IN '$today' AND sym = @Filters_sym ORDER BY ex",
+ "depth": "SELECT price, bidDepth, askDepth FROM (SELECT price, sum(size) OVER (ORDER BY price DESC ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)::double bidDepth, NULL::double askDepth FROM demo_book WHERE sym = @Filters_sym AND side = 'bid' UNION ALL SELECT price, NULL::double, sum(size) OVER (ORDER BY price ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)::double FROM demo_book WHERE sym = @Filters_sym AND side = 'ask') ORDER BY price",
+ "venues": "SELECT ex, sum(size) volume FROM demo_trades WHERE ts IN '$today' AND sym = @Filters_sym ORDER BY volume DESC",
  "advUsage": "SELECT t.sym sym, t.volume volume, a.adv adv FROM (SELECT sym, sum(size) volume FROM demo_trades WHERE ts IN '$today') t JOIN demo_adv a ON t.sym = a.sym ORDER BY sym",
  "spreadDay": "SELECT ts minute, 1e4 * avg((ask - bid) / (0.5 * (ask + bid))) spreadBps FROM demo_quotes WHERE ts IN '$today' AND sym = @Filters_sym SAMPLE BY 5m",
- "tape": "SELECT ts time, side, ex, price, size FROM demo_trades WHERE ts IN '$today' AND sym = @Filters_sym LIMIT -14"
+ "tape": "SELECT to_str(ts, 'HH:mm:ss.SSS') time, side, ex, price, size FROM demo_trades WHERE ts IN '$today' AND sym = @Filters_sym LIMIT -16"
 }

@@ -111,9 +111,8 @@ QuestDB (`http://<kdbmig.json host>`).
 
 With the QuestDB MCP paired to the console: `create_notebook`, then
 `apply_notebook_state` with each translated payload. Or import the export
-file from the console's tab menu (it carries panels, formats and click
-bindings, but not highlight rules: apply the payloads when the grids have
-them). Imported tables run the first time their tab is opened. The console
+file from the console's tab menu (it carries panels, formats, highlight
+rules and click bindings too, on a 10.3 console). Imported tables run the first time their tab is opened. The console
 skips a tab whose label and content match one it already has, open or
 closed: rename the tab in the console, or delete the old one, before
 importing the same file again. A 10.3 payload needs an MCP server that has `set_cell_visual` in its
