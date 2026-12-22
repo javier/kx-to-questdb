@@ -2,8 +2,10 @@
 
 [![tests](https://github.com/javier/kx-to-questdb/actions/workflows/tests.yml/badge.svg)](https://github.com/javier/kx-to-questdb/actions/workflows/tests.yml)
 
-Move a kdb+ system to QuestDB with an agent doing the judgement work and
-scripts doing everything that touches data. This is a Claude Code plugin.
+Move a KX stack to QuestDB: kdb+ databases and the q that runs on them, the
+tickerplant feeding them, their access control, and the KX Dashboards built
+on top. An agent does the judgement work and scripts do everything that
+touches data. This is a Claude Code plugin.
 Point it at your kdb+ and a QuestDB instance, and it will:
 
 1. collect your tables, their schemas, your q functions and the results of
